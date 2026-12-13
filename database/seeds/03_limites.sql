@@ -8,8 +8,8 @@ GO
 INSERT INTO config.limite (analisis_id, valor_maximo, unidad)
 SELECT a.analisis_id, o.maximo, a.unidad
 FROM (VALUES
-    (N'Aflatoxina', 20), (N'Fumonisina', 5), (N'Ocratoxina', 5),
-    (N'Toxina T2', 100), (N'Vomitoxina', 1), (N'Zearalenona', 100)
+    (N'AFLATOXINA', 20), (N'FUMONISINA', 5), (N'OCRATOXINA', 5),
+    (N'TOXINA T2', 100), (N'VOMITOXINA', 1), (N'ZEARALENONA', 100)
 ) AS o(nombre, maximo)
 JOIN config.analisis a ON a.nombre = o.nombre
 JOIN config.categoria c ON c.categoria_id = a.categoria_id AND c.nombre = N'Micotoxinas'

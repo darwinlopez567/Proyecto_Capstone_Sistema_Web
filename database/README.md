@@ -22,10 +22,24 @@ Con Docker Compose se ejecuta solo al levantar los servicios.
 
 Desde SQL Server Management Studio también se pueden abrir y ejecutar en el mismo orden.
 
+## Relación con el modelo de julio (`InfoCalidad`)
+
+| Modelo de julio | Base nueva |
+|---|---|
+| `Dim_Negocio`, `Dim_Planta`, `Dim_Linea`, `Dim_Clase_Muestra`, `Dim_TipoGranja` | Catálogos en `config` (se editan desde la interfaz) y dimensiones en `depurado` |
+| `Dim_Fecha` (2015-2060) | `depurado.dim_fecha` |
+| Una tabla ancha por categoría (`Antibioticos`, `Micotoxinas`...) con una columna por análisis | `crudo.fila` (la fila tal como llegó) + `depurado.hecho_resultado` en formato largo. Las columnas de cada categoría ahora son **configuración** (`config.estructura_columna` y `config.analisis`) |
+| `Indices_Calidad`, `Indices_Costos` | Categorías de tipo `INDICADOR` y `depurado.hecho_indicador` |
+| `Logs_Ejecucion_ETL` | `crudo.carga` (estado, filas válidas y rechazadas, fechas de proceso) |
+
+Así, una categoría, columna o análisis nuevo se agrega sin cambiar la base de datos ni el código (RNF-07).
+
 ## Datos iniciales
 
-Todos los datos de `seeds/` son **de prueba**: 6 plantas, 6 categorías, la estructura de Micotoxinas,
-límites de referencia, la meta única del 100 % y el calendario 2019-2030.
+- Catálogos del modelo de julio: 4 negocios, 26 plantas, 22 líneas, 16 clases de muestra y 2 tipos de granja.
+- 8 categorías: 6 de cumplimiento con su estructura y análisis (tomados del prototipo de julio) y 2 de indicadores.
+- **De prueba**: plantas que entregan cada categoría, límites de referencia de Micotoxinas.
+- Meta única del 100 %, parámetros del sistema y calendario 2015-2060.
 
 ## Cálculo del cumplimiento
 

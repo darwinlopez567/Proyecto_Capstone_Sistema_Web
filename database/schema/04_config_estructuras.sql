@@ -46,7 +46,7 @@ CREATE TABLE config.analisis (
     nombre               NVARCHAR(100) NOT NULL,
     unidad               NVARCHAR(20) NULL,
     columna_resultado    NVARCHAR(150) NULL,
-    columna_cumplimiento NVARCHAR(150) NOT NULL,
+    columna_cumplimiento NVARCHAR(150) NULL,   -- NULL en categorías de tipo INDICADOR
     activo               BIT NOT NULL CONSTRAINT DF_analisis_activo DEFAULT 1,
     CONSTRAINT UQ_analisis_categoria_nombre UNIQUE (categoria_id, nombre)
 );
