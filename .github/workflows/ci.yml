@@ -1,0 +1,65 @@
+# Integración continua (TEC-05): análisis estático, pruebas, integración con
+# SQL Server temporal y construcción de imágenes Docker.
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  lint:
+    name: Ruff (análisis estático)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install ruff==0.17.7
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test-elt:
+    name: Pruebas del servicio ELT
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: elt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: elt/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Pruebas unitarias y cobertura del motor de reglas (mínimo 70 %)
+        run: pytest --cov=app/domain/rules --cov-report=term --cov-fail-under=70
+
+  test-web:
+    name: Pruebas del sistema web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: web/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python manage.py check
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+      - run: pytest --cov --cov-report=term
