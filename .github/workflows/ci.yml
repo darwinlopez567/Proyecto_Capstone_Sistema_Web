@@ -74,15 +74,14 @@ jobs:
         env:
           ACCEPT_EULA: "Y"
           MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: ${{ env.CI_DB_PASSWORD }}
+          # Contraseña de un contenedor temporal que solo existe durante este job.
+          MSSQL_SA_PASSWORD: Ci_Temporal_2026!
         ports:
           - 1433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"
+          --health-cmd="/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci_Temporal_2026!' -Q 'SELECT 1' || exit 1"
           --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 20s
     env:
-      # Contraseña de un contenedor temporal que solo existe durante este job.
-      CI_DB_PASSWORD: Ci_Temporal_2026!
       DB_HOST: localhost
       DB_PORT: "1433"
       DB_USER: sa
