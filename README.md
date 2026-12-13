@@ -59,3 +59,12 @@ ruff format .                # formato
 cd elt && pytest --cov=app/domain/rules --cov-fail-under=70   # motor de reglas ≥ 70 %
 cd web && pytest
 ```
+
+## Integración continua
+
+`.github/workflows/ci.yml` se ejecuta en cada push a `develop` o `main` y en cada pull request hacia ellas:
+
+1. **Ruff**: análisis estático y formato.
+2. **Pruebas** del ELT (con cobertura mínima de 70 % del motor de reglas) y del sistema web.
+3. **Integración** con un SQL Server temporal: crea la base con `database/`, aplica las migraciones y procesa una carga real.
+4. **Imágenes Docker** de web y ELT; al fusionar en `develop` se publican en GitHub Packages (`ghcr.io`).
