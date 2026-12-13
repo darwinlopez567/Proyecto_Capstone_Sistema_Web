@@ -27,8 +27,8 @@ def test_archivo_valido_queda_validado_y_pasa_a_depurado():
 
 def test_fila_con_error_se_rechaza_y_se_genera_archivo_de_errores():
     bad = VALID_ROW.copy()
-    bad[2] = ""          # PLANTA obligatoria
-    bad[5] = "talvez"    # cumplimiento inválido
+    bad[2] = ""  # PLANTA obligatoria
+    bad[5] = "talvez"  # cumplimiento inválido
     result, store = run([VALID_ROW, bad])
     assert result.status == "CON_ERRORES"
     assert result.valid_rows + result.rejected_rows == result.total_rows

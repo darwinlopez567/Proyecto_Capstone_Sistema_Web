@@ -1,8 +1,14 @@
 """Repositorios en memoria para probar el procesador sin base de datos."""
 
 from app.repositories.interfaces import (
-    AuditRepository, CleanRepository, ConfigRepository, FileRepository, LoadInfo,
-    LoadRepository, RawRepository, UnitOfWork,
+    AuditRepository,
+    CleanRepository,
+    ConfigRepository,
+    FileRepository,
+    LoadInfo,
+    LoadRepository,
+    RawRepository,
+    UnitOfWork,
 )
 
 
@@ -17,17 +23,27 @@ class MemoryStore:
 
 
 class FakeLoads(LoadRepository):
-    def __init__(self, store): self.s = store
-    def get(self, load_id): return self.s.loads[load_id]
-    def set_status(self, load_id, status, message=None): self.s.status[load_id] = (status, message)
+    def __init__(self, store):
+        self.s = store
+
+    def get(self, load_id):
+        return self.s.loads[load_id]
+
+    def set_status(self, load_id, status, message=None):
+        self.s.status[load_id] = (status, message)
+
     def finish(self, load_id, result):
         self.s.status[load_id] = (result.status, result.message)
         self.s.result[load_id] = result
 
 
 class FakeFiles(FileRepository):
-    def __init__(self, store): self.s = store
-    def get(self, file_id): return self.s.files[file_id]
+    def __init__(self, store):
+        self.s = store
+
+    def get(self, file_id):
+        return self.s.files[file_id]
+
     def save(self, name, content, content_type):
         new_id = max(self.s.files) + 1
         self.s.files[new_id] = (name, content)
@@ -35,19 +51,31 @@ class FakeFiles(FileRepository):
 
 
 class FakeConfig(ConfigRepository):
-    def __init__(self, store): self.s = store
-    def category_config(self, category_id): return self.s.config
+    def __init__(self, store):
+        self.s = store
+
+    def category_config(self, category_id):
+        return self.s.config
 
 
 class FakeRaw(RawRepository):
-    def __init__(self, store): self.s = store
-    def save_rows(self, load_id, rows): self.s.rows.extend(rows)
-    def mark_valid_rows(self, load_id, valid_rows): self.s.valid_rows = set(valid_rows)
-    def save_violations(self, load_id, violations): self.s.violations.extend(violations)
+    def __init__(self, store):
+        self.s = store
+
+    def save_rows(self, load_id, rows):
+        self.s.rows.extend(rows)
+
+    def mark_valid_rows(self, load_id, valid_rows):
+        self.s.valid_rows = set(valid_rows)
+
+    def save_violations(self, load_id, violations):
+        self.s.violations.extend(violations)
 
 
 class FakeClean(CleanRepository):
-    def __init__(self, store): self.s = store
+    def __init__(self, store):
+        self.s = store
+
     def save_records(self, load, records):
         if self.s.fail_on_clean:
             raise RuntimeError("fallo simulado al escribir en depurado")
@@ -55,8 +83,11 @@ class FakeClean(CleanRepository):
 
 
 class FakeAudit(AuditRepository):
-    def __init__(self, store): self.s = store
-    def log(self, user_id, action, entity_id, new_value): self.s.audit.append((action, new_value))
+    def __init__(self, store):
+        self.s = store
+
+    def log(self, user_id, action, entity_id, new_value):
+        self.s.audit.append((action, new_value))
 
 
 class FakeUnitOfWork(UnitOfWork):
