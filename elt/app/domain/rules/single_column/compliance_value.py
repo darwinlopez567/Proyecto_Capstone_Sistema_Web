@@ -18,7 +18,12 @@ class ComplianceValueRule(Rule):
             for row, value in zip(data[ROW_NUMBER], data[column], strict=True):
                 if normalize_compliance(value) is None:
                     violations.append(
-                        self.violation(row, column, value, f"'{value}' no es un cumplimiento válido",
-                                       "Escriba C, NC o N/A")
+                        self.violation(
+                            row,
+                            column,
+                            value,
+                            f"'{value}' no es un cumplimiento válido",
+                            "Escriba C, NC o N/A",
+                        )
                     )
         return violations

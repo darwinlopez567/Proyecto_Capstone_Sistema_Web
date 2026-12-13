@@ -33,13 +33,29 @@ class SqlCleanRepository(CleanRepository):
         def find(lookup, value):
             return lookup.get(value.casefold()) if value else None
 
-        self._db.execute(INSERT, [{
-            "load": load.load_id, "row": r.row, "date": int(r.sample_date.strftime("%Y%m%d")),
-            "business": find(business, r.business), "plant": load.plant_id,
-            "line": find(lines, r.line), "category": load.category_id,
-            "product": product_id(self._db, products, r.product_code, r.product_description),
-            "sample_class": find(classes, r.sample_class), "analysis": r.analysis_id,
-            "sample_code": r.sample_code, "lot": r.lot, "analysis_date": r.analysis_date,
-            "text": (r.result_text or "")[:100] or None, "number": r.result_number,
-            "compliance": r.compliance, "value": r.compliance_value, "verdict": r.final_verdict,
-        } for r in records])
+        self._db.execute(
+            INSERT,
+            [
+                {
+                    "load": load.load_id,
+                    "row": r.row,
+                    "date": int(r.sample_date.strftime("%Y%m%d")),
+                    "business": find(business, r.business),
+                    "plant": load.plant_id,
+                    "line": find(lines, r.line),
+                    "category": load.category_id,
+                    "product": product_id(self._db, products, r.product_code, r.product_description),
+                    "sample_class": find(classes, r.sample_class),
+                    "analysis": r.analysis_id,
+                    "sample_code": r.sample_code,
+                    "lot": r.lot,
+                    "analysis_date": r.analysis_date,
+                    "text": (r.result_text or "")[:100] or None,
+                    "number": r.result_number,
+                    "compliance": r.compliance,
+                    "value": r.compliance_value,
+                    "verdict": r.final_verdict,
+                }
+                for r in records
+            ],
+        )

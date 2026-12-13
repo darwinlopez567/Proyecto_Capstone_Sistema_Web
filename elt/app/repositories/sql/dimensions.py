@@ -14,15 +14,19 @@ SYNC = [
 
 def sync_dimensions(db: Connection) -> None:
     for target, source, key, column in SYNC:
-        db.execute(text(f"""
+        db.execute(
+            text(f"""
             MERGE {target} AS d USING {source} AS o ON d.{key} = o.{key}
             WHEN MATCHED AND d.{column} <> o.{column} THEN UPDATE SET {column} = o.{column}
-            WHEN NOT MATCHED THEN INSERT ({key}, {column}) VALUES (o.{key}, o.{column});"""))
-    db.execute(text("""
+            WHEN NOT MATCHED THEN INSERT ({key}, {column}) VALUES (o.{key}, o.{column});""")
+        )
+    db.execute(
+        text("""
         MERGE depurado.dim_analisis AS d USING config.analisis AS o ON d.analisis_id = o.analisis_id
         WHEN MATCHED THEN UPDATE SET nombre = o.nombre, unidad = o.unidad
         WHEN NOT MATCHED THEN INSERT (analisis_id, categoria_id, nombre, unidad)
-            VALUES (o.analisis_id, o.categoria_id, o.nombre, o.unidad);"""))
+            VALUES (o.analisis_id, o.categoria_id, o.nombre, o.unidad);""")
+    )
 
 
 def name_lookup(db: Connection, table: str, key: str) -> dict[str, int]:
@@ -36,14 +40,20 @@ def product_id(db: Connection, cache: dict, code: str | None, description: str |
     if not code:
         return None
     if code not in cache:
-        found = db.execute(text("SELECT producto_id FROM config.producto WHERE codigo_sap = :c"),
-                           {"c": code}).scalar_one_or_none()
+        found = db.execute(
+            text("SELECT producto_id FROM config.producto WHERE codigo_sap = :c"), {"c": code}
+        ).scalar_one_or_none()
         if found is None:
-            found = db.execute(text("""
+            found = db.execute(
+                text("""
                 INSERT INTO config.producto (codigo_sap, descripcion) OUTPUT INSERTED.producto_id
-                VALUES (:c, :d)"""), {"c": code[:30], "d": (description or code)[:200]}).scalar_one()
-            db.execute(text("""INSERT INTO depurado.dim_producto (producto_id, codigo_sap, descripcion)
+                VALUES (:c, :d)"""),
+                {"c": code[:30], "d": (description or code)[:200]},
+            ).scalar_one()
+            db.execute(
+                text("""INSERT INTO depurado.dim_producto (producto_id, codigo_sap, descripcion)
                 SELECT producto_id, codigo_sap, descripcion FROM config.producto WHERE producto_id = :id"""),
-                       {"id": found})
+                {"id": found},
+            )
         cache[code] = found
     return cache[code]
