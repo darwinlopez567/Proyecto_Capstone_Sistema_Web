@@ -1,0 +1,78 @@
+-- =============================================================
+-- 07. Esquema crudo: lo que llegó, tal como llegó (la "L" de ELT)
+--     archivo          : archivos originales y de errores (en la BD, no en disco)
+--     carga            : cada carga de una planta/categoría/periodo y su estado
+--     fila             : cada fila del Excel guardada como JSON, sin transformar
+--     error_validacion : errores y advertencias por fila y columna
+-- =============================================================
+USE CalidadPronaca;
+GO
+IF OBJECT_ID(N'crudo.archivo', N'U') IS NULL
+CREATE TABLE crudo.archivo (
+    archivo_id    INT IDENTITY(1,1) CONSTRAINT PK_archivo PRIMARY KEY,
+    nombre        NVARCHAR(255) NOT NULL,
+    tipo_contenido VARCHAR(100) NOT NULL,
+    tamano_bytes  BIGINT NOT NULL,
+    hash_sha256   CHAR(64) NOT NULL,
+    contenido     VARBINARY(MAX) NOT NULL,
+    creado_en     DATETIME2(0) NOT NULL CONSTRAINT DF_archivo_creado DEFAULT SYSDATETIME()
+);
+GO
+IF OBJECT_ID(N'crudo.carga', N'U') IS NULL
+CREATE TABLE crudo.carga (
+    carga_id              INT IDENTITY(1,1) CONSTRAINT PK_carga PRIMARY KEY,
+    planta_id             INT NOT NULL CONSTRAINT FK_carga_planta REFERENCES config.planta(planta_id),
+    categoria_id          INT NOT NULL CONSTRAINT FK_carga_categoria REFERENCES config.categoria(categoria_id),
+    periodo_inicio        DATE NOT NULL,
+    periodo_fin           DATE NOT NULL,
+    usuario_id            INT NOT NULL,
+    archivo_original_id   INT NULL CONSTRAINT FK_carga_original REFERENCES crudo.archivo(archivo_id),
+    archivo_errores_id    INT NULL CONSTRAINT FK_carga_errores REFERENCES crudo.archivo(archivo_id),
+    estructura_version_id INT NULL CONSTRAINT FK_carga_estructura REFERENCES config.estructura_version(estructura_version_id),
+    regla_version_id      INT NULL CONSTRAINT FK_carga_regla REFERENCES config.regla_version(regla_version_id),
+    sin_datos             BIT NOT NULL CONSTRAINT DF_carga_sin_datos DEFAULT 0,
+    estado                VARCHAR(20) NOT NULL CONSTRAINT DF_carga_estado DEFAULT 'PENDIENTE'
+        CONSTRAINT CK_carga_estado CHECK (estado IN
+            ('PENDIENTE', 'PROCESANDO', 'VALIDADA', 'CON_ERRORES', 'FALLIDA', 'NO_EJECUTADA')),
+    vigente               BIT NOT NULL CONSTRAINT DF_carga_vigente DEFAULT 1,
+    reemplaza_carga_id    INT NULL CONSTRAINT FK_carga_reemplaza REFERENCES crudo.carga(carga_id),
+    total_filas           INT NULL,
+    filas_validas         INT NULL,
+    filas_rechazadas      INT NULL,
+    filas_con_advertencia INT NULL,
+    mensaje               NVARCHAR(1000) NULL,
+    creado_en             DATETIME2(0) NOT NULL CONSTRAINT DF_carga_creado DEFAULT SYSDATETIME(),
+    procesado_en          DATETIME2(0) NULL,
+    errores_descargados_en DATETIME2(0) NULL,
+    CONSTRAINT CK_carga_periodo CHECK (periodo_inicio <= periodo_fin)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_carga_planta_categoria')
+    CREATE INDEX IX_carga_planta_categoria ON crudo.carga(planta_id, categoria_id, periodo_inicio);
+GO
+IF OBJECT_ID(N'crudo.fila', N'U') IS NULL
+CREATE TABLE crudo.fila (
+    fila_id      BIGINT IDENTITY(1,1) CONSTRAINT PK_fila PRIMARY KEY,
+    carga_id     INT NOT NULL CONSTRAINT FK_fila_carga REFERENCES crudo.carga(carga_id),
+    numero_fila  INT NOT NULL,
+    datos        NVARCHAR(MAX) NOT NULL CONSTRAINT CK_fila_datos CHECK (ISJSON(datos) = 1),
+    es_valida    BIT NULL,
+    CONSTRAINT UQ_fila_carga_numero UNIQUE (carga_id, numero_fila)
+);
+GO
+IF OBJECT_ID(N'crudo.error_validacion', N'U') IS NULL
+CREATE TABLE crudo.error_validacion (
+    error_id      BIGINT IDENTITY(1,1) CONSTRAINT PK_error_validacion PRIMARY KEY,
+    carga_id      INT NOT NULL CONSTRAINT FK_error_carga REFERENCES crudo.carga(carga_id),
+    numero_fila   INT NULL,
+    columna       NVARCHAR(150) NULL,
+    regla_id      INT NULL CONSTRAINT FK_error_regla REFERENCES config.regla(regla_id),
+    severidad     VARCHAR(12) NOT NULL CONSTRAINT CK_error_sev CHECK (severidad IN ('ERROR', 'ADVERTENCIA')),
+    valor         NVARCHAR(500) NULL,
+    motivo        NVARCHAR(500) NOT NULL,
+    correccion    NVARCHAR(500) NULL
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_error_carga')
+    CREATE INDEX IX_error_carga ON crudo.error_validacion(carga_id, numero_fila);
+GO
