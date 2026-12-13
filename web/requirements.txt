@@ -1,0 +1,6 @@
+Django>=5.2,<5.3
+django-environ==0.14.0
+mssql-django==2.0.0
+argon2-cffi==25.1.0
+APScheduler==3.11.3
+requests==2.34.2
