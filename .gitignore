@@ -1,0 +1,32 @@
+# Documentos y contexto que no se suben
+CLAUDE.md
+CLAUDE.local.md
+contexto*.md
+*.docx
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Django
+staticfiles/
+media/
+*.sqlite3
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
