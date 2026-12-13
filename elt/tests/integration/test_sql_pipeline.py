@@ -16,7 +16,10 @@ from app.services.excel_reader import ExcelReader
 from app.services.load_processor import LoadProcessor
 from tests.factories import excel_bytes
 
-pytestmark = pytest.mark.skipif(os.getenv("ELT_INTEGRATION") != "1", reason="requiere SQL Server")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(os.getenv("ELT_INTEGRATION") != "1", reason="requiere SQL Server"),
+]
 
 
 @pytest.fixture(scope="module")
