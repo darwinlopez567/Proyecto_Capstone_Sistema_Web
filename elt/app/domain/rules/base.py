@@ -14,11 +14,17 @@ from app.domain.models import RuleConfig, Violation
 ROW_NUMBER = "__fila__"
 
 
+# Etapas de ejecución. El orden es fijo: estructura, una columna, entre columnas.
+SINGLE_COLUMN = 1
+CROSS_COLUMN = 2
+
+
 class Rule(ABC):
     """Regla configurable: recibe su configuración y valida un DataFrame."""
 
     code: str = ""
     description: str = ""
+    stage: int = SINGLE_COLUMN
 
     def __init__(self, config: RuleConfig):
         self.config = config
