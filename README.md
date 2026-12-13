@@ -21,3 +21,29 @@ Proyecto de titulación de Ingeniería de Software (UDLA).
 ## Tecnologías
 
 Django · FastAPI + pandas · APScheduler · SQL Server · Docker
+
+## Cómo levantar el ambiente de desarrollo
+
+Requisitos: Docker Desktop (con al menos 2 GB de RAM para SQL Server) y Git.
+
+```bash
+cp .env.example .env          # en Windows: copy .env.example .env
+docker compose up --build
+```
+
+| Servicio | Dirección |
+|---|---|
+| Sistema web (Django) | http://localhost:8000/salud/ |
+| Servicio ELT (FastAPI) | http://localhost:8001/salud · documentación en http://localhost:8001/docs |
+| SQL Server | `localhost,1433` (usuario `sa`, contraseña del `.env`) |
+
+El servicio `db-init` crea la base de datos `CalidadPronaca` con los scripts de `database/` cada vez que se levanta (los scripts no duplican datos).
+
+## Estructura del repositorio
+
+```
+web/        Sistema web Django (config, core, 9 apps, scheduler)
+elt/        Servicio ELT FastAPI + pandas
+database/   Scripts SQL de esquemas y datos iniciales
+docker/     Scripts compartidos de las imágenes
+```
