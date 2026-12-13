@@ -5,14 +5,13 @@ T: valida con las reglas configuradas y pasa las filas válidas a depurado.
 Si algo falla, la transacción se revierte completa y el archivo original se conserva.
 """
 
-import json
 import logging
 from collections.abc import Callable
 from datetime import date, datetime
 
 import pandas as pd
 
-from app.domain.models import Severity, Violation
+from app.domain.models import Severity
 from app.domain.rules.base import ROW_NUMBER
 from app.domain.structure import canonical_headers, check_structure
 from app.domain.transform import to_long_format
@@ -102,9 +101,3 @@ def _raw_rows(data: pd.DataFrame) -> list[tuple[int, dict]]:
         for _, row in data.iterrows()
     ]
 
-
-def raw_json(values: dict) -> str:
-    return json.dumps(values, ensure_ascii=False)
-
-
-__all__ = ["LoadProcessor", "Violation", "raw_json"]
