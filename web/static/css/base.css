@@ -1,0 +1,35 @@
+/* Identidad visual del prototipo */
+:root {
+  --color-primary: #D63B3B;
+  --color-secondary: #8A3A6E;
+  --color-bg: #F5F4F8;
+  --color-text: #1F1D2B;
+  --font-body: "Inter", sans-serif;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+h1, h2, h3, .brand { font-family: var(--font-title); }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  color: #fff;
+}
+
+.content { padding: 1.5rem; }
+
+.alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; background: #fff; }
+.alert-error { border-left: 4px solid var(--color-primary); }
+.alert-success { border-left: 4px solid #2E9E5B; }
