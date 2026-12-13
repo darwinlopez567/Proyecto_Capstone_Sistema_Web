@@ -1,5 +1,8 @@
 -- =============================================================
--- 03. Catálogos (config): negocios, plantas, líneas, categorías y productos
+-- 03. Catálogos (config): negocios, plantas, líneas, clases de muestra,
+--     tipos de granja, categorías y productos.
+--     Basados en las dimensiones del modelo de julio (Dim_Negocio, Dim_Planta,
+--     Dim_Linea, Dim_Clase_Muestra, Dim_TipoGranja).
 --     Se administran desde la interfaz (HU-41, RNF-09).
 -- =============================================================
 USE CalidadPronaca;
@@ -15,8 +18,6 @@ GO
 IF OBJECT_ID(N'config.planta', N'U') IS NULL
 CREATE TABLE config.planta (
     planta_id    INT IDENTITY(1,1) CONSTRAINT PK_planta PRIMARY KEY,
-    negocio_id   INT NOT NULL CONSTRAINT FK_planta_negocio REFERENCES config.negocio(negocio_id),
-    codigo       VARCHAR(10) NOT NULL CONSTRAINT UQ_planta_codigo UNIQUE,
     nombre       NVARCHAR(100) NOT NULL CONSTRAINT UQ_planta_nombre UNIQUE,
     activo       BIT NOT NULL CONSTRAINT DF_planta_activo DEFAULT 1,
     creado_en    DATETIME2(0) NOT NULL CONSTRAINT DF_planta_creado DEFAULT SYSDATETIME()
@@ -25,18 +26,33 @@ GO
 IF OBJECT_ID(N'config.linea', N'U') IS NULL
 CREATE TABLE config.linea (
     linea_id     INT IDENTITY(1,1) CONSTRAINT PK_linea PRIMARY KEY,
-    planta_id    INT NOT NULL CONSTRAINT FK_linea_planta REFERENCES config.planta(planta_id),
-    nombre       NVARCHAR(100) NOT NULL,
-    activo       BIT NOT NULL CONSTRAINT DF_linea_activo DEFAULT 1,
-    CONSTRAINT UQ_linea_planta_nombre UNIQUE (planta_id, nombre)
+    nombre       NVARCHAR(100) NOT NULL CONSTRAINT UQ_linea_nombre UNIQUE,
+    activo       BIT NOT NULL CONSTRAINT DF_linea_activo DEFAULT 1
+);
+GO
+IF OBJECT_ID(N'config.clase_muestra', N'U') IS NULL
+CREATE TABLE config.clase_muestra (
+    clase_muestra_id INT IDENTITY(1,1) CONSTRAINT PK_clase_muestra PRIMARY KEY,
+    nombre           NVARCHAR(25) NOT NULL CONSTRAINT UQ_clase_muestra_nombre UNIQUE,
+    activo           BIT NOT NULL CONSTRAINT DF_clase_muestra_activo DEFAULT 1
+);
+GO
+IF OBJECT_ID(N'config.tipo_granja', N'U') IS NULL
+CREATE TABLE config.tipo_granja (
+    tipo_granja_id INT IDENTITY(1,1) CONSTRAINT PK_tipo_granja PRIMARY KEY,
+    nombre         NVARCHAR(20) NOT NULL CONSTRAINT UQ_tipo_granja_nombre UNIQUE
 );
 GO
 IF OBJECT_ID(N'config.categoria', N'U') IS NULL
 CREATE TABLE config.categoria (
     categoria_id  INT IDENTITY(1,1) CONSTRAINT PK_categoria PRIMARY KEY,
     nombre        NVARCHAR(100) NOT NULL CONSTRAINT UQ_categoria_nombre UNIQUE,
+    -- CUMPLIMIENTO: análisis con C/NC (Antibióticos, Micotoxinas...).
+    -- INDICADOR: índices numéricos semanales o mensuales (Índices de calidad y de costos).
+    tipo          VARCHAR(15) NOT NULL CONSTRAINT DF_categoria_tipo DEFAULT 'CUMPLIMIENTO'
+                  CONSTRAINT CK_categoria_tipo CHECK (tipo IN ('CUMPLIMIENTO', 'INDICADOR')),
     frecuencia    VARCHAR(10) NOT NULL CONSTRAINT DF_categoria_frec DEFAULT 'SEMANAL'
-                  CONSTRAINT CK_categoria_frec CHECK (frecuencia IN ('SEMANAL', 'EVENTUAL')),
+                  CONSTRAINT CK_categoria_frec CHECK (frecuencia IN ('SEMANAL', 'MENSUAL', 'EVENTUAL')),
     dia_limite    TINYINT NULL CONSTRAINT CK_categoria_dia CHECK (dia_limite BETWEEN 1 AND 7),
     activo        BIT NOT NULL CONSTRAINT DF_categoria_activo DEFAULT 1,
     creado_en     DATETIME2(0) NOT NULL CONSTRAINT DF_categoria_creado DEFAULT SYSDATETIME()
