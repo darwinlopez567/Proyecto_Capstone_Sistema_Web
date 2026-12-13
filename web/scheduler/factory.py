@@ -13,6 +13,7 @@ def heartbeat() -> None:
 
 
 def build_scheduler() -> BlockingScheduler:
+    logging.basicConfig(level=logging.INFO)
     scheduler = BlockingScheduler(timezone="America/Guayaquil")
     scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")
     return scheduler
