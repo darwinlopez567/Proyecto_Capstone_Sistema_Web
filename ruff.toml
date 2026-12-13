@@ -1,0 +1,19 @@
+# Ruff: análisis estático y estilo para web/ y elt/ (TEC-08).
+line-length = 110
+target-version = "py312"
+extend-exclude = ["**/migrations/**", "staticfiles"]
+
+[lint]
+# E/W estilo, F errores, I orden de imports, B errores comunes, UP sintaxis moderna,
+# N nombres, SIM simplificaciones, C90 complejidad.
+select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "C90"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.per-file-ignores]
+"**/tests/**" = ["N802"]
+"web/config/settings/*.py" = ["F403", "F405"]
+
+[lint.isort]
+known-first-party = ["app", "apps", "core", "config", "scheduler", "tests"]

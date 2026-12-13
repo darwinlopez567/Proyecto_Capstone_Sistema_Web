@@ -51,9 +51,16 @@ def to_long_format(data: pd.DataFrame, config: CategoryConfig) -> tuple[list[Cle
     for _, row in data.iterrows():
         sample_date = parse_date(row.get(date_column)) if date_column else None
         if sample_date is None:
-            violations.append(Violation(int(row[ROW_NUMBER]), date_column, Severity.ERROR,
-                                        "La fecha de muestreo no es una fecha válida",
-                                        _text(row, date_column), "Use el formato dd/mm/aaaa"))
+            violations.append(
+                Violation(
+                    int(row[ROW_NUMBER]),
+                    date_column,
+                    Severity.ERROR,
+                    "La fecha de muestreo no es una fecha válida",
+                    _text(row, date_column),
+                    "Use el formato dd/mm/aaaa",
+                )
+            )
             continue
         records.extend(_row_records(row, config, sample_date))
     return records, violations
@@ -71,22 +78,24 @@ def _row_records(row: pd.Series, config: CategoryConfig, sample_date: date) -> l
         result = _text(row, analysis.result_column)
         if result is None and compliance == "NA":
             continue  # análisis no realizado en esta muestra
-        records.append(CleanRecord(
-            row=int(row[ROW_NUMBER]),
-            sample_date=sample_date,
-            analysis_id=analysis.analysis_id,
-            compliance=compliance,
-            compliance_value=COMPLIANCE_VALUE[compliance],
-            result_text=result,
-            result_number=to_number(result) if result else None,
-            business=_text(row, role("NEGOCIO")),
-            line=_text(row, role("LINEA")),
-            sample_class=_text(row, role("CLASE_MUESTRA")),
-            product_code=_text(row, role("PRODUCTO_CODIGO")),
-            product_description=_text(row, role("PRODUCTO_DESCRIPCION")),
-            sample_code=_text(row, role("CODIGO_MUESTRA")),
-            lot=_text(row, role("LOTE")),
-            analysis_date=analysis_date,
-            final_verdict=verdict if verdict in ("C", "NC") else None,
-        ))
+        records.append(
+            CleanRecord(
+                row=int(row[ROW_NUMBER]),
+                sample_date=sample_date,
+                analysis_id=analysis.analysis_id,
+                compliance=compliance,
+                compliance_value=COMPLIANCE_VALUE[compliance],
+                result_text=result,
+                result_number=to_number(result) if result else None,
+                business=_text(row, role("NEGOCIO")),
+                line=_text(row, role("LINEA")),
+                sample_class=_text(row, role("CLASE_MUESTRA")),
+                product_code=_text(row, role("PRODUCTO_CODIGO")),
+                product_description=_text(row, role("PRODUCTO_DESCRIPCION")),
+                sample_code=_text(row, role("CODIGO_MUESTRA")),
+                lot=_text(row, role("LOTE")),
+                analysis_date=analysis_date,
+                final_verdict=verdict if verdict in ("C", "NC") else None,
+            )
+        )
     return records

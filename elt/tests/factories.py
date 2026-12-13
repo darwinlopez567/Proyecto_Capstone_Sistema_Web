@@ -6,9 +6,17 @@ from openpyxl import Workbook
 
 from app.domain.models import AnalysisSpec, CategoryConfig, ColumnSpec, DataType
 
-HEADERS = ["ID Micotoxinas", "F. INGRESO muestreo / solicitud", "PLANTA", "LÍNEA",
-           "AFLATOXINA (ppb)", "AFLATOXINA C/NC", "FUMONISINA (ppm)", "FUMONISINA C/NC",
-           "Dictamen Final C/NC"]
+HEADERS = [
+    "ID Micotoxinas",
+    "F. INGRESO muestreo / solicitud",
+    "PLANTA",
+    "LÍNEA",
+    "AFLATOXINA (ppb)",
+    "AFLATOXINA C/NC",
+    "FUMONISINA (ppm)",
+    "FUMONISINA C/NC",
+    "Dictamen Final C/NC",
+]
 
 
 def mycotoxin_config(rules=None) -> CategoryConfig:

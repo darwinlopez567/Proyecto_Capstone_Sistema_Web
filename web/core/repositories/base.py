@@ -1,13 +1,12 @@
-"""Repositorio base: concentra el acceso a datos para que las vistas y servicios no usen el ORM directamente."""
+"""Repositorio base: concentra el acceso a datos.
 
-from typing import Generic, TypeVar
+Así las vistas y los servicios no usan el ORM directamente.
+"""
 
 from django.db import models
 
-ModelT = TypeVar("ModelT", bound=models.Model)
 
-
-class BaseRepository(Generic[ModelT]):
+class BaseRepository[ModelT: models.Model]:
     model: type[ModelT]
 
     def get_by_id(self, pk) -> ModelT | None:

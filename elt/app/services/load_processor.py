@@ -52,12 +52,16 @@ class LoadProcessor:
         data = self._reader.read(content, config.sheet_name, config.header_row)
         uow.raw.save_rows(load.load_id, _raw_rows(data))
 
-        versions = {"structure_version_id": config.structure_version_id,
-                    "rule_version_id": config.rule_version_id}
+        versions = {
+            "structure_version_id": config.structure_version_id,
+            "rule_version_id": config.rule_version_id,
+        }
         headers = [c for c in data.columns if c != ROW_NUMBER]
         structure = check_structure(headers, config)
         if not structure.ok:
-            return LoadResult(status="NO_EJECUTADA", total_rows=len(data), message=structure.summary(), **versions)
+            return LoadResult(
+                status="NO_EJECUTADA", total_rows=len(data), message=structure.summary(), **versions
+            )
 
         data = data.rename(columns=canonical_headers(headers, config))
         report = self._engine.validate(data, config)
@@ -96,8 +100,4 @@ def _raw_value(value):
 
 def _raw_rows(data: pd.DataFrame) -> list[tuple[int, dict]]:
     columns = [c for c in data.columns if c != ROW_NUMBER]
-    return [
-        (int(row[ROW_NUMBER]), {c: _raw_value(row[c]) for c in columns})
-        for _, row in data.iterrows()
-    ]
-
+    return [(int(row[ROW_NUMBER]), {c: _raw_value(row[c]) for c in columns}) for _, row in data.iterrows()]

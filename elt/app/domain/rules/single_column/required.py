@@ -18,7 +18,12 @@ class RequiredRule(Rule):
             for row, value in zip(data[ROW_NUMBER], data[column], strict=True):
                 if is_blank(value):
                     violations.append(
-                        self.violation(row, column, value, f"La columna '{column}' está vacía",
-                                       "Complete el valor de la celda")
+                        self.violation(
+                            row,
+                            column,
+                            value,
+                            f"La columna '{column}' está vacía",
+                            "Complete el valor de la celda",
+                        )
                     )
         return violations

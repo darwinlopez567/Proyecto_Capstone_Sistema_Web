@@ -27,8 +27,16 @@ class SqlUnitOfWork(UnitOfWork):
         self._connection = self._engine.connect()
         self._transaction = self._connection.begin()
         db = self._connection
-        self.loads, self.files, self.config = SqlLoadRepository(db), SqlFileRepository(db), SqlConfigRepository(db)
-        self.raw, self.clean, self.audit = SqlRawRepository(db), SqlCleanRepository(db), SqlAuditRepository(db)
+        self.loads, self.files, self.config = (
+            SqlLoadRepository(db),
+            SqlFileRepository(db),
+            SqlConfigRepository(db),
+        )
+        self.raw, self.clean, self.audit = (
+            SqlRawRepository(db),
+            SqlCleanRepository(db),
+            SqlAuditRepository(db),
+        )
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

@@ -16,7 +16,10 @@ from app.services.excel_reader import ExcelReader
 from app.services.load_processor import LoadProcessor
 from tests.factories import excel_bytes
 
-pytestmark = pytest.mark.skipif(os.getenv("ELT_INTEGRATION") != "1", reason="requiere SQL Server")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(os.getenv("ELT_INTEGRATION") != "1", reason="requiere SQL Server"),
+]
 
 
 @pytest.fixture(scope="module")
@@ -26,17 +29,34 @@ def engine():
 
 def micotoxinas_file(engine) -> tuple[int, bytes]:
     with engine.connect() as db:
-        category = db.execute(text("SELECT categoria_id FROM config.categoria WHERE nombre = N'Micotoxinas'")).scalar_one()
-        headers = list(db.execute(text("""
+        category = db.execute(
+            text("SELECT categoria_id FROM config.categoria WHERE nombre = N'Micotoxinas'")
+        ).scalar_one()
+        headers = list(
+            db.execute(
+                text("""
             SELECT ec.nombre FROM config.estructura_columna ec
             JOIN config.estructura_version ev ON ev.estructura_version_id = ec.estructura_version_id
-            WHERE ev.categoria_id = :c AND ev.vigente = 1 ORDER BY ec.orden"""), {"c": category}).scalars())
-    values = {"ID Micotoxinas": "PU000001", "F. INGRESO muestreo / solicitud": "03/05/2024",
-              "NEGOCIO": "Nutrición, genética y capacidades técnicas", "PLANTA": "ABA Puembo",
-              "LÍNEA": "Nutrición y salud animal Ecuador", "CLASE muestra": "MP",
-              "CÓDIGO LN / SAP del Item": "MP-0001", "DESCRIPCIÓN": "Maíz amarillo",
-              "AFLATOXINA (ppb)": "4", "AFLATOXINA C/NC": "C", "FUMONISINA (ppm)": "7",
-              "FUMONISINA C/NC": "NC", "Dictamen Final C/NC": "NC", "Cumplimiento General Micotoxinas": "50"}
+            WHERE ev.categoria_id = :c AND ev.vigente = 1 ORDER BY ec.orden"""),
+                {"c": category},
+            ).scalars()
+        )
+    values = {
+        "ID Micotoxinas": "PU000001",
+        "F. INGRESO muestreo / solicitud": "03/05/2024",
+        "NEGOCIO": "Nutrición, genética y capacidades técnicas",
+        "PLANTA": "ABA Puembo",
+        "LÍNEA": "Nutrición y salud animal Ecuador",
+        "CLASE muestra": "MP",
+        "CÓDIGO LN / SAP del Item": "MP-0001",
+        "DESCRIPCIÓN": "Maíz amarillo",
+        "AFLATOXINA (ppb)": "4",
+        "AFLATOXINA C/NC": "C",
+        "FUMONISINA (ppm)": "7",
+        "FUMONISINA C/NC": "NC",
+        "Dictamen Final C/NC": "NC",
+        "Cumplimiento General Micotoxinas": "50",
+    }
     good = [values.get(h, "") for h in headers]
     bad = [("" if h == "PLANTA" else v) for h, v in zip(headers, good, strict=True)]
     return category, excel_bytes([good, bad], headers)
@@ -46,11 +66,16 @@ def create_load(engine, category: int, content: bytes) -> int:
     with SqlUnitOfWork(engine) as uow:
         file_id = uow.files.save("Micotoxinas_prueba.xlsx", content, "application/vnd.ms-excel")
         db = uow._connection
-        plant = db.execute(text("SELECT planta_id FROM config.planta WHERE nombre = N'ABA Puembo'")).scalar_one()
-        return db.execute(text("""
-            INSERT INTO crudo.carga (planta_id, categoria_id, periodo_inicio, periodo_fin, usuario_id, archivo_original_id)
+        plant = db.execute(
+            text("SELECT planta_id FROM config.planta WHERE nombre = N'ABA Puembo'")
+        ).scalar_one()
+        return db.execute(
+            text("""
+            INSERT INTO crudo.carga
+                (planta_id, categoria_id, periodo_inicio, periodo_fin, usuario_id, archivo_original_id)
             OUTPUT INSERTED.carga_id VALUES (:p, :c, '2024-05-01', '2024-05-07', 1, :f)"""),
-            {"p": plant, "c": category, "f": file_id}).scalar_one()
+            {"p": plant, "c": category, "f": file_id},
+        ).scalar_one()
 
 
 def test_procesa_una_carga_real_de_micotoxinas(engine):
@@ -63,10 +88,17 @@ def test_procesa_una_carga_real_de_micotoxinas(engine):
     assert result.status == "CON_ERRORES"
     assert (result.total_rows, result.valid_rows, result.rejected_rows) == (2, 1, 1)
     with engine.connect() as db:
-        facts = db.execute(text("""
+        facts = db.execute(
+            text("""
             SELECT cumplimiento, cumplimiento_valor FROM depurado.hecho_resultado
-            WHERE carga_id = :id ORDER BY analisis_id"""), {"id": load_id}).all()
-        estado = db.execute(text("SELECT estado FROM crudo.carga WHERE carga_id = :id"), {"id": load_id}).scalar_one()
-        raw = db.execute(text("SELECT COUNT(*) FROM crudo.fila WHERE carga_id = :id"), {"id": load_id}).scalar_one()
+            WHERE carga_id = :id ORDER BY analisis_id"""),
+            {"id": load_id},
+        ).all()
+        estado = db.execute(
+            text("SELECT estado FROM crudo.carga WHERE carga_id = :id"), {"id": load_id}
+        ).scalar_one()
+        raw = db.execute(
+            text("SELECT COUNT(*) FROM crudo.fila WHERE carga_id = :id"), {"id": load_id}
+        ).scalar_one()
     assert [tuple(f) for f in facts] == [("C", 1), ("NC", 0)]
     assert estado == "CON_ERRORES" and raw == 2

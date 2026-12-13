@@ -47,3 +47,15 @@ elt/        Servicio ELT FastAPI + pandas
 database/   Scripts SQL de esquemas y datos iniciales
 docker/     Scripts compartidos de las imágenes
 ```
+
+## Calidad del código
+
+Ruff (estilo y análisis estático) y pytest (pruebas). La configuración de Ruff está en `ruff.toml`.
+
+```bash
+pip install -r elt/requirements-dev.txt -r web/requirements-dev.txt
+ruff check .                 # análisis estático
+ruff format .                # formato
+cd elt && pytest --cov=app/domain/rules --cov-fail-under=70   # motor de reglas ≥ 70 %
+cd web && pytest
+```

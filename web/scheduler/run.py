@@ -1,4 +1,5 @@
 """Arranca el servicio de tareas programadas: python -m scheduler.run"""
+
 import os
 
 import django

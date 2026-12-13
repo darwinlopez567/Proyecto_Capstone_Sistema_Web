@@ -11,7 +11,9 @@ class SqlAuditRepository(AuditRepository):
         self._db = connection
 
     def log(self, user_id: int | None, action: str, entity_id: str, new_value: str) -> None:
-        self._db.execute(text("""
+        self._db.execute(
+            text("""
             INSERT INTO auditoria.bitacora (usuario_id, modulo, accion, entidad, entidad_id, valor_nuevo)
             VALUES (:user, 'uploads', :action, 'carga', :entity, :value)"""),
-            {"user": user_id, "action": action, "entity": entity_id, "value": new_value})
+            {"user": user_id, "action": action, "entity": entity_id, "value": new_value},
+        )

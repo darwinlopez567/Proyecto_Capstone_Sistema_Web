@@ -3,10 +3,20 @@ import pytest
 from app.domain.values import clean_text, normalize_compliance, to_number
 
 
-@pytest.mark.parametrize("value, expected", [
-    ("C", "C"), ("cumple ", "C"), ("CUMPLE", "C"), ("nc", "NC"), ("No cumple", "NC"),
-    ("N/A", "NA"), ("", "NA"), (None, "NA"), ("talvez", None),
-])
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("C", "C"),
+        ("cumple ", "C"),
+        ("CUMPLE", "C"),
+        ("nc", "NC"),
+        ("No cumple", "NC"),
+        ("N/A", "NA"),
+        ("", "NA"),
+        (None, "NA"),
+        ("talvez", None),
+    ],
+)
 def test_normaliza_el_cumplimiento(value, expected):
     assert normalize_compliance(value) == expected
 

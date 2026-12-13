@@ -1,5 +1,7 @@
 """Rutas de procesamiento de cargas. El sistema web llama aquí después de guardar el archivo."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, BackgroundTasks, Depends, status
 
 from app.dependencies import get_processor
@@ -12,7 +14,7 @@ router = APIRouter(prefix="/cargas", tags=["cargas"])
 def process_load(
     load_id: int,
     background: BackgroundTasks,
-    processor: LoadProcessor = Depends(get_processor),
+    processor: Annotated[LoadProcessor, Depends(get_processor)],
 ) -> dict:
     """Recibe la orden y procesa en segundo plano; responde de inmediato."""
     background.add_task(processor.process, load_id)
