@@ -1,0 +1,83 @@
+"""Modelos del dominio ELT: configuración de una categoría y resultados de validación.
+
+La configuración se lee de la base de datos (esquema config), no está en el código.
+"""
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+
+class Severity(StrEnum):
+    ERROR = "ERROR"
+    WARNING = "ADVERTENCIA"
+
+
+class DataType(StrEnum):
+    TEXT = "TEXTO"
+    NUMBER = "NUMERO"
+    DATE = "FECHA"
+    COMPLIANCE = "CNC"
+
+
+@dataclass(frozen=True)
+class ColumnSpec:
+    """Una columna esperada en el Excel de la categoría."""
+
+    name: str
+    order: int
+    data_type: DataType
+    required: bool = False
+    role: str | None = None
+
+
+@dataclass(frozen=True)
+class AnalysisSpec:
+    """Un análisis: su columna de resultado y su columna de cumplimiento C/NC."""
+
+    analysis_id: int
+    name: str
+    result_column: str | None
+    compliance_column: str | None
+
+
+@dataclass(frozen=True)
+class RuleConfig:
+    """Regla configurada por el administrador (tipo, columnas, parámetros)."""
+
+    rule_type: str
+    columns: list[str]
+    params: dict = field(default_factory=dict)
+    severity: Severity = Severity.ERROR
+    message: str = ""
+    rule_id: int | None = None
+
+
+@dataclass(frozen=True)
+class CategoryConfig:
+    """Todo lo que el motor necesita saber de una categoría para procesar una carga."""
+
+    category_id: int
+    name: str
+    structure_version_id: int
+    columns: list[ColumnSpec]
+    analyses: list[AnalysisSpec]
+    rules: list[RuleConfig] = field(default_factory=list)
+    rule_version_id: int | None = None
+    sheet_name: str | None = None
+    header_row: int = 1
+
+    def column_by_role(self, role: str) -> str | None:
+        return next((c.name for c in self.columns if c.role == role), None)
+
+
+@dataclass(frozen=True)
+class Violation:
+    """Un error o advertencia en una fila y columna, con su motivo y corrección."""
+
+    row: int | None
+    column: str | None
+    severity: Severity
+    reason: str
+    value: str | None = None
+    correction: str | None = None
+    rule_id: int | None = None
