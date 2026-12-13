@@ -3,6 +3,7 @@
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
@@ -17,11 +18,16 @@ class Settings(BaseSettings):
     db_driver: str = "ODBC Driver 18 for SQL Server"
 
     @property
-    def database_url(self) -> str:
-        driver = self.db_driver.replace(" ", "+")
-        return (
-            f"mssql+pyodbc://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/"
-            f"{self.db_name}?driver={driver}&TrustServerCertificate=yes"
+    def database_url(self) -> URL:
+        """URL de conexión; URL.create escapa los caracteres especiales de la contraseña."""
+        return URL.create(
+            "mssql+pyodbc",
+            username=self.db_user,
+            password=self.db_password,
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+            query={"driver": self.db_driver, "TrustServerCertificate": "yes"},
         )
 
 
