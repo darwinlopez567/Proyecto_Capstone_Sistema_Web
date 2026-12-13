@@ -63,3 +63,62 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
       - run: pytest --cov --cov-report=term
+
+  integration:
+    name: Integración con SQL Server
+    runs-on: ubuntu-latest
+    needs: [test-elt, test-web]
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: ${{ env.CI_DB_PASSWORD }}
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 20s
+    env:
+      # Contraseña de un contenedor temporal que solo existe durante este job.
+      CI_DB_PASSWORD: Ci_Temporal_2026!
+      DB_HOST: localhost
+      DB_PORT: "1433"
+      DB_USER: sa
+      DB_PASSWORD: Ci_Temporal_2026!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - name: Instalar el driver ODBC 18 de SQL Server
+        run: |
+          if ! odbcinst -q -d -n "ODBC Driver 18 for SQL Server" >/dev/null 2>&1; then
+            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+            curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+            sudo apt-get update
+            sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc
+          fi
+      - name: Crear la base de datos con los scripts de database/
+        run: |
+          docker cp database ${{ job.services.mssql.id }}:/tmp/database
+          docker exec -e DB_PASSWORD="$DB_PASSWORD" ${{ job.services.mssql.id }} bash /tmp/database/init.sh
+      - name: Verificar que los scripts no duplican datos al ejecutarse otra vez
+        run: docker exec -e DB_PASSWORD="$DB_PASSWORD" ${{ job.services.mssql.id }} bash /tmp/database/init.sh
+      - name: Migraciones de Django en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          pip install -r requirements.txt
+          python manage.py migrate --noinput
+      - name: Prueba de integración del ELT
+        working-directory: elt
+        env:
+          ELT_INTEGRATION: "1"
+        run: |
+          pip install -r requirements-dev.txt
+          pytest -m integration
