@@ -3,6 +3,7 @@
 -- =============================================================
 USE CalidadPronaca;
 GO
+SET NOCOUNT ON;
 SET LANGUAGE Spanish;
 DECLARE @fecha DATE = '2019-01-01';
 WHILE @fecha <= '2030-12-31'
