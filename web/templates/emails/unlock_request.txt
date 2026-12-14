@@ -1,0 +1,7 @@
+Solicitud de desbloqueo de cuenta
+
+El usuario {{ request.user.full_name }} ({{ request.user.email }}) pidió que se desbloquee su cuenta.
+Fecha: {{ request.created_at|date:"d/m/Y H:i" }}
+Motivo: {{ request.reason|default:"No indicó un motivo." }}
+
+Revise la solicitud en el módulo Usuarios y permisos del {{ site_name }}.

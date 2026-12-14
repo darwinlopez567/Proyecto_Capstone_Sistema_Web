@@ -46,7 +46,9 @@ def test_account_locks_after_max_attempts(client, user):
         post_login(client, password="incorrecta")
     user.refresh_from_db()
     assert user.is_locked
-    assert post_login(client).status_code != 302
+    response = post_login(client)
+    assert response.url == "/acceso/cuenta-bloqueada/"
+    assert "_auth_user_id" not in client.session
 
 
 @pytest.mark.django_db
