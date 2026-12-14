@@ -7,6 +7,7 @@ app_name = "access"
 urlpatterns = [
     path("ingresar/", views.login_view, name="login"),
     path("salir/", views.logout_view, name="logout"),
+    path("cuenta-bloqueada/", views.locked, name="locked"),
     path("sesion/mantener/", views.keep_alive, name="keep_alive"),
     path("contrasena/cambiar/", views.password_change, name="password_change"),
     path("recuperar/", views.request_code, name="password_reset"),

@@ -1,0 +1,34 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Cuenta bloqueada{% endblock %}
+{% block card %}
+<header class="auth-header">
+  <span class="badge badge-red">{% include "partials/icon.html" with name="lock" size=13 %}Cuenta bloqueada</span>
+  <h1>Se superó el límite de intentos</h1>
+  <p>Por seguridad, la cuenta <strong>{{ email }}</strong> fue bloqueada después de varios intentos fallidos. Solo un administrador puede desbloquearla.</p>
+</header>
+
+{% if pending %}
+  <div class="alert alert-success" role="status">
+    {% include "partials/icon.html" with name="check-circle" size=18 %}
+    <span><strong>Solicitud enviada.</strong> El administrador recibió su solicitud del {{ pending.created_at|date:"d/m/Y" }} a las {{ pending.created_at|date:"H:i" }}. Se comunicará con usted cuando su cuenta esté habilitada.</span>
+  </div>
+{% else %}
+  <form method="post" novalidate data-loading-form>
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label" for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+      <textarea class="form-control{% if form.reason.errors %} is-invalid{% endif %}" name="{{ form.reason.html_name }}" id="{{ form.reason.id_for_label }}" rows="3" maxlength="500" placeholder="{{ form.reason.field.widget.attrs.placeholder }}">{{ form.reason.value|default:"" }}</textarea>
+      {% for error in form.reason.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="auth-actions">
+      <button type="submit" class="btn btn-secondary btn-block">
+        <span class="spinner" aria-hidden="true"></span><span>Solicitar desbloqueo al administrador</span>
+      </button>
+    </div>
+  </form>
+{% endif %}
+
+<div class="auth-links center">
+  <a class="auth-back" href="{% url 'access:login' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a iniciar sesión</a>
+</div>
+{% endblock %}

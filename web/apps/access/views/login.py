@@ -14,6 +14,7 @@ from apps.access.services import LoginStatus
 from apps.access.services.factory import authentication_service
 
 BACKEND = "django.contrib.auth.backends.ModelBackend"
+LOCKED_EMAIL_KEY = "locked_email"
 
 
 def _next_url(request):
@@ -37,6 +38,9 @@ def login_view(request):
         if result.status is LoginStatus.OK:
             login(request, result.user, backend=BACKEND)
             return redirect(_next_url(request) or "home")
+        if result.status is LoginStatus.LOCKED:
+            request.session[LOCKED_EMAIL_KEY] = result.user.email
+            return redirect("access:locked")
         context.update(result=result, status=result.status.value)
     return render(request, "access/login.html", context)
 

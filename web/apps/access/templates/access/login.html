@@ -16,11 +16,6 @@
       {% endif %}
     </span>
   </div>
-{% elif status == "locked" %}
-  <div class="alert alert-error" role="alert">
-    {% include "partials/icon.html" with name="lock" size=18 %}
-    <span><strong>Cuenta bloqueada.</strong> Por seguridad su cuenta fue bloqueada tras varios intentos fallidos. Comuníquese con el administrador del sistema.</span>
-  </div>
 {% endif %}
 
 <form method="post" novalidate data-loading-form>

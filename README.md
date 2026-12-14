@@ -33,16 +33,53 @@ docker compose up --build
 
 | Servicio | Dirección |
 |---|---|
-| Sistema web (Django) | http://localhost:8000/salud/ |
+| Sistema web (Django) | http://localhost:8000/ (estado: http://localhost:8000/salud/) |
 | Servicio ELT (FastAPI) | http://localhost:8001/salud · documentación en http://localhost:8001/docs |
 | SQL Server | `localhost,1433` (usuario `sa`, contraseña del `.env`) |
 
 El servicio `db-init` crea la base de datos `CalidadPronaca` con los scripts de `database/` cada vez que se levanta (los scripts no duplican datos).
 
+El primer administrador se crea con:
+
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
+## Ejecución sin Docker
+
+Requisitos: Python 3.12, SQL Server y el ODBC Driver 18 for SQL Server.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # en Linux o macOS: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+1. Crear el archivo `.env` en la raíz a partir de `.env.example` y completar los datos de la base y del correo.
+2. Ejecutar en orden los scripts de `database/schema` y `database/seeds` en SQL Server.
+3. Levantar los servicios, cada uno en su propia terminal:
+
+```bash
+cd web
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver           # sistema web en http://localhost:8000/
+python -m scheduler.run              # tareas programadas y envío de correos
+```
+
+```bash
+cd elt
+uvicorn main:app --port 8001         # servicio ELT
+```
+
+## Parámetros del sistema
+
+Los valores que cambian según la empresa se guardan en la tabla `config.parametro` y no en el código. Por ejemplo: intentos fallidos antes del bloqueo, minutos de inactividad antes de cerrar la sesión, vigencia del código de recuperación y frecuencia de envío de correos. Si un parámetro no existe, el sistema usa un valor por defecto.
+
 ## Estructura del repositorio
 
 ```
-web/        Sistema web Django (config, core, 9 apps, scheduler)
+web/        Sistema web Django (config, core, 9 apps, scheduler, plantillas y estilos)
 elt/        Servicio ELT FastAPI + pandas
 database/   Scripts SQL de esquemas y datos iniciales
 docker/     Scripts compartidos de las imágenes

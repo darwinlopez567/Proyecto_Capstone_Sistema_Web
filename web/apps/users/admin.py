@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm
 
+from apps.access.services.factory import unlock_service
 from apps.users.models import User
 
 
@@ -40,6 +41,15 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+    actions = ["unlock_accounts"]
+
+    @admin.action(description="Desbloquear las cuentas seleccionadas")
+    def unlock_accounts(self, request, queryset):
+        service = unlock_service()
+        for user in queryset.filter(locked_at__isnull=False):
+            service.unlock(user, request.user)
+        self.message_user(request, "Las cuentas seleccionadas quedaron desbloqueadas.")
 
     @admin.display(boolean=True, description="bloqueado")
     def is_locked(self, obj):
