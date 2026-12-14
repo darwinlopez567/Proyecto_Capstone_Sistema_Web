@@ -1,0 +1,4 @@
+# Los scripts que corren dentro de Linux deben tener finales de línea LF.
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
