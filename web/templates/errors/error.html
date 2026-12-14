@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+{% block body %}
+<main class="auth-page">
+  <div class="auth-shell">
+    <section class="auth-card error-card">
+      <div class="brand">
+        <span class="brand-mark">P</span>
+        <span class="brand-text">
+          <span class="brand-name">PRONACA</span>
+          <span class="brand-sub">Sistema de Calidad</span>
+        </span>
+      </div>
+      <p class="error-code">Error {{ status }}</p>
+      <header class="auth-header">
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+      </header>
+      <div class="auth-actions">
+        <a class="btn btn-primary btn-block" href="/">{% include "partials/icon.html" with name="home" size=18 %}Ir al inicio</a>
+      </div>
+    </section>
+    <footer class="auth-footer"><p>© {% now "Y" %} PRONACA</p></footer>
+  </div>
+</main>
+{% endblock %}

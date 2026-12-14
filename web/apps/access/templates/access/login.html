@@ -1,0 +1,40 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+{% block card %}
+<header class="auth-header">
+  <h1>Iniciar sesión</h1>
+  <p>Ingrese con su correo y contraseña.</p>
+</header>
+
+{% if status == "invalid" %}
+  <div class="alert alert-error" role="alert">
+    {% include "partials/icon.html" with name="alert-circle" size=18 %}
+    <span>
+      <strong>Correo o contraseña incorrectos.</strong>
+      {% if result.remaining_attempts %}
+        {% if result.remaining_attempts == 1 %}Le queda 1 intento antes de que la cuenta se bloquee.{% else %}Le quedan {{ result.remaining_attempts }} intentos antes de que la cuenta se bloquee.{% endif %}
+      {% endif %}
+    </span>
+  </div>
+{% elif status == "locked" %}
+  <div class="alert alert-error" role="alert">
+    {% include "partials/icon.html" with name="lock" size=18 %}
+    <span><strong>Cuenta bloqueada.</strong> Por seguridad su cuenta fue bloqueada tras varios intentos fallidos. Comuníquese con el administrador del sistema.</span>
+  </div>
+{% endif %}
+
+<form method="post" novalidate data-loading-form>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "partials/field.html" with field=form.email icon="mail" %}
+  {% url "access:password_reset" as reset_url %}
+  {% include "partials/field.html" with field=form.password icon="lock" toggle=True aside_url=reset_url aside_text="¿Olvidó su contraseña?" %}
+  <div class="auth-actions">
+    <button type="submit" class="btn btn-primary btn-block">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Ingresar</span>
+    </button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/password-toggle.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% block title %}Inicio{% endblock %}
+{% block page_title %}Inicio{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h2>Hola, {{ request.user.first_name|default:request.user.full_name }}</h2>
+  <p>Bienvenido al Sistema de Calidad. Desde aquí puede acceder a los módulos habilitados para su rol.</p>
+</section>
+
+<div class="grid grid-2" style="margin-top: 18px;">
+  <section class="card card-body">
+    <h3 class="card-title">Accesos rápidos</h3>
+    {% if shortcuts %}
+      <div class="shortcuts">
+        {% for item in shortcuts %}
+          <a class="shortcut" href="{{ item.url }}">
+            <span class="icon-box">{% include "partials/icon.html" with name=item.icon size=20 %}</span>
+            <span>{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Los módulos de su rol aparecerán aquí a medida que se habiliten.</p>
+    {% endif %}
+  </section>
+
+  <section class="card card-body">
+    <h3 class="card-title">Su cuenta</h3>
+    <dl class="info-list">
+      <div>{% include "partials/icon.html" with name="user" size=18 %}<span><dt>Rol</dt><dd>{{ request.user.get_role_display }}</dd></span></div>
+      <div>{% include "partials/icon.html" with name="mail" size=18 %}<span><dt>Correo</dt><dd>{{ request.user.email }}</dd></span></div>
+      <div>{% include "partials/icon.html" with name="clock" size=18 %}<span><dt>Último ingreso</dt><dd>{{ request.user.last_login|date:"d/m/Y H:i" }}</dd></span></div>
+      <div>{% include "partials/icon.html" with name="key" size=18 %}<span><dt>Último cambio de contraseña</dt><dd>{{ request.user.password_changed_at|date:"d/m/Y H:i"|default:"Sin registro" }}</dd></span></div>
+    </dl>
+  </section>
+</div>
+{% endblock %}

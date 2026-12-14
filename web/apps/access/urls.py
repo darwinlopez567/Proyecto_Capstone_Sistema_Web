@@ -1,3 +1,11 @@
+from django.urls import path
+
+from apps.access import views
+
 app_name = "access"
 
-urlpatterns = []
+urlpatterns = [
+    path("ingresar/", views.login_view, name="login"),
+    path("salir/", views.logout_view, name="logout"),
+    path("sesion/mantener/", views.keep_alive, name="keep_alive"),
+]

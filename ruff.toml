@@ -16,4 +16,4 @@ max-complexity = 10
 "web/config/settings/*.py" = ["F403", "F405"]
 
 [lint.isort]
-known-first-party = ["app", "apps", "core", "config", "scheduler", "tests"]
+known-first-party = ["app", "apps", "core", "config", "conftest", "scheduler", "tests"]

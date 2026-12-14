@@ -1,0 +1,25 @@
+<div class="form-group">
+  <div class="form-label-row">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if aside_url %}<a href="{{ aside_url }}">{{ aside_text }}</a>{% endif %}
+  </div>
+  <div class="input-wrap">
+    {% if icon %}{% include "partials/icon.html" with name=icon size=18 %}{% endif %}
+    <input class="form-control{% if toggle %} has-toggle{% endif %}{% if field.errors %} is-invalid{% endif %}"
+           type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}"
+           {% if field.value and field.field.widget.input_type != "password" %}value="{{ field.value }}"{% endif %}
+           {% for attr, val in field.field.widget.attrs.items %}{% if val is True %}{{ attr }} {% else %}{{ attr }}="{{ val }}" {% endif %}{% endfor %}
+           {% if field.field.required %}required{% endif %}
+           {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.id_for_label }}-error"{% endif %}>
+    {% if toggle %}
+      <button type="button" class="toggle-password" data-toggle-password="{{ field.id_for_label }}" aria-label="Mostrar contraseña">
+        <span class="icon-show">{% include "partials/icon.html" with name="eye" size=18 %}</span>
+        <span class="icon-hide">{% include "partials/icon.html" with name="eye-off" size=18 %}</span>
+      </button>
+    {% endif %}
+  </div>
+  {% for error in field.errors %}
+    <p class="field-error" id="{{ field.id_for_label }}-error">{{ error }}</p>
+  {% endfor %}
+  {% if help %}<p class="field-help">{{ help }}</p>{% endif %}
+</div>
