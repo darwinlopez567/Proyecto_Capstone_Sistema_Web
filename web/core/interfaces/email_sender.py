@@ -9,6 +9,7 @@ class EmailMessage:
     to: list[str]
     subject: str
     body: str
+    html_body: str | None = None
     attachments: list[tuple[str, bytes]] = field(default_factory=list)
 
 
