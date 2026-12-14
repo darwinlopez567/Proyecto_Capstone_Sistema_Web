@@ -1,8 +1,6 @@
--- =============================================================
 -- 05. Reglas de validación configurables (RF-04)
---     El tipo de regla está programado en el código (motor de reglas);
---     aquí solo se guarda la configuración: columnas y parámetros en JSON.
--- =============================================================
+-- El tipo de regla está programado en el código (motor de reglas);
+-- aquí solo se guarda la configuración: columnas y parámetros en JSON.
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'config.regla_version', N'U') IS NULL

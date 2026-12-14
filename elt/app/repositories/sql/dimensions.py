@@ -1,4 +1,4 @@
-"""Sincroniza las dimensiones de depurado con los catálogos de config."""
+# Sincroniza las dimensiones de depurado con los catálogos de config.
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection

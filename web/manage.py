@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Punto de entrada de los comandos de Django."""
+# Punto de entrada de los comandos de Django.
 
 import os
 import sys

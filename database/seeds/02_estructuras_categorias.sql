@@ -1,14 +1,10 @@
--- =============================================================
 -- Datos iniciales: estructura (versión 1) y análisis de las 6 categorías
 -- de cumplimiento, tomados del prototipo ETL de julio (HU-35).
 -- Desde ahora se cambian en la interfaz (RF-03) sin tocar el código.
 -- tipo_dato: TEXTO, NUMERO, FECHA o CNC (columna de cumplimiento C/NC).
--- rol: indica qué columna se usa al pasar a depurado (PLANTA, LINEA, ...).
--- =============================================================
 USE CalidadPronaca;
 GO
--- ---------- Antibióticos ----------
--- ---------- Antibióticos ----------
+-- Antibióticos
 INSERT INTO config.estructura_version (categoria_id, version, vigente)
 SELECT c.categoria_id, 1, 1 FROM config.categoria c
 WHERE c.nombre = N'Antibióticos'
@@ -76,7 +72,7 @@ WHEN NOT MATCHED THEN INSERT (categoria_id, nombre, unidad, columna_resultado, c
     VALUES ((SELECT categoria_id FROM config.categoria WHERE nombre = N'Antibióticos'), o.nombre, o.unidad, o.col_resultado, o.col_cumplimiento);
 GO
 
--- ---------- Físico-químico ----------
+-- Físico-químico
 INSERT INTO config.estructura_version (categoria_id, version, vigente)
 SELECT c.categoria_id, 1, 1 FROM config.categoria c
 WHERE c.nombre = N'Físico-químico'
@@ -334,7 +330,7 @@ WHEN NOT MATCHED THEN INSERT (categoria_id, nombre, unidad, columna_resultado, c
     VALUES ((SELECT categoria_id FROM config.categoria WHERE nombre = N'Físico-químico'), o.nombre, o.unidad, o.col_resultado, o.col_cumplimiento);
 GO
 
--- ---------- Metales pesados ----------
+-- Metales pesados
 INSERT INTO config.estructura_version (categoria_id, version, vigente)
 SELECT c.categoria_id, 1, 1 FROM config.categoria c
 WHERE c.nombre = N'Metales pesados'
@@ -401,7 +397,7 @@ WHEN NOT MATCHED THEN INSERT (categoria_id, nombre, unidad, columna_resultado, c
     VALUES ((SELECT categoria_id FROM config.categoria WHERE nombre = N'Metales pesados'), o.nombre, o.unidad, o.col_resultado, o.col_cumplimiento);
 GO
 
--- ---------- Micotoxinas ----------
+-- Micotoxinas
 INSERT INTO config.estructura_version (categoria_id, version, vigente)
 SELECT c.categoria_id, 1, 1 FROM config.categoria c
 WHERE c.nombre = N'Micotoxinas'
@@ -460,7 +456,7 @@ WHEN NOT MATCHED THEN INSERT (categoria_id, nombre, unidad, columna_resultado, c
     VALUES ((SELECT categoria_id FROM config.categoria WHERE nombre = N'Micotoxinas'), o.nombre, o.unidad, o.col_resultado, o.col_cumplimiento);
 GO
 
--- ---------- Microbiología ----------
+-- Microbiología
 INSERT INTO config.estructura_version (categoria_id, version, vigente)
 SELECT c.categoria_id, 1, 1 FROM config.categoria c
 WHERE c.nombre = N'Microbiología'
@@ -574,7 +570,7 @@ WHEN NOT MATCHED THEN INSERT (categoria_id, nombre, unidad, columna_resultado, c
     VALUES ((SELECT categoria_id FROM config.categoria WHERE nombre = N'Microbiología'), o.nombre, o.unidad, o.col_resultado, o.col_cumplimiento);
 GO
 
--- ---------- Pesticidas ----------
+-- Pesticidas
 INSERT INTO config.estructura_version (categoria_id, version, vigente)
 SELECT c.categoria_id, 1, 1 FROM config.categoria c
 WHERE c.nombre = N'Pesticidas'

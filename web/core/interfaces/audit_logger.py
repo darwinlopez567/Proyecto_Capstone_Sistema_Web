@@ -1,8 +1,4 @@
-"""Interfaz de la bitácora de auditoría (RF-09).
-
-Todos los módulos registran sus acciones relevantes a través de esta interfaz.
-La bitácora solo admite inserciones: no se edita ni se borra.
-"""
+# Interfaz de la bitácora de auditoría (RF-09).
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass

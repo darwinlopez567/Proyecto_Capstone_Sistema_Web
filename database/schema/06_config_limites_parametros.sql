@@ -1,10 +1,7 @@
--- =============================================================
 -- 06. Tabla de límites, meta de cumplimiento y parámetros del sistema
---     limite : límite de cada análisis (opcionalmente por producto);
---              lo usa la regla de coherencia del cumplimiento C/NC.
---     meta_cumplimiento : meta única del 100 % (dato inicial, sin pantalla).
---     parametro : valores configurables (retención, días de gracia, etc.).
--- =============================================================
+-- limite : límite de cada análisis (opcionalmente por producto);
+-- lo usa la regla de coherencia del cumplimiento C/NC.
+-- meta_cumplimiento : meta única del 100 % (dato inicial, sin pantalla).
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'config.limite', N'U') IS NULL

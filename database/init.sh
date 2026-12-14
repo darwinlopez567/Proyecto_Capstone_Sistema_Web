@@ -1,6 +1,5 @@
 #!/bin/bash
 # Ejecuta los scripts de esquema y los datos iniciales en orden.
-# Uso: DB_HOST=localhost DB_USER=sa DB_PASSWORD=... ./init.sh
 set -euo pipefail
 
 SQLCMD="${SQLCMD:-/opt/mssql-tools18/bin/sqlcmd}"

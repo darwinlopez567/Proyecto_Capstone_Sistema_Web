@@ -1,4 +1,4 @@
-"""Arranca el servicio de tareas programadas: python -m scheduler.run"""
+# Arranca el servicio de tareas programadas.
 
 import os
 

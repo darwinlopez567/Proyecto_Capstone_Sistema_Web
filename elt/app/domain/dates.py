@@ -1,4 +1,4 @@
-"""Lectura de fechas tal como vienen en los Excel (fecha de Excel o texto dd/mm/aaaa)."""
+# Lectura de fechas tal como vienen en los Excel (fecha de Excel o texto dd/mm/aaaa).
 
 from datetime import date, datetime
 

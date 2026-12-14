@@ -1,5 +1,3 @@
-"""Repositorios en memoria para probar el procesador sin base de datos."""
-
 from app.repositories.interfaces import (
     AuditRepository,
     CleanRepository,

@@ -1,10 +1,7 @@
--- =============================================================
 -- 03. Catálogos (config): negocios, plantas, líneas, clases de muestra,
---     tipos de granja, categorías y productos.
---     Basados en las dimensiones del modelo de julio (Dim_Negocio, Dim_Planta,
---     Dim_Linea, Dim_Clase_Muestra, Dim_TipoGranja).
---     Se administran desde la interfaz (HU-41, RNF-09).
--- =============================================================
+-- tipos de granja, categorías y productos.
+-- Basados en las dimensiones del modelo de julio (Dim_Negocio, Dim_Planta,
+-- Dim_Linea, Dim_Clase_Muestra, Dim_TipoGranja).
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'config.negocio', N'U') IS NULL

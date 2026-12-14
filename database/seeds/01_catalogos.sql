@@ -1,8 +1,6 @@
--- =============================================================
 -- Datos iniciales: catálogos del modelo dimensional de julio
 -- (negocios, plantas, líneas, clases de muestra y tipos de granja)
 -- y las categorías de análisis e indicadores.
--- =============================================================
 USE CalidadPronaca;
 GO
 MERGE config.negocio AS d

@@ -1,4 +1,4 @@
-"""Extracción: lee el Excel tal como llegó (la "E" de ELT)."""
+# Extracción: lee el Excel tal como llegó (la "E" de ELT).
 
 from io import BytesIO
 

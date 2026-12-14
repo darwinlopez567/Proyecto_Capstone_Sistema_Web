@@ -1,7 +1,5 @@
--- =============================================================
 -- Calendario de depurado.dim_fecha de 2015 a 2060 (igual que Dim_Fecha
 -- del modelo de julio). Se inserta en un solo paso con una CTE recursiva.
--- =============================================================
 USE CalidadPronaca;
 GO
 SET NOCOUNT ON;

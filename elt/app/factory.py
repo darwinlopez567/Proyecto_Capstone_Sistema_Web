@@ -1,4 +1,4 @@
-"""Fábrica de la aplicación FastAPI: registra las rutas."""
+# Fábrica de la aplicación FastAPI: registra las rutas.
 
 from fastapi import FastAPI
 

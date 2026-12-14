@@ -1,4 +1,4 @@
-"""Genera el archivo de errores que se devuelve a la planta."""
+# Genera el archivo de errores que se devuelve a la planta.
 
 from io import BytesIO
 

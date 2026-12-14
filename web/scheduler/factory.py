@@ -1,4 +1,4 @@
-"""Construye el planificador y registra las tareas."""
+# Construye el planificador y registra las tareas.
 
 import logging
 

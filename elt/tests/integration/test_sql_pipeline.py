@@ -1,7 +1,4 @@
-"""Prueba de integración con SQL Server real (los scripts de database/ ya ejecutados).
-
-Se ejecuta solo si existe la variable ELT_INTEGRATION=1 (en el CI y con Docker Compose).
-"""
+# Prueba de integración con SQL Server real (los scripts de database/ ya ejecutados).
 
 import os
 

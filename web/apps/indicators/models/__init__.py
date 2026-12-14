@@ -1,1 +1,0 @@
-"""Modelos (tablas) del módulo."""

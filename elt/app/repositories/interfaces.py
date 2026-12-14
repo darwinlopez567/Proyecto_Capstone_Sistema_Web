@@ -1,8 +1,4 @@
-"""Interfaces de acceso a datos (inversión de dependencias).
-
-El procesador de cargas depende de estas interfaces; la implementación con
-SQL Server está en sql/ y las pruebas usan implementaciones en memoria.
-"""
+# Interfaces de acceso a datos (inversión de dependencias).
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass

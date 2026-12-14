@@ -1,8 +1,4 @@
-"""Configuración común a todos los ambientes.
-
-Los valores sensibles (claves, cadenas de conexión, SMTP) se leen de variables
-de entorno; nunca se escriben en el código.
-"""
+# Configuración común a todos los ambientes.
 
 from pathlib import Path
 
@@ -121,6 +117,3 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="calidad@example.com")
-
-# Enlace configurable al tablero de Power BI de la empresa (RF-08).
-POWER_BI_URL = env("POWER_BI_URL", default="")

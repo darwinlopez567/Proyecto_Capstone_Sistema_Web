@@ -1,4 +1,4 @@
-"""Registro de las rutas de los 9 módulos del sistema."""
+# Registro de las rutas de los 9 módulos del sistema.
 
 from django.urls import include, path
 

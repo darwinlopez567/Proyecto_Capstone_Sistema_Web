@@ -1,5 +1,3 @@
-"""Datos de prueba: configuración de Micotoxinas reducida y archivos Excel en memoria."""
-
 from io import BytesIO
 
 from openpyxl import Workbook

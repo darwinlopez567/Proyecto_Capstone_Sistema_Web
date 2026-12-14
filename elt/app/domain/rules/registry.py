@@ -1,4 +1,4 @@
-"""Registro de tipos de regla: asocia el código guardado en config.regla con su clase."""
+# Registro de tipos de regla: asocia el código guardado en config.regla con su clase.
 
 from app.domain.models import RuleConfig
 from app.domain.rules.base import Rule

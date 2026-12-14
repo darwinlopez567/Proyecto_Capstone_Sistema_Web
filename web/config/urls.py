@@ -1,4 +1,4 @@
-"""Rutas raíz: cada módulo registra las suyas en su propio urls.py."""
+# Rutas raíz: cada módulo registra las suyas en su propio urls.py.
 
 from django.contrib import admin
 from django.urls import include, path

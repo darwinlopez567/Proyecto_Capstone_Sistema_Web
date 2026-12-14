@@ -1,5 +1,4 @@
 # Ambiente de desarrollo: web, ELT, tareas programadas y SQL Server.
-# Uso: copiar .env.example a .env y ejecutar `docker compose up --build`.
 
 x-app-env: &app-env
   env_file: .env

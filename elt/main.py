@@ -1,4 +1,4 @@
-"""Punto de entrada del servicio ELT: uvicorn main:app"""
+# Punto de entrada del servicio ELT: uvicorn main:app
 
 from app.factory import create_app
 

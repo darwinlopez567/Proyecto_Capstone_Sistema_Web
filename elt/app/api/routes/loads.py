@@ -1,4 +1,4 @@
-"""Rutas de procesamiento de cargas. El sistema web llama aquí después de guardar el archivo."""
+# Rutas de procesamiento de cargas. El sistema web llama aquí después de guardar el archivo.
 
 from typing import Annotated
 

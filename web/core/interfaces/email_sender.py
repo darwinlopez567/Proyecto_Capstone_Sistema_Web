@@ -1,4 +1,4 @@
-"""Interfaz para enviar correos (implementaciones: SMTP y de prueba)."""
+# Interfaz para enviar correos (implementaciones: SMTP y de prueba).
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field

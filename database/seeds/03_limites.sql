@@ -1,8 +1,6 @@
--- =============================================================
 -- Datos iniciales de PRUEBA: tabla de límites de Micotoxinas.
 -- Valores máximos de referencia para pruebas; no son límites oficiales
 -- de la empresa. Los usa la regla de coherencia del cumplimiento C/NC.
--- =============================================================
 USE CalidadPronaca;
 GO
 INSERT INTO config.limite (analisis_id, valor_maximo, unidad)

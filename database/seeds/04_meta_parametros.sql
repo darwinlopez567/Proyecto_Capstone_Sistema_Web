@@ -1,7 +1,5 @@
--- =============================================================
 -- Datos iniciales: meta única de cumplimiento del 100 % (sin pantalla)
 -- y parámetros del sistema.
--- =============================================================
 USE CalidadPronaca;
 GO
 IF NOT EXISTS (SELECT 1 FROM config.meta_cumplimiento)

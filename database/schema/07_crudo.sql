@@ -1,10 +1,7 @@
--- =============================================================
 -- 07. Esquema crudo: lo que llegó, tal como llegó (la "L" de ELT)
---     archivo          : archivos originales y de errores (en la BD, no en disco)
---     carga            : cada carga de una planta/categoría/periodo y su estado
---     fila             : cada fila del Excel guardada como JSON, sin transformar
---     error_validacion : errores y advertencias por fila y columna
--- =============================================================
+-- archivo          : archivos originales y de errores (en la BD, no en disco)
+-- carga            : cada carga de una planta/categoría/periodo y su estado
+-- fila             : cada fila del Excel guardada como JSON, sin transformar
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'crudo.archivo', N'U') IS NULL
