@@ -1,4 +1,4 @@
-"""Ambiente de desarrollo local (Docker Compose)."""
+# Ambiente de desarrollo local (Docker Compose).
 
 from .base import *  # noqa: F403
 

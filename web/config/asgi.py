@@ -1,4 +1,4 @@
-"""Punto de entrada ASGI del sistema web."""
+# Punto de entrada ASGI del sistema web.
 
 import os
 

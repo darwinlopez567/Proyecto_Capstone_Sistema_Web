@@ -1,4 +1,4 @@
-"""Configuración del servicio ELT leída de variables de entorno."""
+# Configuración del servicio ELT leída de variables de entorno.
 
 from functools import lru_cache
 
@@ -7,7 +7,7 @@ from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     app_name: str = "Servicio ELT - Calidad PRONACA"
     db_host: str = "localhost"

@@ -1,4 +1,4 @@
-"""Tipos de regla disponibles, para el menú de configuración del administrador."""
+# Tipos de regla disponibles, para el menú de configuración del administrador.
 
 from fastapi import APIRouter
 

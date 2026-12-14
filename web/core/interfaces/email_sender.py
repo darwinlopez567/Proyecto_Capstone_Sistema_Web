@@ -1,4 +1,4 @@
-"""Interfaz para enviar correos (implementaciones: SMTP y de prueba)."""
+# Interfaz para enviar correos (implementaciones: SMTP y de prueba).
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -9,6 +9,7 @@ class EmailMessage:
     to: list[str]
     subject: str
     body: str
+    html_body: str | None = None
     attachments: list[tuple[str, bytes]] = field(default_factory=list)
 
 

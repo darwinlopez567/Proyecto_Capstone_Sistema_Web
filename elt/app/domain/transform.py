@@ -1,9 +1,4 @@
-"""Transformación al esquema depurado (la "T" de ELT).
-
-Gira el formato ancho (una fila por muestra, una columna por análisis) a formato
-largo: una fila por muestra y análisis, con el cumplimiento normalizado
-(C = 1, NC = 0, N/A = NULL).
-"""
+# Transformación al esquema depurado (la "T" de ELT).
 
 from dataclasses import dataclass
 from datetime import date

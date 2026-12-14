@@ -1,4 +1,4 @@
-"""Normalización de valores tal como vienen en los Excel de las plantas."""
+# Normalización de valores tal como vienen en los Excel de las plantas.
 
 import math
 

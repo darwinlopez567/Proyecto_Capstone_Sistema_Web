@@ -1,10 +1,7 @@
--- =============================================================
 -- 04. Estructuras por categoría (RF-03), con versiones
---     estructura_version : versión de las columnas esperadas de una categoría
---     estructura_columna : cada columna del Excel (orden, tipo, obligatoriedad)
---     analisis           : cada análisis de la categoría y sus columnas
---                          de resultado y de cumplimiento C/NC
--- =============================================================
+-- estructura_version : versión de las columnas esperadas de una categoría
+-- estructura_columna : cada columna del Excel (orden, tipo, obligatoriedad)
+-- analisis           : cada análisis de la categoría y sus columnas
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'config.estructura_version', N'U') IS NULL

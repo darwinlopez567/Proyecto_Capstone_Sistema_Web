@@ -1,9 +1,4 @@
-"""Motor de validación: ejecuta las reglas en el orden fijo del sistema.
-
-1. Reglas que salen de la estructura (columnas obligatorias y columnas C/NC).
-2. Reglas de una columna configuradas por el administrador.
-3. Reglas entre columnas configuradas por el administrador.
-"""
+# Motor de validación: ejecuta las reglas en el orden fijo del sistema.
 
 from dataclasses import dataclass, field
 

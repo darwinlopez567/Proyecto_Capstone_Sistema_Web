@@ -1,9 +1,4 @@
-"""Orquesta el procesamiento ELT de una carga.
-
-E: lee el archivo guardado.  L: guarda cada fila tal como llegó en crudo.
-T: valida con las reglas configuradas y pasa las filas válidas a depurado.
-Si algo falla, la transacción se revierte completa y el archivo original se conserva.
-"""
+# Orquesta el procesamiento ELT de una carga.
 
 import logging
 from collections.abc import Callable

@@ -1,7 +1,4 @@
-"""Repositorio base: concentra el acceso a datos.
-
-Así las vistas y los servicios no usan el ORM directamente.
-"""
+# Repositorio base: concentra el acceso a datos.
 
 from django.db import models
 

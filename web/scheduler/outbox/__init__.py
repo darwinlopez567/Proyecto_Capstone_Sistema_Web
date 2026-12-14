@@ -1,1 +1,3 @@
-"""Envío de los correos pendientes de la tabla outbox."""
+from .dispatcher import OutboxDispatcher
+
+__all__ = ["OutboxDispatcher"]

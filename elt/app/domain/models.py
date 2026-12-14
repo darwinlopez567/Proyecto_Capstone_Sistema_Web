@@ -1,7 +1,4 @@
-"""Modelos del dominio ELT: configuración de una categoría y resultados de validación.
-
-La configuración se lee de la base de datos (esquema config), no está en el código.
-"""
+# Modelos del dominio ELT: configuración de una categoría y resultados de validación.
 
 from dataclasses import dataclass, field
 from enum import StrEnum

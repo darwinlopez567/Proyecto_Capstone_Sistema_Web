@@ -1,15 +1,7 @@
--- =============================================================
 -- 08. Esquema depurado: modelo dimensional (estrella)
---     Solo datos válidos, en formato largo: una fila por planta, línea,
---     categoría, producto, análisis y fecha.
---     cumplimiento: C, NC o NA; cumplimiento_valor: C = 1, NC = 0, NA = NULL.
---     % cumplimiento = SUM(cumplimiento_valor) / COUNT(cumplimiento_valor)
---     (COUNT ignora los NULL, así los N/A no cuentan).
---     Lo leen los gráficos del sistema y el tablero de Power BI.
---     Reemplaza las tablas anchas del modelo de julio (una tabla por categoría
---     con una columna por análisis) por un único hecho en formato largo, así
---     una categoría o análisis nuevo no requiere cambiar la base de datos.
--- =============================================================
+-- Solo datos válidos, en formato largo: una fila por planta, línea,
+-- categoría, producto, análisis y fecha.
+-- cumplimiento: C, NC o NA; cumplimiento_valor: C = 1, NC = 0, NA = NULL.
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'depurado.dim_fecha', N'U') IS NULL

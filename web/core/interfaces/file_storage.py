@@ -1,8 +1,4 @@
-"""Interfaz para guardar archivos (originales y de errores).
-
-Los archivos se guardan en la base de datos porque los contenedores en la nube
-no tienen disco persistente.
-"""
+# Interfaz para guardar archivos (originales y de errores).
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass

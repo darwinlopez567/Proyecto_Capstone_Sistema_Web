@@ -1,4 +1,4 @@
-"""Ambiente de pruebas: SQLite en memoria para que pytest no necesite SQL Server."""
+# Ambiente de pruebas: SQLite en memoria para que pytest no necesite SQL Server.
 
 from .base import *  # noqa: F403
 

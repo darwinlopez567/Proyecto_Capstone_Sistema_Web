@@ -1,19 +1,23 @@
-"""Construye el planificador y registra las tareas."""
+# Construye el planificador y registra las tareas.
 
 import logging
 
 from apscheduler.schedulers.blocking import BlockingScheduler
+from django.conf import settings
 
-logger = logging.getLogger(__name__)
-
-
-def heartbeat() -> None:
-    """Tarea mínima que confirma que el servicio sigue vivo."""
-    logger.info("Servicio de tareas programadas activo")
+from core.parameters import get_int_parameter
+from scheduler.jobs import send_pending_emails
 
 
 def build_scheduler() -> BlockingScheduler:
-    logging.basicConfig(level=logging.INFO)
-    scheduler = BlockingScheduler(timezone="America/Guayaquil")
-    scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    scheduler = BlockingScheduler(timezone=settings.TIME_ZONE)
+    scheduler.add_job(
+        send_pending_emails,
+        "interval",
+        seconds=get_int_parameter("intervalo_envio_correos_segundos", 30),
+        id="enviar_correos",
+        max_instances=1,
+        coalesce=True,
+    )
     return scheduler

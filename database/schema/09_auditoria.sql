@@ -1,7 +1,5 @@
--- =============================================================
 -- 09. Esquema auditoria: bitácora de acciones (RF-09, RNF-02)
---     Solo admite INSERT: los triggers impiden modificar o borrar.
--- =============================================================
+-- Solo admite INSERT: los triggers impiden modificar o borrar.
 USE CalidadPronaca;
 GO
 IF OBJECT_ID(N'auditoria.bitacora', N'U') IS NULL

@@ -1,7 +1,4 @@
-"""Verificación de la estructura del archivo contra la versión vigente de la categoría.
-
-Si faltan columnas, el archivo no se procesa (estado NO_EJECUTADA).
-"""
+# Verificación de la estructura del archivo contra la versión vigente de la categoría.
 
 import difflib
 from dataclasses import dataclass, field

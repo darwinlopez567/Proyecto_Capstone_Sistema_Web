@@ -1,4 +1,4 @@
-"""Roles del sistema y verificación de acceso por planta en el servidor (RNF-01)."""
+# Roles del sistema y verificación de acceso por planta en el servidor (RNF-01).
 
 from enum import StrEnum
 

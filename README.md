@@ -52,8 +52,10 @@ docker/     Scripts compartidos de las imágenes
 
 Ruff (estilo y análisis estático) y pytest (pruebas). La configuración de Ruff está en `ruff.toml`.
 
+Todas las librerías del proyecto (web, ELT y herramientas de pruebas) están en el `requirements.txt` de la raíz, con versiones fijas:
+
 ```bash
-pip install -r elt/requirements-dev.txt -r web/requirements-dev.txt
+pip install -r requirements.txt
 ruff check .                 # análisis estático
 ruff format .                # formato
 cd elt && pytest --cov=app/domain/rules --cov-fail-under=70   # motor de reglas ≥ 70 %

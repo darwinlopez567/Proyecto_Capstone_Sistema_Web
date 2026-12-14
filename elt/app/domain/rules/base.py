@@ -1,8 +1,4 @@
-"""Clase base de todas las reglas de validación (principio abierto/cerrado).
-
-Cada tipo de regla es una clase que hereda de Rule e implementa validar().
-Agregar un tipo nuevo no modifica los existentes: solo se registra en el registro.
-"""
+# Clase base de todas las reglas de validación (principio abierto/cerrado).
 
 from abc import ABC, abstractmethod
 

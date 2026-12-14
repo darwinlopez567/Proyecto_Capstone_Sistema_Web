@@ -1,4 +1,4 @@
-"""Arma las dependencias del servicio (inyección): motor de BD, reglas y procesador."""
+# Arma las dependencias del servicio (inyección): motor de BD, reglas y procesador.
 
 from functools import lru_cache
 

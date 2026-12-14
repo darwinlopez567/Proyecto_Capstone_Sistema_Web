@@ -1,4 +1,4 @@
-"""Ambiente de demostración y producción: seguridad reforzada y HTTPS (RNF-01)."""
+# Ambiente de demostración y producción: seguridad reforzada y HTTPS (RNF-01).
 
 from .base import *  # noqa: F403
 from .base import env

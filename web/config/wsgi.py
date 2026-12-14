@@ -1,4 +1,4 @@
-"""Punto de entrada WSGI (gunicorn) del sistema web."""
+# Punto de entrada WSGI (gunicorn) del sistema web.
 
 import os
 
