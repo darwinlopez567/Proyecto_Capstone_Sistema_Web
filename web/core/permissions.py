@@ -1,13 +1,13 @@
 # Roles del sistema y verificación de acceso por planta en el servidor (RNF-01).
 
-from enum import StrEnum
+from django.db import models
 
 
-class Role(StrEnum):
-    ADMIN = "administrador"
-    PLANT_USER = "usuario_planta"
-    PLANT_MANAGER = "gerente_planta"
-    GENERAL_MANAGER = "gerente_general"
+class Role(models.TextChoices):
+    ADMIN = "administrador", "Administrador"
+    PLANT_USER = "usuario_planta", "Usuario de planta"
+    PLANT_MANAGER = "gerente_planta", "Gerente de planta"
+    GENERAL_MANAGER = "gerente_general", "Gerente general"
 
 
 # Roles que pueden ver datos de todas las plantas.

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/app.css' %}">{% endblock %}
+{% block body_attrs %}data-session-timeout="{{ session_timeout }}" data-session-warning="{{ session_warning }}" data-keepalive-url="{% url 'access:keep_alive' %}"{% endblock %}
+{% block body %}
+<div class="app" data-app>
+  <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark">P</span>
+      <span class="brand-text">
+        <span class="brand-name">PRONACA</span>
+        <span class="brand-sub">Sistema de Calidad</span>
+      </span>
+    </a>
+    <nav class="nav">
+      {% for section in menu %}
+        <p class="nav-title">{{ section.title }}</p>
+        {% for item in section.items %}
+          <a class="nav-link{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>
+            {% include "partials/icon.html" with name=item.icon size=19 %}
+            <span>{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <span>Versión 1.0 · {% now "Y" %}</span>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-toggle" data-sidebar-open aria-controls="sidebar" aria-label="Abrir menú">
+        {% include "partials/icon.html" with name="menu" %}
+      </button>
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="user-menu" data-dropdown>
+        <button type="button" class="user-trigger" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">{{ request.user.initials }}</span>
+          <span class="user-info">
+            <span class="user-name">{{ request.user.full_name }}</span>
+            <span class="user-role">{{ request.user.get_role_display }}</span>
+          </span>
+          {% include "partials/icon.html" with name="chevron-down" size=16 %}
+        </button>
+        <div class="dropdown" role="menu">
+          <div class="dropdown-head">
+            <strong>{{ request.user.full_name }}</strong>
+            <span>{{ request.user.email }}</span>
+          </div>
+          {% url "access:password_change" as change_url %}
+          {% if change_url %}
+            <a class="dropdown-item" href="{{ change_url }}" role="menuitem">{% include "partials/icon.html" with name="key" size=17 %}Cambiar contraseña</a>
+          {% endif %}
+          <form method="post" action="{% url 'access:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item" role="menuitem">{% include "partials/icon.html" with name="logout" size=17 %}Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="contenido">
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}" role="status">
+              {% if message.tags == "success" %}{% include "partials/icon.html" with name="check-circle" size=18 %}{% elif message.tags == "error" %}{% include "partials/icon.html" with name="alert-circle" size=18 %}{% else %}{% include "partials/icon.html" with name="info" size=18 %}{% endif %}
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="session-modal" role="dialog" aria-modal="true" aria-labelledby="session-modal-title" hidden>
+  <div class="modal-card">
+    <span class="modal-icon">{% include "partials/icon.html" with name="clock" size=24 %}</span>
+    <h2 id="session-modal-title">Su sesión está por cerrarse</h2>
+    <p>Por seguridad, la sesión se cerrará por inactividad en <strong data-session-countdown>1:00</strong>.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" data-session-logout>Cerrar sesión</button>
+      <button type="button" class="btn btn-primary" data-session-continue>Seguir conectado</button>
+    </div>
+  </div>
+</div>
+<form method="post" action="{% url 'access:logout' %}" id="session-logout-form" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="motivo" value="inactividad">
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/layout.js' %}" defer></script>
+<script src="{% static 'js/session-timeout.js' %}" defer></script>
+{% endblock %}
