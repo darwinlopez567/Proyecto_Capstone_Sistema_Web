@@ -13,7 +13,12 @@ USING (VALUES
     ('intentos_fallidos_bloqueo', N'3',   N'Intentos fallidos de inicio de sesión antes de bloquear la cuenta'),
     ('power_bi_url',              N'',    N'Enlace al tablero de Power BI de la empresa'),
     ('intervalo_envio_correos_segundos', N'30', N'Cada cuántos segundos se envían los correos pendientes'),
-    ('intentos_envio_correo',     N'5',   N'Intentos de envío de un correo antes de marcarlo como fallido')
+    ('intentos_envio_correo',     N'5',   N'Intentos de envío de un correo antes de marcarlo como fallido'),
+    ('minutos_inactividad_sesion', N'15', N'Minutos sin actividad antes de cerrar la sesión'),
+    ('segundos_aviso_inactividad', N'60', N'Segundos de aviso antes de cerrar la sesión por inactividad'),
+    ('minutos_vigencia_codigo',   N'10',  N'Minutos de validez del código de recuperación de contraseña'),
+    ('segundos_reenvio_codigo',   N'60',  N'Segundos de espera para reenviar el código de recuperación'),
+    ('intentos_codigo_recuperacion', N'5', N'Intentos para escribir el código de recuperación antes de anularlo')
 ) AS o(clave, valor, descripcion)
 ON d.clave = o.clave
 WHEN NOT MATCHED THEN INSERT (clave, valor, descripcion) VALUES (o.clave, o.valor, o.descripcion);

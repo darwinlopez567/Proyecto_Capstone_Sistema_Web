@@ -153,3 +153,4 @@ textarea.form-control { min-height: 110px; resize: vertical; }
 .badge-amber { background: var(--warning-soft); color: var(--warning); }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.btn-link[disabled] { color: var(--subtle); cursor: default; }
