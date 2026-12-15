@@ -1,3 +1,13 @@
 <div class="request-banner">
-  <p><strong>Solicitud de desbloqueo</strong> · {{ request_item.user.email }} · {{ request_item.created_at|date:"d/m/Y H:i" }}{% if request_item.reason %} · “{{ request_item.reason }}”{% endif %}</p>
+  <p><strong>Solicitud de desbloqueo</strong> · {{ request_item.user.email }} · {{ request_item.created_at|date:"d/m/Y H:i" }}{% if request_item.user.failed_login_attempts %} · {{ request_item.user.failed_login_attempts }} intentos fallidos{% endif %}{% if request_item.reason %} · “{{ request_item.reason }}”{% endif %}</p>
+  <div class="request-actions">
+    <form method="post" action="{% url 'users:unlock' request_item.user.pk %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{% url 'users:index' %}">
+      <button type="submit" class="btn btn-secondary">Desbloquear y asignar clave temporal</button>
+    </form>
+    <form method="post" action="{% url 'users:unlock_reject' request_item.pk %}" data-confirm="La cuenta de {{ request_item.user.email }} seguirá bloqueada y se le avisará por correo.">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline">Rechazar</button>
+    </form>
+  </div>
 </div>

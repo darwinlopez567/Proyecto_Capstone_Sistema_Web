@@ -1,1 +1,15 @@
+<a class="btn-link" href="{% url 'users:edit' user.pk %}">Editar</a>
 <a class="btn-link" href="{% url 'users:permissions' user.pk %}">Permisos</a>
+{% if user.pk != request.user.pk %}
+  {% if user.is_active and user.is_locked %}
+    <form method="post" action="{% url 'users:unlock' user.pk %}" data-confirm="Se desbloqueará la cuenta de {{ user.email }} y se le enviará una nueva contraseña temporal.">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn-link muted">Desbloquear</button>
+    </form>
+  {% endif %}
+  <form method="post" action="{% url 'users:set_active' user.pk %}"{% if user.is_active %} data-confirm="{{ user.email }} ya no podrá ingresar al sistema hasta que se active de nuevo."{% endif %}>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="hidden" name="active" value="{% if user.is_active %}0{% else %}1{% endif %}">
+    <button type="submit" class="btn-link muted">{% if user.is_active %}Desactivar{% else %}Activar{% endif %}</button>
+  </form>
+{% endif %}
