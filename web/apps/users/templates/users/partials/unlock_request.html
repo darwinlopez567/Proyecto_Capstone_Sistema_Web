@@ -1,0 +1,3 @@
+<div class="request-banner">
+  <p><strong>Solicitud de desbloqueo</strong> · {{ request_item.user.email }} · {{ request_item.created_at|date:"d/m/Y H:i" }}{% if request_item.reason %} · “{{ request_item.reason }}”{% endif %}</p>
+</div>

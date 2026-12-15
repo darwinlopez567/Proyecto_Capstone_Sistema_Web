@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Nuevo usuario{% endblock %}
+{% block page_title %}Usuarios y permisos{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'users:create' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a datos de acceso</a>
+    <h1>Nuevo usuario</h1>
+    <p>{{ account.first_name }} {{ account.last_name }} · {{ account.email }} · {{ role_label }}</p>
+  </div>
+  {% include "users/partials/steps.html" %}
+</div>
+
+<form method="post" novalidate data-loading-form>
+  {% csrf_token %}
+  <div class="grid grid-2-even">
+    {% include "users/partials/scope_fields.html" %}
+  </div>
+  <div class="card card-body form-footer">
+    <p class="muted">Se enviará un correo a <strong>{{ account.email }}</strong> con su contraseña temporal.</p>
+    <button type="submit" class="btn btn-secondary"><span class="spinner" aria-hidden="true"></span><span>Crear usuario</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/user-scope.js' %}" defer></script>{% endblock %}

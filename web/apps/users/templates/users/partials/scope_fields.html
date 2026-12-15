@@ -1,0 +1,19 @@
+<section class="card card-body">
+  <h2 class="card-title">Alcance de datos</h2>
+  {% if form.needs_plant %}
+    <p class="muted card-intro">El usuario solo verá y cargará datos de su planta y de las categorías marcadas.</p>
+    {% include "partials/form_field.html" with field=form.plant %}
+    <div class="form-group" data-categories data-plant-select="{{ form.plant.id_for_label }}">
+      <p class="form-label">{{ form.categories.label }}</p>
+      <div class="check-list">
+        {% for option in form.categories %}
+          <label class="check" data-category="{{ option.data.value }}">{{ option.tag }}<span>{{ option.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      {% for error in form.categories.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    {{ form.plant_categories|json_script:"plant-categories" }}
+  {% else %}
+    <p class="muted">El rol <strong>{{ role_label }}</strong> trabaja con los datos de todas las plantas, por eso no se le asigna una planta ni categorías.</p>
+  {% endif %}
+</section>

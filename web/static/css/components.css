@@ -60,3 +60,29 @@ select.form-control {
   .filters-actions { width: 100%; margin-left: 0; }
 }
 .table .badge { white-space: nowrap; }
+
+.back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 14px; }
+.steps { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-weight: 500; }
+.steps li { display: flex; align-items: center; gap: 10px; }
+.steps li + li::before { content: ""; width: 40px; height: 2px; background: var(--border); }
+.steps span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--border); color: var(--muted); font-weight: 700; }
+.steps .is-done { color: var(--text); }
+.steps .is-done span { background: var(--red); color: #fff; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+.note { padding: 12px 16px; border-radius: var(--radius); background: var(--purple-soft); color: var(--purple-dark); font-size: 14px; }
+.grid-2-even { grid-template-columns: 1fr 1fr; align-items: start; }
+.card-intro { margin: -8px 0 16px; font-size: 14px; }
+.check-list { display: grid; gap: 10px; }
+.check { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
+.check[hidden] { display: none; }
+.check input, .perm input { width: 18px; height: 18px; accent-color: var(--purple); cursor: pointer; }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; }
+.request-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; margin-bottom: 14px; border: 1px solid #F6CFCF; border-radius: var(--radius-lg); background: #FFF6F6;
+}
+.request-banner form { display: flex; gap: 10px; }
+@media (max-width: 900px) {
+  .form-grid, .grid-2-even { grid-template-columns: 1fr; }
+  .form-footer { flex-direction: column; align-items: stretch; }
+}
