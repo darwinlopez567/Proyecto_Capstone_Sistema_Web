@@ -5,6 +5,7 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
 
+from core.module_permissions import Action, role_defaults
 from core.permissions import Role
 
 from .manager import UserManager
@@ -69,6 +70,39 @@ class User(AbstractBaseUser, PermissionsMixin):
         if self.is_pending_first_login:
             return "Primer ingreso pendiente", "amber"
         return "Activo", "green"
+
+    def permissions_by_module(self) -> dict[str, set[str]]:
+        """Permisos efectivos: los guardados, o los del rol si aún no tiene ninguno."""
+        if not hasattr(self, "_permissions_cache"):
+            if self.role == Role.ADMIN:
+                permissions = role_defaults(Role.ADMIN)
+            else:
+                rows = list(self.module_permissions.all())
+                permissions = (
+                    {row.module: row.actions() for row in rows} if rows else role_defaults(self.role)
+                )
+            self._permissions_cache = permissions
+        return self._permissions_cache
+
+    def has_module_permission(self, module: str, action: str = Action.VIEW) -> bool:
+        return self.is_active and action in self.permissions_by_module().get(module, set())
+
+    def allowed_plant_ids(self) -> set[int] | None:
+        """Plantas que puede ver; None significa todas."""
+        if self.role in (Role.ADMIN, Role.GENERAL_MANAGER):
+            return None
+        return {self.plant_id} if self.plant_id else set()
+
+    def can_access_plant(self, plant_id: int) -> bool:
+        allowed = self.allowed_plant_ids()
+        return allowed is None or plant_id in allowed
+
+    def can_access_category(self, plant_id: int, category_id: int) -> bool:
+        if not self.can_access_plant(plant_id):
+            return False
+        if self.role != Role.PLANT_USER:
+            return True
+        return self.categories.filter(pk=category_id).exists()
 
     def get_full_name(self):
         return self.full_name

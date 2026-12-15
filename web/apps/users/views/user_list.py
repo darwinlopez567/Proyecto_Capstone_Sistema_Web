@@ -5,14 +5,14 @@ from django.shortcuts import render
 
 from apps.users.forms import UserFilterForm
 from apps.users.repositories import UserRepository
-from core.decorators import role_required
-from core.permissions import Role
+from core.decorators import module_permission_required
+from core.modules import Module
 from core.repositories import CatalogRepository
 
 PAGE_SIZE = 20
 
 
-@role_required(Role.ADMIN)
+@module_permission_required(Module.USERS)
 def user_list(request):
     users = UserRepository()
     form = UserFilterForm(request.GET or None)
