@@ -2,10 +2,12 @@
 
 from django.contrib.auth import get_user_model
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.access.models import UnlockRequest
 from apps.users.models import ModulePermission
 from core.models import Plant
+from core.permissions import Role
 from core.repositories import BaseRepository
 
 
@@ -41,6 +43,19 @@ class UserRepository(BaseRepository):
         user.plant_id = plant_id
         user.save(update_fields=["plant_id"])
         user.categories.set(categories)
+
+    def set_active(self, user, active: bool) -> None:
+        user.is_active = active
+        user.save(update_fields=["is_active"])
+
+    def set_temporary_password(self, user, password: str) -> None:
+        user.set_password(password)
+        user.must_change_password = True
+        user.password_changed_at = timezone.now()
+        user.save(update_fields=["password", "must_change_password", "password_changed_at"])
+
+    def active_admin_count(self) -> int:
+        return self.model.objects.filter(role=Role.ADMIN, is_active=True).count()
 
     def plant_name(self, plant_id: int) -> str | None:
         return Plant.objects.filter(pk=plant_id).values_list("name", flat=True).first()

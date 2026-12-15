@@ -1,0 +1,6 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p style="margin:0 0 6px;font-size:18px;font-weight:700;color:#6A2453;">Solicitud de desbloqueo rechazada</p>
+<p style="margin:0 0 14px;">Hola {{ request.user.first_name }}, el administrador revisó su solicitud de desbloqueo del {{ request.created_at|date:"d/m/Y H:i" }} y no la aprobó. Su cuenta sigue bloqueada.</p>
+<p style="margin:0;color:#6B6573;font-size:13px;">Para más información comuníquese con el administrador del sistema.</p>
+{% endblock %}
