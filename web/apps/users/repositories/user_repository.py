@@ -4,6 +4,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 
 from apps.access.models import UnlockRequest
+from apps.users.models import ModulePermission
+from core.models import Plant
 from core.repositories import BaseRepository
 
 
@@ -20,6 +22,28 @@ class UserRepository(BaseRepository):
         user = self.model.objects.create_user(password=password, must_change_password=True, **fields)
         user.categories.set(categories)
         return user
+
+    def set_permissions(self, user, permissions: dict[str, set[str]]) -> None:
+        ModulePermission.objects.filter(user=user).delete()
+        ModulePermission.objects.bulk_create(
+            ModulePermission(
+                user=user,
+                module=module,
+                can_view="ver" in actions,
+                can_execute="ejecutar" in actions,
+                can_configure="configurar" in actions,
+            )
+            for module, actions in permissions.items()
+        )
+        user.__dict__.pop("_permissions_cache", None)
+
+    def set_scope(self, user, plant_id, categories) -> None:
+        user.plant_id = plant_id
+        user.save(update_fields=["plant_id"])
+        user.categories.set(categories)
+
+    def plant_name(self, plant_id: int) -> str | None:
+        return Plant.objects.filter(pk=plant_id).values_list("name", flat=True).first()
 
     def search(self, text="", role="", status=""):
         users = self.model.objects.all()

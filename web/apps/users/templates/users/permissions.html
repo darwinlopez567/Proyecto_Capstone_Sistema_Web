@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Permisos de {{ target.full_name }}{% endblock %}
+{% block page_title %}Usuarios y permisos{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'users:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a usuarios</a>
+    <h1>Permisos y alcance</h1>
+    <p>{{ target.full_name }} · {{ target.email }} · {{ role_label }}</p>
+  </div>
+</div>
+
+<form method="post" novalidate data-loading-form>
+  {% csrf_token %}
+  <div class="grid grid-2-even">
+    {% include "users/partials/scope_fields.html" %}
+    {% include "users/partials/permission_matrix.html" %}
+  </div>
+  <div class="card card-body form-footer">
+    <p class="muted">Los cambios se aplican de inmediato y quedan registrados en la bitácora.</p>
+    <div class="form-actions-inline">
+      <a class="btn btn-outline" href="{% url 'users:index' %}">Cancelar</a>
+      <button type="submit" class="btn btn-secondary"><span class="spinner" aria-hidden="true"></span><span>Guardar permisos</span></button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/user-scope.js' %}" defer></script>{% endblock %}

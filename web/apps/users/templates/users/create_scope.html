@@ -16,6 +16,7 @@
   {% csrf_token %}
   <div class="grid grid-2-even">
     {% include "users/partials/scope_fields.html" %}
+    {% include "users/partials/permission_matrix.html" %}
   </div>
   <div class="card card-body form-footer">
     <p class="muted">Se enviará un correo a <strong>{{ account.email }}</strong> con su contraseña temporal.</p>

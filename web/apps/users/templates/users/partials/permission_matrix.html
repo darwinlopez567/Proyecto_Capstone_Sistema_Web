@@ -1,0 +1,23 @@
+<section class="card card-body">
+  <h2 class="card-title">Permisos por módulo</h2>
+  {% if is_admin_role %}
+    <p class="muted">El administrador tiene acceso completo a todos los módulos, incluidos Usuarios y permisos y Trazabilidad.</p>
+  {% else %}
+    <p class="muted card-intro">Parten de los permisos del rol y se pueden ampliar. “Ejecutar” y “Configurar” incluyen “Ver”.</p>
+    <div class="table-wrap">
+      <table class="table perm-table">
+        <thead><tr><th>Módulo</th><th>Ver</th><th>Ejecutar</th><th>Configurar</th></tr></thead>
+        <tbody>
+          {% for row in permissions_form.rows %}
+          <tr>
+            <td>{{ row.label }}</td>
+            {% for cell in row.cells %}
+              <td class="perm">{% if cell %}<label><span class="sr-only">{{ row.label }} · {{ cell.label }}</span>{{ cell }}</label>{% else %}<span class="muted">—</span>{% endif %}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
