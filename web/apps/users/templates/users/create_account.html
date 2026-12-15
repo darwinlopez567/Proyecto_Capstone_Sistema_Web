@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Nuevo usuario{% endblock %}
+{% block page_title %}Usuarios y permisos{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'users:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a usuarios</a>
+    <h1>Nuevo usuario</h1>
+  </div>
+  {% include "users/partials/steps.html" %}
+</div>
+
+<form method="post" class="card card-body" novalidate data-loading-form>
+  {% csrf_token %}
+  <div class="form-grid">
+    {% include "partials/form_field.html" with field=form.first_name %}
+    {% include "partials/form_field.html" with field=form.last_name %}
+    {% include "partials/form_field.html" with field=form.email %}
+    {% include "partials/form_field.html" with field=form.role %}
+  </div>
+  <p class="note">El sistema genera una contraseña temporal segura y la envía al correo del usuario. Con ella no entra directamente: primero debe crear su propia contraseña.</p>
+  <div class="form-actions">
+    <a class="btn btn-outline" href="{% url 'users:index' %}">Cancelar</a>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Continuar</span>{% include "partials/icon.html" with name="arrow-right" size=17 %}</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% block title %}Usuarios y permisos{% endblock %}
+{% block page_title %}Usuarios y permisos{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Usuarios y permisos</h1>
+    <p>Alta de usuarios por correo, asignación de planta y categorías, y permisos por módulo.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'users:create' %}">{% include "partials/icon.html" with name="plus" size=18 %}Crear usuario</a>
+</div>
+
+<div class="stats">
+  <div class="card stat"><strong>{{ stats.active }}</strong><span>Usuarios activos</span></div>
+  <div class="card stat tone-amber"><strong>{{ stats.pending }}</strong><span>Pendientes de primer ingreso</span></div>
+  <div class="card stat tone-red"><strong>{{ stats.locked }}</strong><span>Cuentas bloqueadas</span></div>
+  <div class="card stat tone-blue"><strong>{{ stats.unlock_requests }}</strong><span>Solicitudes de desbloqueo</span></div>
+</div>
+
+{% for request_item in unlock_requests %}
+  {% include "users/partials/unlock_request.html" %}
+{% endfor %}
+
+<form method="get" class="card filters" novalidate>
+  {% include "partials/form_field.html" with field=form.text %}
+  {% include "partials/form_field.html" with field=form.role %}
+  {% include "partials/form_field.html" with field=form.status %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'users:index' %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="search" size=17 %}Buscar</button>
+  </div>
+</form>
+
+<section class="card table-card">
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Usuario</th><th>Rol</th><th>Planta</th><th>Estado</th><th>Último acceso</th><th><span class="sr-only">Acciones</span></th></tr>
+      </thead>
+      <tbody>
+        {% for user in page.object_list %}
+        <tr>
+          <td><span class="cell-main">{{ user.full_name }}</span><span class="cell-sub">{{ user.email }}</span></td>
+          <td>{{ user.get_role_display }}</td>
+          <td>{{ user.plant_name|default:"Todas" }}</td>
+          <td>{% with status=user.status %}<span class="badge badge-{{ status.1 }}">{{ status.0 }}</span>{% endwith %}</td>
+          <td class="nowrap">{{ user.last_login|date:"d/m/Y H:i"|default:"—" }}</td>
+          <td><div class="actions">{% include "users/partials/row_actions.html" %}</div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">No hay usuarios con los filtros seleccionados.</p>
+  {% endif %}
+</section>
+{% endblock %}

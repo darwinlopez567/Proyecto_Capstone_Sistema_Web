@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ user.first_name }}:
+
+Se creó su cuenta en el {{ site_name }} con el rol {{ user.get_role_display }}.
+
+Usuario: {{ user.email }}
+Contraseña temporal: {{ password }}
+
+Ingrese en {{ login_url }}
+Al entrar por primera vez el sistema le pedirá crear su propia contraseña.
+Si usted no esperaba este correo, comuníquese con el administrador del sistema.{% endautoescape %}
