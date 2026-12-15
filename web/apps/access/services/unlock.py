@@ -37,3 +37,11 @@ class UnlockService:
         self.accounts.unlock(user)
         self.requests.close_pending(user, admin)
         self.audit.log(AuditEntry(admin.pk, MODULE, "desbloqueo_cuenta", "usuario", str(user.pk)))
+
+    def reject(self, request, admin) -> None:
+        """Rechaza la solicitud: la cuenta sigue bloqueada y se avisa al usuario."""
+        self.requests.reject(request, admin)
+        queue_email(
+            [request.user.email], "Solicitud de desbloqueo rechazada", "unlock_rejected", {"request": request}
+        )
+        self.audit.log(AuditEntry(admin.pk, MODULE, "rechazar_desbloqueo", "usuario", str(request.user.pk)))

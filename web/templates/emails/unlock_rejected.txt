@@ -1,0 +1,5 @@
+{% autoescape off %}Hola {{ request.user.first_name }}:
+
+El administrador revisó su solicitud de desbloqueo del {{ request.created_at|date:"d/m/Y H:i" }} y no la aprobó. Su cuenta sigue bloqueada.
+
+Para más información comuníquese con el administrador del {{ site_name }}.{% endautoescape %}

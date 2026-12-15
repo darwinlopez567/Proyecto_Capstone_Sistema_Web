@@ -14,3 +14,9 @@ class UnlockRequestRepository(BaseRepository[UnlockRequest]):
         self.model.objects.filter(user=user, status=UnlockRequest.Status.PENDING).update(
             status=UnlockRequest.Status.ATTENDED, resolved_at=timezone.now(), resolved_by=admin
         )
+
+    def reject(self, request: UnlockRequest, admin) -> None:
+        request.status = UnlockRequest.Status.REJECTED
+        request.resolved_at = timezone.now()
+        request.resolved_by = admin
+        request.save(update_fields=["status", "resolved_at", "resolved_by"])
