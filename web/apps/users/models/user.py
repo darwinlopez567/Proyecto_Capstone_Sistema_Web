@@ -23,6 +23,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     locked_at = models.DateTimeField("bloqueado desde", null=True, blank=True)
     password_changed_at = models.DateTimeField("último cambio de contraseña", null=True, blank=True)
     date_joined = models.DateTimeField("fecha de registro", default=timezone.now)
+    categories = models.ManyToManyField(
+        "core.Category", through="users.UserCategory", blank=True, related_name="+", verbose_name="categorías"
+    )
 
     objects = UserManager()
 
@@ -51,6 +54,21 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_locked(self) -> bool:
         return self.locked_at is not None
+
+    @property
+    def is_pending_first_login(self) -> bool:
+        return self.must_change_password and self.last_login is None
+
+    @property
+    def status(self) -> tuple[str, str]:
+        """Estado visible en la lista de usuarios y el color de su etiqueta."""
+        if not self.is_active:
+            return "Inactivo", "purple"
+        if self.is_locked:
+            return "Bloqueado", "red"
+        if self.is_pending_first_login:
+            return "Primer ingreso pendiente", "amber"
+        return "Activo", "green"
 
     def get_full_name(self):
         return self.full_name

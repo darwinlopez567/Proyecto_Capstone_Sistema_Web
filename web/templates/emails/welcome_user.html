@@ -1,0 +1,14 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p style="margin:0 0 6px;font-size:18px;font-weight:700;color:#6A2453;">Bienvenido al sistema</p>
+<p style="margin:0 0 18px;">Hola {{ user.first_name }}, se creó su cuenta con el rol <strong>{{ user.get_role_display }}</strong>. Estos son sus datos de ingreso:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;">
+  <tr><td style="padding:8px 0;color:#6B6573;width:160px;">Usuario</td><td style="padding:8px 0;font-weight:600;">{{ user.email }}</td></tr>
+  <tr><td style="padding:8px 0;color:#6B6573;">Contraseña temporal</td><td style="padding:8px 0;"><span style="padding:4px 10px;border-radius:8px;background:#F5EEF3;color:#6A2453;font-family:Consolas,monospace;font-size:16px;font-weight:700;letter-spacing:1px;">{{ password }}</span></td></tr>
+</table>
+<p style="margin:22px 0;text-align:center;">
+  <a href="{{ login_url }}" style="display:inline-block;padding:12px 26px;border-radius:10px;background:#D63B3B;color:#FFFFFF;font-weight:600;text-decoration:none;">Ingresar al sistema</a>
+</p>
+<p style="margin:0 0 14px;">Al entrar por primera vez el sistema le pedirá crear su propia contraseña.</p>
+<p style="margin:0;color:#6B6573;font-size:13px;">Si usted no esperaba este correo, comuníquese con el administrador del sistema.</p>
+{% endblock %}
