@@ -5,13 +5,13 @@ from django.shortcuts import render
 
 from apps.audit.forms import AuditFilterForm
 from apps.audit.repositories import AuditLogRepository
-from core.decorators import role_required
-from core.permissions import Role
+from core.decorators import module_permission_required
+from core.modules import Module
 
 PAGE_SIZE = 25
 
 
-@role_required(Role.ADMIN)
+@module_permission_required(Module.AUDIT)
 def log_list(request):
     repository = AuditLogRepository()
     form = AuditFilterForm(request.GET or None, actions=repository.used_actions())
