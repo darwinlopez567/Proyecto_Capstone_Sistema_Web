@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load audit_tags %}
+{% block title %}Trazabilidad{% endblock %}
+{% block page_title %}Trazabilidad{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Trazabilidad y auditoría</h1>
+    <p>Quién hizo qué y cuándo en cada módulo del sistema. La bitácora no se puede modificar ni borrar.</p>
+  </div>
+</div>
+
+<form method="get" class="card filters" novalidate>
+  {% include "partials/form_field.html" with field=form.user %}
+  {% include "partials/form_field.html" with field=form.module %}
+  {% include "partials/form_field.html" with field=form.action %}
+  {% include "partials/form_field.html" with field=form.date_from %}
+  {% include "partials/form_field.html" with field=form.date_to %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'audit:index' %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+  </div>
+</form>
+
+<nav class="tabs" aria-label="Secciones de trazabilidad">
+  <a class="tab is-active" href="{% url 'audit:index' %}" aria-current="page">Bitácora de acciones</a>
+</nav>
+
+<section class="card table-card">
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Detalle</th><th>IP</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in page.object_list %}
+        <tr>
+          <td class="nowrap">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ entry.user_email|default:"Sistema" }}</td>
+          <td>{{ entry.module_label }}</td>
+          <td><span class="badge badge-{{ entry.action|action_tone }}">{{ entry.action|action_label }}</span></td>
+          <td>
+            {% audit_changes entry as changes %}
+            {% if changes %}
+              <ul class="changes">
+                {% for change in changes %}
+                  <li><strong>{{ change.field }}:</strong> {% if change.old is not None %}<span class="old">{{ change.old }}</span> → {% endif %}{{ change.new|default:"—" }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              {{ entry.entity|capfirst }}{% if entry.entity_id %} #{{ entry.entity_id }}{% endif %}{% if entry.new_value %} · {{ entry.new_value }}{% endif %}
+            {% endif %}
+          </td>
+          <td class="nowrap muted">{{ entry.ip_address|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">No hay acciones registradas con los filtros seleccionados.</p>
+  {% endif %}
+</section>
+{% endblock %}
