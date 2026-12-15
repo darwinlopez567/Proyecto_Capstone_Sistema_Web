@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
-{% block styles %}<link rel="stylesheet" href="{% static 'css/app.css' %}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/components.css' %}">{% block extra_styles %}{% endblock %}{% endblock %}
 {% block body_attrs %}data-session-timeout="{{ session_timeout }}" data-session-warning="{{ session_warning }}" data-keepalive-url="{% url 'access:keep_alive' %}"{% endblock %}
 {% block body %}
 <div class="app" data-app>

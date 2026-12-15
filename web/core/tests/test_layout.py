@@ -10,7 +10,7 @@ from core.permissions import Role
 def test_menu_only_shows_registered_routes():
     sections = build_menu(Role.ADMIN, "/")
     labels = [item["label"] for section in sections for item in section["items"]]
-    assert labels == ["Inicio"]
+    assert labels == ["Inicio", "Trazabilidad"]
 
 
 def test_role_required_blocks_other_roles(rf: RequestFactory):

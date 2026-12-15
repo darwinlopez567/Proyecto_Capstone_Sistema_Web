@@ -45,6 +45,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "core.request_context.RequestContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.access.middleware.InactivityTimeoutMiddleware",
     "apps.access.middleware.PasswordChangeRequiredMiddleware",
@@ -116,7 +117,8 @@ CSRF_FAILURE_VIEW = "core.views.errors.csrf_failure"
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-AUDIT_LOGGER_CLASS = "core.audit.LoggingAuditLogger"
+# Bitácora de auditoría en la tabla auditoria.bitacora (HU-34).
+AUDIT_LOGGER_CLASS = "apps.audit.services.DatabaseAuditLogger"
 
 LANGUAGE_CODE = "es-ec"
 TIME_ZONE = "America/Guayaquil"

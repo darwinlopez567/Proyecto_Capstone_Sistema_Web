@@ -25,3 +25,15 @@ def make_user(django_user_model):
 @pytest.fixture
 def user(make_user):
     return make_user()
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
+    """Crea en SQLite las tablas que en SQL Server vienen de los scripts de database/."""
+    from django.apps import apps
+    from django.db import connection
+
+    with django_db_blocker.unblock(), connection.schema_editor() as editor:
+        for model in apps.get_models():
+            if not model._meta.managed:
+                editor.create_model(model)

@@ -114,6 +114,25 @@ jobs:
         run: |
           pip install -r requirements.txt
           python manage.py migrate --noinput
+      - name: Bitácora de auditoría en SQL Server (solo inserción)
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from django.db import DatabaseError, connection
+          from apps.audit.models import AuditLog
+          from apps.audit.services import DatabaseAuditLogger
+          from core.interfaces import AuditEntry
+          DatabaseAuditLogger().log(AuditEntry(None, 'auditoria', 'prueba_ci', 'bitacora'))
+          entry = AuditLog.objects.get(action='prueba_ci')
+          try:
+              with connection.cursor() as cursor:
+                  cursor.execute('DELETE FROM auditoria.bitacora WHERE bitacora_id = %s', [entry.pk])
+              raise SystemExit('La bitácora permitió borrar un registro')
+          except DatabaseError:
+              print('Bitácora correcta: inserta y no permite borrar')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:
