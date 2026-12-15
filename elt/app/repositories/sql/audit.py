@@ -14,6 +14,6 @@ class SqlAuditRepository(AuditRepository):
         self._db.execute(
             text("""
             INSERT INTO auditoria.bitacora (usuario_id, modulo, accion, entidad, entidad_id, valor_nuevo)
-            VALUES (:user, 'uploads', :action, 'carga', :entity, :value)"""),
+            VALUES (:user, 'carga', :action, 'carga', :entity, :value)"""),
             {"user": user_id, "action": action, "entity": entity_id, "value": new_value},
         )
