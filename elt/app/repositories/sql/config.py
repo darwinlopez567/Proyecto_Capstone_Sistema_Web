@@ -3,6 +3,7 @@ import json
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from app.domain.limits import Limit, LimitTable
 from app.domain.models import (
     AnalysisSpec,
     CategoryConfig,
@@ -43,6 +44,7 @@ class SqlConfigRepository(ConfigRepository):
             rule_version_id=rule_version_id,
             sheet_name=version[1],
             header_row=version[2],
+            limits=self._limits(category_id),
         )
 
     def _columns(self, version_id: int) -> list[ColumnSpec]:
@@ -82,3 +84,20 @@ class SqlConfigRepository(ConfigRepository):
             RuleConfig(r[1], json.loads(r[2]), json.loads(r[3]), Severity(r[4]), r[5], r[0]) for r in rows
         ]
         return version_id, rules
+
+    def _limits(self, category_id: int) -> LimitTable:
+        rows = self._db.execute(
+            text("""
+            SELECT l.analisis_id, p.codigo_sap, l.valor_minimo, l.valor_maximo, l.valor_texto,
+                   l.vigente_desde, l.vigente_hasta
+            FROM config.limite l
+            JOIN config.analisis a ON a.analisis_id = l.analisis_id
+            LEFT JOIN config.producto p ON p.producto_id = l.producto_id
+            WHERE a.categoria_id = :id"""),
+            {"id": category_id},
+        )
+        return LimitTable([Limit(r[0], r[1], _number(r[2]), _number(r[3]), r[4], r[5], r[6]) for r in rows])
+
+
+def _number(value) -> float | None:
+    return None if value is None else float(value)
