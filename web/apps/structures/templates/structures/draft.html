@@ -9,7 +9,10 @@
     <h1>Editar estructura · {{ category.name }}</h1>
     <p>Versión {{ draft.number }} {% include "structures/partials/version_badge.html" with version=draft %}{% if current %} · reemplazará a la versión {{ current.number }}{% endif %}</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna</a>
+  <div class="header-actions">
+    <a class="btn btn-outline" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
+    <a class="btn btn-primary" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna</a>
+  </div>
 </div>
 
 <div class="grid grid-2-even">
@@ -52,7 +55,17 @@
       <p class="muted">{{ columns|length }} columnas. Ordénelas como vienen en el Excel; los cambios no afectan las cargas hasta publicar.</p>
     </div>
   </div>
-  {% include "structures/partials/columns_table.html" with editable=True %}
+  {% if columns %}
+    {% include "structures/partials/columns_table.html" with editable=True %}
+  {% else %}
+    <div class="empty-state">
+      <p>Todavía no hay columnas. Súbalas desde la plantilla Excel de la categoría o agréguelas una por una.</p>
+      <div class="header-actions">
+        <a class="btn btn-primary" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
+        <a class="btn btn-outline" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna</a>
+      </div>
+    </div>
+  {% endif %}
 </section>
 
 {% include "structures/partials/analyses.html" with can_configure=True from_draft=True %}

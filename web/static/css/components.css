@@ -118,3 +118,13 @@ select.form-control {
 .subtab { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted); font-size: 14px; font-weight: 600; }
 .subtab:hover { color: var(--text); text-decoration: none; }
 .subtab.is-active { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); }
+.header-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.empty-state { display: grid; justify-items: center; gap: 14px; padding: 30px 20px; text-align: center; color: var(--muted); }
+.empty-state p { margin: 0; max-width: 520px; }
+.how-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--muted); line-height: 1.5; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tag-list .badge + .badge { margin-left: 0; }
+.check-columns { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.page-actions { margin-top: 18px; }
+form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert + .grid, form > .alert + .card { margin-top: 18px; }
+.muted + .check-list, .muted + .tag-list { margin-top: 12px; }

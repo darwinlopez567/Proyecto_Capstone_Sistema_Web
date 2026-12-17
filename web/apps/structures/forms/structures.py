@@ -21,6 +21,29 @@ class StructureSettingsForm(StyledFormMixin, forms.Form):
         return _clean_text(self.cleaned_data["sheet_name"]) or None
 
 
+class HeaderImportForm(StyledFormMixin, forms.Form):
+    MAX_SIZE = 10 * 1024 * 1024
+
+    file = forms.FileField(
+        label="Archivo Excel",
+        help_text="Plantilla .xlsx o .xlsm; basta con que tenga la fila de encabezados.",
+        widget=forms.ClearableFileInput(attrs={"accept": ".xlsx,.xlsm"}),
+    )
+    sheet_name = StructureSettingsForm.base_fields["sheet_name"]
+    header_row = StructureSettingsForm.base_fields["header_row"]
+
+    def clean_file(self):
+        file = self.cleaned_data["file"]
+        if not file.name.lower().endswith((".xlsx", ".xlsm")):
+            raise forms.ValidationError("Suba un Excel .xlsx o .xlsm (los .xls antiguos no se pueden leer).")
+        if file.size > self.MAX_SIZE:
+            raise forms.ValidationError("El archivo supera los 10 MB.")
+        return file
+
+    def clean_sheet_name(self):
+        return _clean_text(self.cleaned_data["sheet_name"]) or None
+
+
 class ColumnForm(StyledFormMixin, forms.Form):
     name = forms.CharField(label="Nombre en el Excel", max_length=150)
     data_type = forms.ChoiceField(label="Tipo de dato", choices=DataType.choices)
