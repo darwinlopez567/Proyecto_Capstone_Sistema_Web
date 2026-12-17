@@ -19,6 +19,10 @@ ACTIONS = {
     "rechazar_desbloqueo": ("Rechazó desbloqueo", "red"),
     "reenviar_contrasena": ("Reenvió contraseña temporal", "amber"),
     "procesar_carga": ("Procesó carga", "green"),
+    "crear_catalogo": ("Creó elemento de catálogo", "amber"),
+    "editar_catalogo": ("Editó elemento de catálogo", "blue"),
+    "desactivar_catalogo": ("Desactivó elemento de catálogo", "red"),
+    "activar_catalogo": ("Activó elemento de catálogo", "green"),
 }
 
 
