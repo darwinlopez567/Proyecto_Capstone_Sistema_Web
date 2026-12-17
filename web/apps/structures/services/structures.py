@@ -1,0 +1,177 @@
+# Edición de estructuras por categoría (HU-08): los cambios se hacen en un
+# borrador y solo al publicarlo pasan a ser la versión que usan las cargas.
+
+import json
+
+from django.utils import timezone
+
+from apps.structures.models import Analysis, StructureColumn, StructureVersion
+from apps.structures.repositories import StructureRepository
+from core.interfaces import AuditEntry, AuditLogger
+from core.models import Category
+from core.modules import Module
+
+from .structure_checks import StructureReview, review_structure
+
+
+class StructureError(Exception):
+    pass
+
+
+def describe_column(column: StructureColumn) -> dict:
+    return {
+        "Columna": column.name,
+        "Orden": column.order,
+        "Tipo": column.get_data_type_display(),
+        "Obligatoria": "Sí" if column.required else "No",
+        "Rol": column.get_role_display() if column.role else "—",
+    }
+
+
+def compare_versions(old_columns: list, new_columns: list) -> dict[str, list[str]]:
+    """Columnas agregadas, quitadas y modificadas entre dos versiones."""
+    old = {c.name.casefold(): c for c in old_columns}
+    new = {c.name.casefold(): c for c in new_columns}
+    fields = ("order", "data_type", "required", "role")
+    changed = [
+        new[key].name
+        for key in new.keys() & old.keys()
+        if any(getattr(new[key], f) != getattr(old[key], f) for f in fields)
+    ]
+    return {
+        "added": [new[key].name for key in new.keys() - old.keys()],
+        "removed": [old[key].name for key in old.keys() - new.keys()],
+        "changed": sorted(changed),
+    }
+
+
+class StructureService:
+    def __init__(self, repository: StructureRepository, audit: AuditLogger):
+        self.repository = repository
+        self.audit = audit
+
+    def open_draft(self, category: Category, admin) -> StructureVersion:
+        draft = self.repository.draft(category.pk)
+        if draft is not None:
+            return draft
+        if not category.is_active:
+            raise StructureError(
+                "La categoría está inactiva: actívela en Catálogos antes de editar su estructura."
+            )
+        base = self.repository.latest_published(category.pk)
+        draft = self.repository.create_draft(category, base, admin.pk)
+        origin = f"copia de la versión {base.number}" if base else "estructura nueva"
+        self._log(admin, "crear_borrador_estructura", draft, new={"Versión": draft.number, "Origen": origin})
+        return draft
+
+    def _editable(self, version: StructureVersion) -> None:
+        if not version.is_draft:
+            raise StructureError("Solo se puede modificar un borrador; las versiones publicadas no cambian.")
+
+    def save_settings(self, draft: StructureVersion, admin, **fields) -> None:
+        self._editable(draft)
+        self.repository.save_settings(draft, **fields)
+
+    def _check_column(self, draft, name: str, role: str | None, exclude_id=None) -> None:
+        if self.repository.name_taken(draft, name, exclude_id):
+            raise StructureError(f"Ya existe la columna «{name}» en esta versión.")
+        if role and (other := self.repository.role_taken(draft, role, exclude_id)):
+            raise StructureError(f"El rol ya está asignado a la columna «{other.name}».")
+
+    def add_column(self, draft: StructureVersion, admin, **fields) -> StructureColumn:
+        self._editable(draft)
+        self._check_column(draft, fields["name"], fields.get("role"))
+        column = self.repository.add_column(draft, **fields)
+        self._log(admin, "editar_estructura", draft, new={"Agregó": describe_column(column)})
+        return column
+
+    def update_column(self, column: StructureColumn, admin, **fields) -> None:
+        self._editable(column.version)
+        self._check_column(column.version, fields["name"], fields.get("role"), exclude_id=column.pk)
+        old = describe_column(column)
+        self.repository.update_column(column, **fields)
+        self._log(
+            admin,
+            "editar_estructura",
+            column.version,
+            old={"Columna": old},
+            new={"Columna": describe_column(column)},
+        )
+
+    def delete_column(self, column: StructureColumn, admin) -> None:
+        self._editable(column.version)
+        old = describe_column(column)
+        self.repository.delete_column(column)
+        self._log(admin, "editar_estructura", column.version, old={"Quitó": old})
+
+    def move_column(self, column: StructureColumn, offset: int) -> None:
+        self._editable(column.version)
+        self.repository.move_column(column, offset)
+
+    def review(self, version: StructureVersion) -> StructureReview:
+        columns = list(self.repository.columns(version))
+        analyses = list(self.repository.analyses(version.category_id))
+        return review_structure(version.category, columns, analyses)
+
+    def publish(self, draft: StructureVersion, admin, notes: str = "") -> StructureVersion:
+        self._editable(draft)
+        review = self.review(draft)
+        if not review.can_publish:
+            raise StructureError("Corrija los problemas de la estructura antes de publicarla.")
+        if notes:
+            self.repository.save_settings(draft, notes=notes)
+        previous = self.repository.publish(draft, admin.pk, timezone.now())
+        new_columns = list(self.repository.columns(draft))
+        changes = compare_versions(list(self.repository.columns(previous)) if previous else [], new_columns)
+        summary = {
+            "Versión": draft.number,
+            "Reemplaza a": previous.number if previous else "—",
+            "Columnas": len(new_columns),
+            "Agregadas": ", ".join(changes["added"]) or "—",
+            "Quitadas": ", ".join(changes["removed"]) or "—",
+            "Modificadas": ", ".join(changes["changed"]) or "—",
+        }
+        self._log(admin, "publicar_estructura", draft, new=summary)
+        return draft
+
+    def discard(self, draft: StructureVersion, admin) -> None:
+        self._editable(draft)
+        entry_id, number = draft.pk, draft.number
+        self.repository.delete_draft(draft)
+        draft.pk = entry_id
+        self._log(admin, "descartar_borrador_estructura", draft, old={"Versión": number})
+
+    def save_analysis(self, analysis: Analysis | None, category: Category, admin, **fields) -> Analysis:
+        if self.repository.analysis_name_taken(category, fields["name"], analysis.pk if analysis else None):
+            raise StructureError(f"Ya existe el análisis «{fields['name']}» en esta categoría.")
+        old = self._describe_analysis(analysis) if analysis else None
+        analysis = self.repository.save_analysis(analysis, category, **fields)
+        action = "editar_analisis" if old else "crear_analisis"
+        self._log(admin, action, analysis, old=old, new=self._describe_analysis(analysis), entity="analisis")
+        return analysis
+
+    def set_analysis_active(self, analysis: Analysis, admin, active: bool) -> None:
+        self.repository.save_analysis(analysis, analysis.category, is_active=active)
+        action = "activar_analisis" if active else "desactivar_analisis"
+        self._log(admin, action, analysis, new={"Análisis": analysis.name}, entity="analisis")
+
+    @staticmethod
+    def _describe_analysis(analysis: Analysis) -> dict:
+        return {
+            "Análisis": analysis.name,
+            "Unidad": analysis.unit or "—",
+            "Resultado": analysis.result_column or "—",
+            "Cumplimiento": analysis.compliance_column or "—",
+        }
+
+    def _log(self, admin, action, item, old=None, new=None, entity="estructura") -> None:
+        entry = AuditEntry(
+            admin.pk,
+            Module.STRUCTURES,
+            action,
+            entity,
+            str(item.pk),
+            json.dumps(old, ensure_ascii=False) if old else None,
+            json.dumps(new, ensure_ascii=False) if new else None,
+        )
+        self.audit.log(entry)

@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}{% if column %}Editar columna{% else %}Agregar columna{% endif %}{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'structures:draft' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al borrador</a>
+    <h1>{% if column %}Editar columna{% else %}Agregar columna{% endif %}</h1>
+    <p>{{ category.name }} · versión {{ draft.number }}</p>
+  </div>
+</div>
+
+<form method="post" class="card card-body form-card" novalidate data-loading-form>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=20 %}<p>{{ error }}</p></div>{% endfor %}
+  {% include "partials/form_field.html" with field=form.name %}
+  <div class="form-grid">
+    {% include "partials/form_field.html" with field=form.data_type %}
+    {% include "partials/form_field.html" with field=form.role %}
+  </div>
+  <label class="check">{{ form.required }}<span>{{ form.required.label }}: la fila se rechaza si viene vacía</span></label>
+  <div class="form-actions">
+    <a class="btn btn-outline" href="{% url 'structures:draft' category.pk %}">Cancelar</a>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Guardar columna</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}
