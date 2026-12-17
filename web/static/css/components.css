@@ -95,3 +95,22 @@ select.form-control {
 .account-actions { display: grid; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
 .btn-danger { color: var(--red-dark); border-color: #F0C4C4; }
 .btn-danger:hover { background: var(--red-soft); color: var(--red-dark); }
+
+/* Estructuras y catálogos */
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 14px; }
+.card-head .card-title { margin-bottom: 4px; }
+.card-head p { font-size: 14px; }
+.grid + .card, .grid + .grid, section.card + section.card { margin-top: 18px; }
+.grid > .card + .card, .stack > .card + .card { margin-top: 0; }
+.table .actions.is-compact { flex-wrap: nowrap; gap: 10px; align-items: center; }
+.table .actions.is-compact .btn-link { display: inline-flex; }
+.move-btn { font-size: 16px; padding: 0 2px; }
+.grid { align-items: start; }
+.stack { display: grid; gap: 18px; }
+.subtitle { margin: 22px 0 10px; font-size: 14px; font-weight: 700; }
+.version-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.version-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.alert ul { margin: 0; padding-left: 18px; }
+.alert li + li { margin-top: 4px; }
+.table .btn-link[disabled] { opacity: .35; cursor: default; }
+.badge + .badge { margin-left: 4px; }

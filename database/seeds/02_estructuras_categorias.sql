@@ -624,4 +624,8 @@ ON d.categoria_id = (SELECT categoria_id FROM config.categoria WHERE nombre = N'
 WHEN NOT MATCHED THEN INSERT (categoria_id, nombre, unidad, columna_resultado, columna_cumplimiento)
     VALUES ((SELECT categoria_id FROM config.categoria WHERE nombre = N'Pesticidas'), o.nombre, o.unidad, o.col_resultado, o.col_cumplimiento);
 GO
-
+-- Las versiones iniciales cuentan como publicadas.
+UPDATE config.estructura_version
+SET publicada_en = creado_en, descripcion = N'Versión inicial tomada del prototipo ETL'
+WHERE version = 1 AND vigente = 1 AND publicada_en IS NULL;
+GO

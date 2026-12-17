@@ -1,5 +1,5 @@
 -- 04. Estructuras por categoría (RF-03), con versiones
--- estructura_version : versión de las columnas esperadas de una categoría
+-- estructura_version : versión de las columnas esperadas de una categoría (borrador o publicada)
 -- estructura_columna : cada columna del Excel (orden, tipo, obligatoriedad)
 -- analisis           : cada análisis de la categoría y sus columnas
 USE CalidadPronaca;
@@ -16,6 +16,17 @@ CREATE TABLE config.estructura_version (
     creado_en      DATETIME2(0) NOT NULL CONSTRAINT DF_ev_creado DEFAULT SYSDATETIME(),
     CONSTRAINT UQ_ev_categoria_version UNIQUE (categoria_id, version)
 );
+GO
+-- Publicación de la versión (HU-08 y HU-10): una versión sin fecha de
+-- publicación es un borrador que el administrador todavía está editando.
+IF COL_LENGTH(N'config.estructura_version', N'publicada_en') IS NULL
+    ALTER TABLE config.estructura_version ADD publicada_en DATETIME2(0) NULL;
+GO
+IF COL_LENGTH(N'config.estructura_version', N'publicada_por') IS NULL
+    ALTER TABLE config.estructura_version ADD publicada_por INT NULL;
+GO
+IF COL_LENGTH(N'config.estructura_version', N'descripcion') IS NULL
+    ALTER TABLE config.estructura_version ADD descripcion NVARCHAR(300) NULL;
 GO
 -- Solo una versión vigente por categoría.
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ev_vigente')
