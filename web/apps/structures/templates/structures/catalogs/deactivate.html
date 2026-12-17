@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% block title %}Desactivar {{ catalog.singular }}{% endblock %}
+{% block page_title %}Catálogos{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'structures:catalogs' catalog.slug %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a {{ catalog.label|lower }}</a>
+    <h1>Desactivar {{ item.name }}</h1>
+  </div>
+</div>
+
+<section class="card card-body form-card">
+  <div class="alert alert-warning">
+    {% include "partials/icon.html" with name="alert" size=20 %}
+    <div>
+      <p><strong>{{ item.name }} todavía se usa en el sistema:</strong></p>
+      <ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  <p>Si continúa, dejará de aparecer en los formularios de carga, usuarios y filtros. Las cargas e indicadores que ya existen se conservan, y los usuarios asociados seguirán con su asignación actual hasta que se les cambie.</p>
+  <form method="post" action="{% url 'structures:catalog_set_active' catalog.slug item.pk %}" class="form-actions">
+    {% csrf_token %}
+    <input type="hidden" name="active" value="0">
+    <input type="hidden" name="confirmed" value="1">
+    <a class="btn btn-outline" href="{% url 'structures:catalogs' catalog.slug %}">Cancelar</a>
+    <button type="submit" class="btn btn-primary btn-danger">Desactivar de todas formas</button>
+  </form>
+</section>
+{% endblock %}

@@ -12,7 +12,7 @@ def test_menu_only_shows_registered_routes(make_user):
     admin = make_user("admin@pronaca.com", Role.ADMIN)
     sections = build_menu(admin, "/")
     labels = [item["label"] for section in sections for item in section["items"]]
-    assert labels == ["Inicio", "Usuarios y permisos", "Trazabilidad"]
+    assert labels == ["Inicio", "Catálogos", "Usuarios y permisos", "Trazabilidad"]
 
 
 @pytest.mark.django_db
