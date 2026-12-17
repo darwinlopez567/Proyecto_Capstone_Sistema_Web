@@ -131,10 +131,10 @@ def test_inactive_plant_is_not_offered_in_forms(admin, plant):
     assert plant not in CatalogRepository().active_plants()
 
 
-def test_menu_marks_only_catalogs_as_active(client, admin):
+def test_catalogs_live_inside_structures_menu_option(client, admin):
     client.force_login(admin)
     response = client.get("/estructuras/catalogos/plantas/")
     active = [
         item["label"] for section in response.context["menu"] for item in section["items"] if item["active"]
     ]
-    assert active == ["Catálogos"]
+    assert active == ["Estructuras"]

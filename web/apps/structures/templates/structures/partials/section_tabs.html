@@ -1,0 +1,4 @@
+<nav class="tabs" aria-label="Secciones de Estructuras">
+  <a class="tab{% if section == 'structures' %} is-active{% endif %}" href="{% url 'structures:index' %}"{% if section == 'structures' %} aria-current="page"{% endif %}>Estructuras por categoría</a>
+  <a class="tab{% if section == 'catalogs' %} is-active{% endif %}" href="{% url 'structures:catalogs_home' %}"{% if section == 'catalogs' %} aria-current="page"{% endif %}>Catálogos</a>
+</nav>

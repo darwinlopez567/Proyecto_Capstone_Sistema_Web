@@ -7,10 +7,9 @@
     <h1>Estructuras de los archivos</h1>
     <p>Columnas, orden, tipo de dato y obligatoriedad que debe tener el Excel de cada categoría.</p>
   </div>
-  {% if can_configure %}
-  <a class="btn btn-outline" href="{% url 'structures:catalogs' 'categorias' %}">{% include "partials/icon.html" with name="building" size=17 %}Administrar categorías</a>
-  {% endif %}
 </div>
+
+{% include "structures/partials/section_tabs.html" with section="structures" %}
 
 <div class="stats">
   <div class="card stat"><strong>{{ stats.categories }}</strong><span>Categorías activas</span></div>

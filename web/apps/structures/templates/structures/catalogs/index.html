@@ -1,10 +1,10 @@
 {% extends "layouts/app.html" %}
 {% block title %}Catálogos · {{ catalog.label }}{% endblock %}
-{% block page_title %}Catálogos{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Catálogos</h1>
+    <h1>Estructuras · Catálogos</h1>
     <p>Plantas, negocios, categorías y líneas de producción que usan las cargas, los usuarios y los indicadores.</p>
   </div>
   {% if can_configure %}
@@ -12,9 +12,11 @@
   {% endif %}
 </div>
 
-<nav class="tabs" aria-label="Catálogos">
+{% include "structures/partials/section_tabs.html" with section="catalogs" %}
+
+<nav class="subtabs" aria-label="Catálogos">
   {% for item in catalogs %}
-    <a class="tab{% if item.slug == catalog.slug %} is-active{% endif %}" href="{% url 'structures:catalogs' item.slug %}"{% if item.slug == catalog.slug %} aria-current="page"{% endif %}>{{ item.label }}</a>
+    <a class="subtab{% if item.slug == catalog.slug %} is-active{% endif %}" href="{% url 'structures:catalogs' item.slug %}"{% if item.slug == catalog.slug %} aria-current="page"{% endif %}>{{ item.label }}</a>
   {% endfor %}
 </nav>
 
