@@ -54,7 +54,8 @@ def structure_detail(request, category_id):
         "columns": repository.columns(version) if version else [],
         "analyses": repository.analyses(category.pk, only_active=False),
         "draft": repository.draft(category.pk),
-        "versions": repository.versions(category.pk),
+        "versions": repository.history(category.pk),
+        "latest": None if version else repository.latest_published(category.pk),
         "can_configure": _can_configure(request),
     }
     return render(request, "structures/detail.html", context)

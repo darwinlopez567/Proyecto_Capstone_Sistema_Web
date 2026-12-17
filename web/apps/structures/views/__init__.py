@@ -15,6 +15,7 @@ from .structures import (
     structure_detail,
     structure_list,
 )
+from .versions import structure_deactivate, version_activate, version_copy, version_detail
 
 __all__ = [
     "analysis_create",
@@ -34,6 +35,10 @@ __all__ = [
     "draft_discard",
     "draft_open",
     "draft_publish",
+    "structure_deactivate",
     "structure_detail",
     "structure_list",
+    "version_activate",
+    "version_copy",
+    "version_detail",
 ]

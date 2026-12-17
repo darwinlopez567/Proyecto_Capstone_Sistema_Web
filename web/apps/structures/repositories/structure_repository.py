@@ -1,11 +1,18 @@
 # Consultas y cambios de las estructuras por categoría (HU-08). Otros módulos
 # (reglas, cargas) usan current_version, current_columns y analyses.
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Max, Q
 
 from apps.structures.models import Analysis, StructureColumn, StructureVersion
-from core.models import Category
+from apps.uploads.models import Load
+from core.models import Category, Plant
+
+
+def user_names(ids: set[int]) -> dict[int, str]:
+    users = get_user_model().objects.filter(pk__in=ids)
+    return {user.pk: user.full_name for user in users}
 
 
 class StructureRepository:
@@ -33,6 +40,54 @@ class StructureRepository:
         return StructureVersion.objects.filter(category_id=category_id).annotate(
             column_count=Count("columns")
         )
+
+    def version(self, category_id: int, number: int) -> StructureVersion | None:
+        return StructureVersion.objects.filter(category_id=category_id, number=number).first()
+
+    def previous_published(self, version: StructureVersion) -> StructureVersion | None:
+        versions = StructureVersion.objects.filter(
+            category_id=version.category_id, number__lt=version.number, published_at__isnull=False
+        )
+        return versions.order_by("-number").first()
+
+    def history(self, category_id: int) -> list[StructureVersion]:
+        """Versiones con su número de columnas, cargas y el nombre de quien las publicó."""
+        versions = list(self.versions(category_id))
+        loads = dict(
+            Load.objects.filter(structure_version_id__in=[v.pk for v in versions])
+            .values("structure_version_id")
+            .annotate(total=Count("id"))
+            .values_list("structure_version_id", "total")
+        )
+        names = user_names({v.published_by or v.created_by for v in versions} - {None})
+        for version in versions:
+            version.load_count = loads.get(version.pk, 0)
+            version.author = names.get(version.published_by or version.created_by, "")
+        return versions
+
+    def loads(self, version: StructureVersion, limit: int = 10) -> tuple[list[Load], int]:
+        loads = Load.objects.filter(structure_version_id=version.pk)
+        recent = list(loads[:limit])
+        plants = dict(Plant.objects.filter(pk__in={x.plant_id for x in recent}).values_list("id", "name"))
+        names = user_names({x.user_id for x in recent})
+        for load in recent:
+            load.plant_name = plants.get(load.plant_id, "—")
+            load.user_name = names.get(load.user_id, "—")
+        return recent, loads.count()
+
+    def activate(self, version: StructureVersion) -> StructureVersion | None:
+        with transaction.atomic():
+            previous = self.deactivate(version.category_id)
+            version.is_current = True
+            version.save(update_fields=["is_current"])
+        return previous
+
+    def deactivate(self, category_id: int) -> StructureVersion | None:
+        current = self.current_version(category_id)
+        if current is not None:
+            current.is_current = False
+            current.save(update_fields=["is_current"])
+        return current
 
     def analyses(self, category_id: int, only_active: bool = True):
         analyses = Analysis.objects.filter(category_id=category_id)

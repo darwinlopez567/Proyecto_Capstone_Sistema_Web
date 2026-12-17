@@ -66,6 +66,47 @@ class StructureService:
         self._log(admin, "crear_borrador_estructura", draft, new={"Versión": draft.number, "Origen": origin})
         return draft
 
+    def draft_from(self, version: StructureVersion, admin) -> StructureVersion:
+        """Abre un borrador que copia una versión anterior, para volver a ella con cambios."""
+        if self.repository.draft(version.category_id) is not None:
+            raise StructureError(
+                "Ya hay un borrador abierto: publíquelo o descártelo antes de copiar otra versión."
+            )
+        if version.is_draft:
+            raise StructureError("Solo se puede copiar una versión publicada.")
+        if not version.category.is_active:
+            raise StructureError(
+                "La categoría está inactiva: actívela en Catálogos antes de editar su estructura."
+            )
+        draft = self.repository.create_draft(version.category, version, admin.pk)
+        origin = f"copia de la versión {version.number}"
+        self._log(admin, "crear_borrador_estructura", draft, new={"Versión": draft.number, "Origen": origin})
+        return draft
+
+    def activate(self, version: StructureVersion, admin) -> StructureVersion | None:
+        """Vuelve vigente una versión publicada; la que estaba vigente pasa a anterior."""
+        if version.is_draft:
+            raise StructureError("Un borrador se publica, no se activa.")
+        if version.is_current:
+            raise StructureError(f"La versión {version.number} ya es la vigente.")
+        review = self.review(version)
+        if not review.can_publish:
+            raise StructureError(
+                f"La versión {version.number} no cumple las reglas actuales: {' '.join(review.problems)}"
+            )
+        previous = self.repository.activate(version)
+        new = {"Versión": version.number, "Reemplaza a": previous.number if previous else "—"}
+        self._log(admin, "activar_estructura", version, new=new)
+        return previous
+
+    def deactivate(self, category: Category, admin) -> StructureVersion:
+        """Deja la categoría sin versión vigente: no se aceptan cargas hasta activar una."""
+        current = self.repository.deactivate(category.pk)
+        if current is None:
+            raise StructureError(f"{category.name} no tiene una estructura vigente.")
+        self._log(admin, "desactivar_estructura", current, old={"Versión": current.number})
+        return current
+
     def _editable(self, version: StructureVersion) -> None:
         if not version.is_draft:
             raise StructureError("Solo se puede modificar un borrador; las versiones publicadas no cambian.")
