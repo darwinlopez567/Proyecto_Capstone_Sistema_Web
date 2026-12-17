@@ -23,6 +23,7 @@ ACTIONS = {
     "editar_catalogo": ("Editó elemento de catálogo", "blue"),
     "desactivar_catalogo": ("Desactivó elemento de catálogo", "red"),
     "activar_catalogo": ("Activó elemento de catálogo", "green"),
+    "importar_estructura": ("Cargó columnas desde Excel", "blue"),
 }
 
 

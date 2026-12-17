@@ -103,6 +103,14 @@ class StructureRepository:
         column.save()
 
     @transaction.atomic
+    def replace_columns(self, version: StructureVersion, columns: list[dict]) -> None:
+        StructureColumn.objects.filter(version=version).delete()
+        StructureColumn.objects.bulk_create(
+            StructureColumn(version=version, order=order, **fields)
+            for order, fields in enumerate(columns, start=1)
+        )
+
+    @transaction.atomic
     def delete_column(self, column: StructureColumn) -> None:
         version = column.version
         column.delete()

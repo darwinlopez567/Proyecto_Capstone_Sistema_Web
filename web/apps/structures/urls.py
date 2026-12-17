@@ -12,6 +12,10 @@ urlpatterns = [
     path("<int:category_id>/borrador/publicar/", views.draft_publish, name="draft_publish"),
     path("<int:category_id>/borrador/descartar/", views.draft_discard, name="draft_discard"),
     path("<int:category_id>/borrador/columnas/nueva/", views.column_create, name="column_create"),
+    path("<int:category_id>/borrador/importar/", views.column_import, name="column_import"),
+    path(
+        "<int:category_id>/borrador/importar/aplicar/", views.column_import_apply, name="column_import_apply"
+    ),
     path("columnas/<int:pk>/editar/", views.column_edit, name="column_edit"),
     path("columnas/<int:pk>/quitar/", views.column_delete, name="column_delete"),
     path("columnas/<int:pk>/mover/", views.column_move, name="column_move"),

@@ -1,4 +1,5 @@
 from .catalogs import catalog_create, catalog_edit, catalog_list, catalog_set_active
+from .imports import column_import, column_import_apply
 from .structures import (
     analysis_create,
     analysis_edit,
@@ -26,6 +27,8 @@ __all__ = [
     "column_create",
     "column_delete",
     "column_edit",
+    "column_import",
+    "column_import_apply",
     "column_move",
     "draft_detail",
     "draft_discard",
