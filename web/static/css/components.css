@@ -128,3 +128,9 @@ select.form-control {
 .page-actions { margin-top: 18px; }
 form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert + .grid, form > .alert + .card { margin-top: 18px; }
 .muted + .check-list, .muted + .tag-list { margin-top: 12px; }
+.btn-sm { padding: 7px 14px; font-size: 14px; }
+.alert > p { flex: 1; }
+.alert > form { flex-shrink: 0; }
+.change-list { display: grid; gap: 12px; margin: 0; }
+.change-list dt { font-weight: 600; margin-bottom: 6px; }
+.change-list dd { margin: 0; }

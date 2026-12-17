@@ -16,6 +16,12 @@ urlpatterns = [
     path(
         "<int:category_id>/borrador/importar/aplicar/", views.column_import_apply, name="column_import_apply"
     ),
+    path("<int:category_id>/desactivar/", views.structure_deactivate, name="deactivate"),
+    path("<int:category_id>/versiones/<int:number>/", views.version_detail, name="version"),
+    path(
+        "<int:category_id>/versiones/<int:number>/activar/", views.version_activate, name="version_activate"
+    ),
+    path("<int:category_id>/versiones/<int:number>/copiar/", views.version_copy, name="version_copy"),
     path("columnas/<int:pk>/editar/", views.column_edit, name="column_edit"),
     path("columnas/<int:pk>/quitar/", views.column_delete, name="column_delete"),
     path("columnas/<int:pk>/mover/", views.column_move, name="column_move"),
