@@ -114,3 +114,7 @@ select.form-control {
 .alert li + li { margin-top: 4px; }
 .table .btn-link[disabled] { opacity: .35; cursor: default; }
 .badge + .badge { margin-left: 4px; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.subtab { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted); font-size: 14px; font-weight: 600; }
+.subtab:hover { color: var(--text); text-decoration: none; }
+.subtab.is-active { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); }

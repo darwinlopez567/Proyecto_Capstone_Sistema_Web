@@ -32,7 +32,6 @@ MENU = [
     (
         "Configuración",
         [
-            MenuItem("Catálogos", "structures:catalogs_home", "building", Module.STRUCTURES),
             MenuItem("Estructuras", "structures:index", "columns", Module.STRUCTURES),
             MenuItem("Reglas de validación", "rules:index", "check", Module.RULES),
             MenuItem("Usuarios y permisos", "users:index", "users", Module.USERS),
