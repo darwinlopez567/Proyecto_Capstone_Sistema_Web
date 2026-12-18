@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from app.domain.models import CategoryConfig, DataType, RuleConfig, Severity, Violation
-from app.domain.rules import RuleRegistry
+from app.domain.rules import RuleContext, RuleRegistry
 from app.domain.rules.base import CROSS_COLUMN, SINGLE_COLUMN
 
 
@@ -38,9 +38,10 @@ class ValidationEngine:
 
     def validate(self, data: pd.DataFrame, config: CategoryConfig) -> ValidationReport:
         report = ValidationReport()
-        configured = [self._registry.build(rule) for rule in config.rules]
+        context = RuleContext(analyses=config.analyses, limits=config.limits, roles=config.roles())
+        configured = [self._registry.build(rule, context) for rule in config.rules]
         stages = [
-            [self._registry.build(rule) for rule in structure_rules(config)],
+            [self._registry.build(rule, context) for rule in structure_rules(config)],
             [rule for rule in configured if rule.stage == SINGLE_COLUMN],
             [rule for rule in configured if rule.stage == CROSS_COLUMN],
         ]

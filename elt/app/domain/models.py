@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from app.domain.limits import LimitTable
+
 
 class Severity(StrEnum):
     ERROR = "ERROR"
@@ -62,9 +64,13 @@ class CategoryConfig:
     rule_version_id: int | None = None
     sheet_name: str | None = None
     header_row: int = 1
+    limits: LimitTable = field(default_factory=LimitTable)
 
     def column_by_role(self, role: str) -> str | None:
         return next((c.name for c in self.columns if c.role == role), None)
+
+    def roles(self) -> dict[str, str]:
+        return {c.role: c.name for c in self.columns if c.role}
 
 
 @dataclass(frozen=True)

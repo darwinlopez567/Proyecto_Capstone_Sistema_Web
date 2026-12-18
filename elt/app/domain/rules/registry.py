@@ -2,6 +2,7 @@
 
 from app.domain.models import RuleConfig
 from app.domain.rules.base import Rule
+from app.domain.rules.context import RuleContext
 
 
 class UnknownRuleTypeError(ValueError):
@@ -19,15 +20,30 @@ class RuleRegistry:
         self._types[rule_class.code] = rule_class
         return rule_class
 
-    def build(self, config: RuleConfig) -> Rule:
+    def build(self, config: RuleConfig, context: RuleContext | None = None) -> Rule:
         rule_class = self._types.get(config.rule_type)
         if rule_class is None:
             raise UnknownRuleTypeError(f"Tipo de regla desconocido: {config.rule_type}")
-        return rule_class(config)
+        return rule_class(config, context)
 
     def available(self) -> dict[str, str]:
         """Tipos disponibles con su descripción (para el menú del administrador)."""
         return {code: cls.description for code, cls in sorted(self._types.items())}
+
+    def catalog(self) -> list[dict]:
+        """Detalle de cada tipo para armar el formulario de configuración."""
+        return [
+            {
+                "codigo": code,
+                "descripcion": cls.description,
+                "etapa": "una_columna" if cls.stage == 1 else "entre_columnas",
+                "parametros": cls.parameters,
+                "obligatorios": list(cls.required_parameters),
+                "min_columnas": cls.min_columns,
+                "max_columnas": cls.max_columns,
+            }
+            for code, cls in sorted(self._types.items())
+        ]
 
 
 registry = RuleRegistry()
