@@ -1,13 +1,15 @@
-# Ambiente de desarrollo: web, ELT, tareas programadas y SQL Server.
+# Ambiente de desarrollo: web, ELT y tareas programadas.
+# La base de datos es la indicada en DB_HOST del .env; el perfil db-docker levanta un SQL Server en contenedor.
 
 x-app-env: &app-env
   env_file: .env
-  environment:
-    DB_HOST: db
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
 
 services:
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: ["db-docker"]
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
@@ -25,6 +27,7 @@ services:
 
   db-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: ["db-docker"]
     <<: *app-env
     entrypoint: ["bash", "/database/init.sh"]
     volumes:
@@ -41,7 +44,6 @@ services:
     <<: *app-env
     command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
     environment:
-      DB_HOST: db
       DJANGO_SETTINGS_MODULE: config.settings.dev
       ELT_SERVICE_URL: http://elt:8001
     ports:
@@ -51,6 +53,7 @@ services:
     depends_on:
       db-init:
         condition: service_completed_successfully
+        required: false
 
   elt:
     build:
@@ -65,6 +68,7 @@ services:
     depends_on:
       db-init:
         condition: service_completed_successfully
+        required: false
 
   scheduler:
     build:
@@ -73,7 +77,6 @@ services:
     <<: *app-env
     command: python -m scheduler.run
     environment:
-      DB_HOST: db
       DJANGO_SETTINGS_MODULE: config.settings.dev
     volumes:
       - ./web:/app
