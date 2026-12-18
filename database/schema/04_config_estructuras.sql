@@ -47,6 +47,10 @@ CREATE TABLE config.estructura_columna (
     CONSTRAINT UQ_ec_version_nombre UNIQUE (estructura_version_id, nombre)
 );
 GO
+-- Nombre de la columna en la vista de Power BI (ej. Danofloxacina_C_NC).
+IF COL_LENGTH(N'config.estructura_columna', N'nombre_powerbi') IS NULL
+    ALTER TABLE config.estructura_columna ADD nombre_powerbi NVARCHAR(128) NULL;
+GO
 IF OBJECT_ID(N'config.analisis', N'U') IS NULL
 CREATE TABLE config.analisis (
     analisis_id          INT IDENTITY(1,1) CONSTRAINT PK_analisis PRIMARY KEY,
