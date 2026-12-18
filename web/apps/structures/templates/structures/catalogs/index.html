@@ -1,0 +1,87 @@
+{% extends "layouts/app.html" %}
+{% block title %}Catálogos · {{ catalog.label }}{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Estructuras · Catálogos</h1>
+    <p>Plantas, negocios, categorías y líneas de producción que usan las cargas, los usuarios y los indicadores.</p>
+  </div>
+  {% if can_configure %}
+  <a class="btn btn-primary" href="{% url 'structures:catalog_create' catalog.slug %}">{% include "partials/icon.html" with name="plus" size=18 %}{{ catalog.new_label }}</a>
+  {% endif %}
+</div>
+
+{% include "structures/partials/section_tabs.html" with section="catalogs" %}
+
+<nav class="subtabs" aria-label="Catálogos">
+  {% for item in catalogs %}
+    <a class="subtab{% if item.slug == catalog.slug %} is-active{% endif %}" href="{% url 'structures:catalogs' item.slug %}"{% if item.slug == catalog.slug %} aria-current="page"{% endif %}>{{ item.label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="stats">
+  <div class="card stat"><strong>{{ stats.total }}</strong><span>Registrados</span></div>
+  <div class="card stat tone-blue"><strong>{{ stats.active }}</strong><span>Activos</span></div>
+  <div class="card stat tone-amber"><strong>{{ stats.inactive }}</strong><span>Inactivos</span></div>
+</div>
+
+<form method="get" class="card filters" novalidate>
+  {% include "partials/form_field.html" with field=form.text %}
+  {% include "partials/form_field.html" with field=form.status %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'structures:catalogs' catalog.slug %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="search" size=17 %}Buscar</button>
+  </div>
+</form>
+
+<section class="card table-card">
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          {% if catalog.slug == "plantas" %}<th>Categorías que entrega</th><th>Usuarios activos</th>{% endif %}
+          {% if catalog.slug == "categorias" %}<th>Tipo</th><th>Frecuencia</th><th>Día límite</th><th>Plantas</th>{% endif %}
+          <th>Estado</th>
+          {% if can_configure %}<th><span class="sr-only">Acciones</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page.object_list %}
+        <tr>
+          <td><span class="cell-main">{{ item.name }}</span></td>
+          {% if catalog.slug == "plantas" %}
+            <td>{{ item.summary.categories|default:0 }}</td>
+            <td>{{ item.summary.users|default:0 }}</td>
+          {% endif %}
+          {% if catalog.slug == "categorias" %}
+            <td>{{ item.get_kind_display }}</td>
+            <td>{{ item.get_frequency_display }}</td>
+            <td>{{ item.get_deadline_day_display|default:"—" }}</td>
+            <td>{{ item.summary.plants|default:0 }}</td>
+          {% endif %}
+          <td>{% if item.is_active %}<span class="badge badge-green">Activo</span>{% else %}<span class="badge badge-red">Inactivo</span>{% endif %}</td>
+          {% if can_configure %}
+          <td>
+            <div class="actions">
+              <a class="btn-link" href="{% url 'structures:catalog_edit' catalog.slug item.pk %}">Editar</a>
+              <form method="post" action="{% url 'structures:catalog_set_active' catalog.slug item.pk %}"{% if item.is_active %} data-confirm="{{ item.name }} dejará de aparecer en los formularios. Sus datos históricos se conservan."{% endif %}>
+                {% csrf_token %}<input type="hidden" name="active" value="{% if item.is_active %}0{% else %}1{% endif %}">
+                <button type="submit" class="btn-link muted">{% if item.is_active %}Desactivar{% else %}Activar{% endif %}</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">No hay registros con los filtros seleccionados.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,41 @@
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Análisis de la categoría</h2>
+      <p class="muted">Cada análisis toma su resultado y su C/NC de las columnas indicadas; con ellos se arma el formato largo y el % de cumplimiento.</p>
+    </div>
+    {% if can_configure %}<a class="btn btn-outline" href="{% url 'structures:analysis_create' category.pk %}{% if from_draft %}?next=draft{% endif %}">{% include "partials/icon.html" with name="plus" size=17 %}Agregar análisis</a>{% endif %}
+  </div>
+  {% if analyses %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Análisis</th><th>Unidad</th><th>Columna del resultado</th><th>Columna C/NC</th><th>Estado</th>{% if can_configure %}<th><span class="sr-only">Acciones</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for analysis in analyses %}
+        <tr>
+          <td><span class="cell-main">{{ analysis.name }}</span></td>
+          <td>{{ analysis.unit|default:"—" }}</td>
+          <td>{{ analysis.result_column|default:"—" }}</td>
+          <td>{{ analysis.compliance_column|default:"—" }}</td>
+          <td>{% if analysis.is_active %}<span class="badge badge-green">Activo</span>{% else %}<span class="badge badge-red">Inactivo</span>{% endif %}</td>
+          {% if can_configure %}
+          <td>
+            <div class="actions">
+              <a class="btn-link" href="{% url 'structures:analysis_edit' analysis.pk %}{% if from_draft %}?next=draft{% endif %}">Editar</a>
+              <form method="post" action="{% url 'structures:analysis_set_active' analysis.pk %}"{% if analysis.is_active %} data-confirm="El análisis «{{ analysis.name }}» dejará de pasar al formato largo en las próximas cargas."{% endif %}>
+                {% csrf_token %}<input type="hidden" name="active" value="{% if analysis.is_active %}0{% else %}1{% endif %}">
+                {% if from_draft %}<input type="hidden" name="next" value="draft">{% endif %}
+                <button type="submit" class="btn-link muted">{% if analysis.is_active %}Desactivar{% else %}Activar{% endif %}</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">La categoría todavía no tiene análisis.</p>
+  {% endif %}
+</section>

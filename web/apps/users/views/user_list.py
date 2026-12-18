@@ -7,7 +7,6 @@ from apps.users.forms import UserFilterForm
 from apps.users.repositories import UserRepository
 from core.decorators import module_permission_required
 from core.modules import Module
-from core.repositories import CatalogRepository
 
 PAGE_SIZE = 20
 
@@ -16,10 +15,10 @@ PAGE_SIZE = 20
 def user_list(request):
     users = UserRepository()
     form = UserFilterForm(request.GET or None)
-    page = Paginator(users.search(**form.criteria()), PAGE_SIZE).get_page(request.GET.get("pagina"))
-    plant_names = CatalogRepository().plant_names()
+    found = users.search(**form.criteria()).prefetch_related("plants")
+    page = Paginator(found, PAGE_SIZE).get_page(request.GET.get("pagina"))
     for user in page.object_list:
-        user.plant_name = plant_names.get(user.plant_id)
+        user.plant_label = ", ".join(sorted(p.name for p in user.plants.all()))
     query = request.GET.copy()
     query.pop("pagina", None)
     context = {

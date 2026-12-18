@@ -1,0 +1,30 @@
+{% if columns %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>#</th><th>Columna</th><th>Tipo</th><th>Obligatoria</th><th>Rol</th>{% if editable %}<th><span class="sr-only">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for column in columns %}
+      <tr id="columna-{{ column.pk }}">
+        <td class="muted">{{ column.order }}</td>
+        <td><span class="cell-main">{{ column.name }}</span></td>
+        <td class="nowrap">{{ column.get_data_type_display }}</td>
+        <td>{% if column.required %}<span class="badge badge-amber">Obligatoria</span>{% else %}<span class="muted">Opcional</span>{% endif %}</td>
+        <td>{{ column.get_role_display|default:"—" }}</td>
+        {% if editable %}
+        <td>
+          <div class="actions is-compact">
+            <form method="post" action="{% url 'structures:column_move' column.pk %}">{% csrf_token %}<input type="hidden" name="direction" value="up"><button type="submit" class="btn-link muted move-btn" {% if forloop.first %}disabled{% endif %} aria-label="Subir {{ column.name }}">↑</button></form>
+            <form method="post" action="{% url 'structures:column_move' column.pk %}">{% csrf_token %}<input type="hidden" name="direction" value="down"><button type="submit" class="btn-link muted move-btn" {% if forloop.last %}disabled{% endif %} aria-label="Bajar {{ column.name }}">↓</button></form>
+            <a class="btn-link" href="{% url 'structures:column_edit' column.pk %}" title="Editar" aria-label="Editar {{ column.name }}">{% include "partials/icon.html" with name="edit" size=17 %}</a>
+            <form method="post" action="{% url 'structures:column_delete' column.pk %}" data-confirm="Se quitará la columna «{{ column.name }}» del borrador.">{% csrf_token %}<button type="submit" class="btn-link muted" title="Quitar" aria-label="Quitar {{ column.name }}">{% include "partials/icon.html" with name="x" size=17 %}</button></form>
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="empty">Todavía no hay columnas.</p>
+{% endif %}

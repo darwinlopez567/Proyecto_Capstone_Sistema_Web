@@ -8,6 +8,7 @@
     <h1>Trazabilidad y auditoría</h1>
     <p>Quién hizo qué y cuándo en cada módulo del sistema. La bitácora no se puede modificar ni borrar.</p>
   </div>
+  <a class="btn btn-primary" href="{% url 'audit:report' %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar informe PDF</a>
 </div>
 
 <form method="get" class="card filters" novalidate>

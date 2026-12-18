@@ -1,0 +1,87 @@
+{% extends "layouts/app.html" %}
+{% block title %}Versión {{ version.number }} · {{ category.name }}{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'structures:detail' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a {{ category.name }}</a>
+    <h1>{{ category.name }} · versión {{ version.number }}</h1>
+    <p>{% include "structures/partials/version_badge.html" %} · publicada el {{ version.published_at|date:"d/m/Y H:i" }}{% if version.author %} por {{ version.author }}{% endif %}</p>
+  </div>
+  {% if can_configure %}
+  <div class="header-actions">
+    {% if not draft %}
+    <form method="post" action="{% url 'structures:version_copy' category.pk version.number %}">
+      {% csrf_token %}<button type="submit" class="btn btn-outline">{% include "partials/icon.html" with name="edit" size=17 %}Copiar en un borrador</button>
+    </form>
+    {% endif %}
+    {% if version.is_current %}
+    <form method="post" action="{% url 'structures:deactivate' category.pk %}" data-confirm="{{ category.name }} quedará sin estructura vigente y no se aceptarán cargas hasta activar una versión.">
+      {% csrf_token %}<button type="submit" class="btn btn-outline btn-danger">Desactivar estructura</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'structures:version_activate' category.pk version.number %}" data-confirm="La versión {{ version.number }} pasará a ser la vigente y la usarán las próximas cargas de {{ category.name }}.">
+      {% csrf_token %}<button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check-circle" size=17 %}Activar esta versión</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if draft and can_configure and not version.is_current %}
+<div class="alert alert-info">{% include "partials/icon.html" with name="info" size=20 %}<p>Hay un borrador abierto (versión {{ draft.number }}). Para copiar esta versión primero publíquelo o descártelo.</p></div>
+{% endif %}
+
+<div class="grid grid-2-even">
+  <section class="card card-body">
+    <h2 class="card-title">Cambios respecto a la versión {{ previous.number|default:"anterior" }}</h2>
+    {% if version.notes %}<p class="muted">{{ version.notes }}</p>{% endif %}
+    {% if changes %}
+    <dl class="change-list">
+      <div><dt>Agregadas ({{ changes.added|length }})</dt><dd>{% for name in changes.added %}<span class="badge badge-green">{{ name }}</span> {% empty %}<span class="muted">Ninguna</span>{% endfor %}</dd></div>
+      <div><dt>Quitadas ({{ changes.removed|length }})</dt><dd>{% for name in changes.removed %}<span class="badge badge-red">{{ name }}</span> {% empty %}<span class="muted">Ninguna</span>{% endfor %}</dd></div>
+      <div><dt>Modificadas ({{ changes.changed|length }})</dt><dd>{% for name in changes.changed %}<span class="badge badge-amber">{{ name }}</span> {% empty %}<span class="muted">Ninguna</span>{% endfor %}</dd></div>
+    </dl>
+    {% else %}
+    <p class="muted">Es la primera versión publicada de {{ category.name }}.</p>
+    {% endif %}
+  </section>
+  <section class="card table-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Cargas con esta versión</h2>
+        <p class="muted">{{ load_total }} carga{{ load_total|pluralize }} procesada{{ load_total|pluralize }} con esta estructura{% if load_total > loads|length %}; se muestran las {{ loads|length }} más recientes{% endif %}.</p>
+      </div>
+    </div>
+    {% if loads %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Planta</th><th>Periodo</th><th>Estado</th><th>Fecha</th></tr></thead>
+        <tbody>
+          {% for load in loads %}
+          <tr>
+            <td class="nowrap"><span class="cell-main">{{ load.plant_name }}</span><br><span class="muted">{{ load.user_name }}</span></td>
+            <td class="nowrap">{{ load.period_start|date:"d/m/Y" }} – {{ load.period_end|date:"d/m/Y" }}</td>
+            <td>{{ load.get_status_display }}</td>
+            <td class="nowrap">{{ load.created_at|date:"d/m/Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">Todavía no hay cargas con esta versión.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Columnas</h2>
+      <p class="muted">{{ columns|length }} columnas · {% if version.sheet_name %}hoja «{{ version.sheet_name }}»{% else %}primera hoja{% endif %} · encabezados en la fila {{ version.header_row }}</p>
+    </div>
+  </div>
+  {% include "structures/partials/columns_table.html" with editable=False %}
+</section>
+{% endblock %}

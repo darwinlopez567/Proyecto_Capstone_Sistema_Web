@@ -55,6 +55,10 @@ CREATE TABLE config.categoria (
     creado_en     DATETIME2(0) NOT NULL CONSTRAINT DF_categoria_creado DEFAULT SYSDATETIME()
 );
 GO
+-- Nombre de la vista de la categoría para el tablero de Power BI (ej. Antibioticos).
+IF COL_LENGTH(N'config.categoria', N'vista_powerbi') IS NULL
+    ALTER TABLE config.categoria ADD vista_powerbi NVARCHAR(128) NULL;
+GO
 -- Qué categorías entrega cada planta (base del semáforo de entregas).
 IF OBJECT_ID(N'config.planta_categoria', N'U') IS NULL
 CREATE TABLE config.planta_categoria (

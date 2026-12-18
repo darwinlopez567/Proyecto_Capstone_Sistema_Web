@@ -1,0 +1,51 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Informe de bitácora{% endblock %}
+{% block page_title %}Trazabilidad{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'audit:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a la bitácora</a>
+    <h1>Descargar informe de bitácora</h1>
+    <p>Informe en PDF con el logo, un resumen de la actividad y el detalle de cada acción.</p>
+  </div>
+</div>
+
+<div class="grid grid-2-even">
+  <form method="get" class="card card-body" novalidate data-report-form>
+    <h2 class="card-title">Contenido del informe</h2>
+    {% for error in form.non_field_errors %}<div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=20 %}<p>{{ error }}</p></div>{% endfor %}
+    <div class="form-group">
+      <p class="form-label">{{ form.period.label }}</p>
+      <div class="check-list">
+        {% for option in form.period %}<label class="check">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}
+      </div>
+    </div>
+    <div data-period="mes">{% include "partials/form_field.html" with field=form.month %}</div>
+    <div class="form-grid" data-period="rango">
+      {% include "partials/form_field.html" with field=form.date_from %}
+      {% include "partials/form_field.html" with field=form.date_to %}
+    </div>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.user %}
+      {% include "partials/form_field.html" with field=form.module %}
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-outline" href="{% url 'audit:index' %}">Cancelar</a>
+      <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="download" size=17 %}Descargar PDF</button>
+    </div>
+  </form>
+
+  <section class="card card-body">
+    <h2 class="card-title">Qué incluye</h2>
+    <ol class="how-list">
+      <li>Encabezado con el logo, el periodo, los filtros y quién generó el informe.</li>
+      <li>Indicadores: total de acciones, usuarios, módulos y días con actividad.</li>
+      <li>Resumen de acciones por módulo, las más frecuentes y los usuarios con más actividad.</li>
+      <li>Detalle de cada acción con fecha, usuario, módulo, acción, valores anteriores y nuevos e IP.</li>
+      <li>La descarga queda registrada en la bitácora.</li>
+    </ol>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/audit-report.js' %}" defer></script>{% endblock %}

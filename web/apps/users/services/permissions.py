@@ -8,12 +8,13 @@ from core.module_permissions import describe as describe_permissions
 from core.module_permissions import normalize
 from core.permissions import Role
 
+from .registration import plants_text
 from .user_audit import log_user_action
 
 
-def snapshot(user, plant_name: str | None) -> dict:
+def snapshot(user, plant_names) -> dict:
     categories = ", ".join(sorted(c.name for c in user.categories.all())) or "—"
-    data = {"Planta": plant_name or "Todas", "Categorías": categories}
+    data = {"Plantas": plants_text(plant_names), "Categorías": categories}
     if user.role != Role.ADMIN:
         data |= describe_permissions(user.permissions_by_module())
     return data
@@ -25,17 +26,14 @@ class PermissionService:
         self.audit = audit
 
     @transaction.atomic
-    def update(self, user, admin, plant, categories, permissions: dict[str, set[str]]) -> bool:
+    def update(self, user, admin, plants, categories, permissions: dict[str, set[str]]) -> bool:
         """Guarda los cambios y los registra en la bitácora. Devuelve False si no había cambios."""
-        before = snapshot(user, self._plant_name(user.plant_id))
-        self.users.set_scope(user, plant.pk if plant else None, categories)
+        before = snapshot(user, self.users.plant_names(user))
+        self.users.set_scope(user, plants, categories)
         if user.role != Role.ADMIN:
             self.users.set_permissions(user, normalize(permissions))
-        after = snapshot(user, plant.name if plant else None)
+        after = snapshot(user, self.users.plant_names(user))
         if before == after:
             return False
         log_user_action(self.audit, admin, "cambiar_permisos", user, before, after)
         return True
-
-    def _plant_name(self, plant_id) -> str | None:
-        return self.users.plant_name(plant_id) if plant_id else None

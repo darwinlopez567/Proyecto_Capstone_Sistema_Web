@@ -40,7 +40,7 @@ class AccountAdminService:
     @transaction.atomic
     def update(self, user, admin, first_name: str, last_name: str, email: str, role: str) -> bool:
         """Guarda los datos; si cambia el rol, los permisos vuelven a los del nuevo rol.
-        Devuelve True cuando el nuevo rol necesita que se le asigne una planta."""
+        Devuelve True cuando el nuevo rol necesita que se le asignen plantas."""
         if role != user.role:
             self._check_admin_removal(user, admin, "cambiar el rol de")
         before = _data(user)
@@ -50,11 +50,11 @@ class AccountAdminService:
         if role_changed:
             self.users.set_permissions(user, {} if role == Role.ADMIN else role_defaults(role))
             if role not in PLANT_SCOPED_ROLES:
-                self.users.set_scope(user, None, [])
+                self.users.set_scope(user, [], [])
         after = _data(user)
         if before != after:
             log_user_action(self.audit, admin, "editar_usuario", user, before, after)
-        return role_changed and role in PLANT_SCOPED_ROLES and not user.plant_id
+        return role_changed and role in PLANT_SCOPED_ROLES and not user.plants.exists()
 
     def set_active(self, user, admin, active: bool) -> None:
         if user.is_active == active:

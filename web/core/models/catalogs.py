@@ -4,6 +4,21 @@
 from django.db import models
 
 
+class Business(models.Model):
+    id = models.AutoField(primary_key=True, db_column="negocio_id")
+    name = models.CharField("nombre", max_length=100, db_column="nombre")
+    is_active = models.BooleanField("activo", default=True, db_column="activo")
+
+    class Meta:
+        managed = False
+        db_table = "[config].[negocio]"
+        verbose_name = "negocio"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Plant(models.Model):
     id = models.AutoField(primary_key=True, db_column="planta_id")
     name = models.CharField("nombre", max_length=100, db_column="nombre")
@@ -19,11 +34,60 @@ class Plant(models.Model):
         return self.name
 
 
+class Line(models.Model):
+    id = models.AutoField(primary_key=True, db_column="linea_id")
+    name = models.CharField("nombre", max_length=100, db_column="nombre")
+    is_active = models.BooleanField("activa", default=True, db_column="activo")
+
+    class Meta:
+        managed = False
+        db_table = "[config].[linea]"
+        verbose_name = "línea de producción"
+        verbose_name_plural = "líneas de producción"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Category(models.Model):
+    class Kind(models.TextChoices):
+        COMPLIANCE = "CUMPLIMIENTO", "Cumplimiento (C/NC)"
+        INDICATOR = "INDICADOR", "Indicador"
+
+    class Frequency(models.TextChoices):
+        WEEKLY = "SEMANAL", "Semanal"
+        MONTHLY = "MENSUAL", "Mensual"
+        EVENTUAL = "EVENTUAL", "Eventual"
+
+    class Weekday(models.IntegerChoices):
+        MONDAY = 1, "Lunes"
+        TUESDAY = 2, "Martes"
+        WEDNESDAY = 3, "Miércoles"
+        THURSDAY = 4, "Jueves"
+        FRIDAY = 5, "Viernes"
+        SATURDAY = 6, "Sábado"
+        SUNDAY = 7, "Domingo"
+
     id = models.AutoField(primary_key=True, db_column="categoria_id")
     name = models.CharField("nombre", max_length=100, db_column="nombre")
-    kind = models.CharField("tipo", max_length=15, default="CUMPLIMIENTO", db_column="tipo")
+    kind = models.CharField(
+        "tipo", max_length=15, choices=Kind.choices, default=Kind.COMPLIANCE, db_column="tipo"
+    )
+    frequency = models.CharField(
+        "frecuencia",
+        max_length=10,
+        choices=Frequency.choices,
+        default=Frequency.WEEKLY,
+        db_column="frecuencia",
+    )
+    deadline_day = models.PositiveSmallIntegerField(
+        "día límite de entrega", choices=Weekday.choices, null=True, blank=True, db_column="dia_limite"
+    )
     is_active = models.BooleanField("activa", default=True, db_column="activo")
+    powerbi_view = models.CharField(
+        "vista en Power BI", max_length=128, null=True, blank=True, db_column="vista_powerbi"
+    )
 
     class Meta:
         managed = False

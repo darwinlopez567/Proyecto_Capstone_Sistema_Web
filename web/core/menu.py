@@ -59,4 +59,13 @@ def build_menu(user, current_path: str) -> list[dict]:
         entries = [entry for item in items if (entry := _entry(item, user, current_path))]
         if entries:
             sections.append({"title": title, "items": entries})
+    _keep_most_specific(sections)
     return sections
+
+
+def _keep_most_specific(sections: list[dict]) -> None:
+    # Si dos opciones coinciden con la ruta (/estructuras/ y /estructuras/catalogos/), queda la más larga.
+    active = [entry for section in sections for entry in section["items"] if entry["active"]]
+    longest = max(active, key=lambda entry: len(entry["url"]), default=None)
+    for entry in active:
+        entry["active"] = entry is longest

@@ -1,0 +1,136 @@
+# Lectura de los encabezados de un Excel de ejemplo (HU-09) para armar o
+# actualizar el borrador de una estructura. Los nombres se toman tal como
+# vienen en el archivo; el tipo, el rol y la obligatoriedad los define el
+# administrador al editar cada columna.
+
+import unicodedata
+from dataclasses import dataclass, field
+
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
+
+from apps.structures.models import DataType
+
+from .powerbi_names import default_column_name
+
+MAX_NAME = 150
+COMPLIANCE_SUFFIX = "c/nc"
+
+
+class HeaderReadError(Exception):
+    pass
+
+
+@dataclass
+class SheetHeaders:
+    sheet_name: str
+    sheets: list[str]
+    names: list[str]
+    warnings: list[str] = field(default_factory=list)
+
+
+def normalize(text: str) -> str:
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return " ".join(plain.casefold().replace(".", " ").split())
+
+
+def read_headers(file, sheet_name: str | None, header_row: int) -> SheetHeaders:
+    try:
+        workbook = load_workbook(file, read_only=True, data_only=True)
+    except (InvalidFileException, OSError, KeyError, ValueError) as error:
+        raise HeaderReadError("No se pudo abrir el archivo. Use un Excel .xlsx o .xlsm.") from error
+    try:
+        sheets = workbook.sheetnames
+        if sheet_name and sheet_name not in sheets:
+            raise HeaderReadError(f"El archivo no tiene la hoja «{sheet_name}». Hojas: {', '.join(sheets)}.")
+        sheet = workbook[sheet_name] if sheet_name else workbook[sheets[0]]
+        rows = sheet.iter_rows(min_row=header_row, max_row=header_row, values_only=True)
+        header = list(next(rows, None) or ())
+    finally:
+        workbook.close()
+    return build_headers(sheet.title, sheets, header_row, header)
+
+
+def build_headers(title: str, sheets: list[str], header_row: int, header: list) -> SheetHeaders:
+    """Nombres de columna exactos: solo se quitan los espacios del inicio y del final."""
+    cells = ["" if cell is None else str(cell) for cell in header]
+    while cells and not cells[-1].strip():
+        cells.pop()
+    result = SheetHeaders(sheet_name=title, sheets=sheets, names=[])
+    seen: set[str] = set()
+    blanks = 0
+    for cell in cells:
+        name = cell.strip()
+        if not name:
+            blanks += 1
+            continue
+        if name != cell:
+            result.warnings.append(
+                f"La columna «{name}» tenía espacios al inicio o al final en el Excel; se guardó sin ellos."
+            )
+        if len(name) > MAX_NAME:
+            raise HeaderReadError(f"La columna «{name[:40]}…» supera los {MAX_NAME} caracteres.")
+        if name.casefold() in seen:
+            result.warnings.append(f"La columna «{name}» aparece repetida; se tomó solo la primera.")
+            continue
+        seen.add(name.casefold())
+        result.names.append(name)
+    if blanks:
+        result.warnings.append(f"Se omitieron {blanks} celdas vacías del encabezado.")
+    if not result.names:
+        raise HeaderReadError(
+            f"La fila {header_row} de la hoja «{title}» no tiene nombres de columnas. "
+            "Revise la fila de encabezados."
+        )
+    return result
+
+
+def detected_columns(headers: SheetHeaders) -> list[dict]:
+    """Columnas nuevas sin tipo, rol ni obligatoriedad: se completan al editar el borrador."""
+    return [
+        {"name": name, "data_type": DataType.TEXT, "role": None, "required": False} for name in headers.names
+    ]
+
+
+def detected_analyses(columns: list[dict], existing: set[str]) -> list[dict]:
+    """Análisis que se deducen de pares «X» y «X C/NC» que aún no existen en la categoría."""
+    by_key = {normalize(c["name"]): c["name"] for c in columns}
+    analyses = []
+    for column in columns:
+        key = normalize(column["name"])
+        if not key.endswith(COMPLIANCE_SUFFIX) or "dictamen" in key:
+            continue
+        result = by_key.get(key[: -len(COMPLIANCE_SUFFIX)].strip())
+        name = result or column["name"][: -len(COMPLIANCE_SUFFIX)].strip()
+        if name and name.casefold() not in existing:
+            analyses.append(
+                {"name": name[:100], "result_column": result, "compliance_column": column["name"]}
+            )
+    return analyses
+
+
+def compare_with_columns(existing: list, detected: list[dict]) -> dict:
+    """Qué columnas del borrador se mantienen, cuáles son nuevas y cuáles ya no vienen en el archivo."""
+    current = {c.name.casefold() for c in existing}
+    file_keys = {d["name"].casefold() for d in detected}
+    return {
+        "kept": [d["name"] for d in detected if d["name"].casefold() in current],
+        "new": [d["name"] for d in detected if d["name"].casefold() not in current],
+        "removed": [c.name for c in existing if c.name.casefold() not in file_keys],
+    }
+
+
+def merge_columns(existing: list, detected: list[dict]) -> list[dict]:
+    """Columnas finales en el orden del archivo; las que ya existían conservan su configuración."""
+    current = {c.name.casefold(): c for c in existing}
+    merged = []
+    for item in detected:
+        source = current.get(item["name"].casefold())
+        if source is not None:
+            fields = {"data_type": source.data_type, "role": source.role, "required": source.required}
+            fields["powerbi_name"] = source.powerbi_name or default_column_name(item["name"])
+        else:
+            fields = {"data_type": item["data_type"], "role": item["role"], "required": item["required"]}
+            fields["powerbi_name"] = default_column_name(item["name"])
+        merged.append({"name": item["name"], **fields})
+    return merged

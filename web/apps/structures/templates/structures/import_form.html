@@ -1,0 +1,40 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Cargar columnas desde Excel{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'structures:draft' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al borrador</a>
+    <h1>Cargar columnas desde Excel</h1>
+    <p>{{ category.name }} · versión {{ draft.number }}</p>
+  </div>
+</div>
+
+<div class="grid grid-2-even">
+  <form method="post" enctype="multipart/form-data" class="card card-body" novalidate data-loading-form>
+    {% csrf_token %}
+    <h2 class="card-title">Archivo de ejemplo</h2>
+    {% include "partials/form_field.html" with field=form.file %}
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.sheet_name %}
+      {% include "partials/form_field.html" with field=form.header_row %}
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-outline" href="{% url 'structures:draft' category.pk %}">Cancelar</a>
+      <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Leer encabezados</span></button>
+    </div>
+  </form>
+
+  <section class="card card-body">
+    <h2 class="card-title">Cómo funciona</h2>
+    <ol class="how-list">
+      <li>Se leen los nombres de la fila de encabezados, exactamente como están escritos y en el mismo orden del archivo.</li>
+      <li>Si un nombre tiene espacios al inicio o al final, se guardan sin ellos y se avisa. Los espacios del medio se respetan.</li>
+      <li>Las columnas que ya estaban en el borrador conservan su configuración; las nuevas quedan sin tipo, rol ni obligatoriedad hasta que usted los defina.</li>
+      <li>Si el archivo trae pares «Análisis» y «Análisis C/NC», podrá crear esos análisis de una vez.</li>
+    </ol>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}
