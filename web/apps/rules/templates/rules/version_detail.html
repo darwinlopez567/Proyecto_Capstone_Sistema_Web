@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% block title %}Reglas v{{ version.number }} · {{ category.name }}{% endblock %}
+{% block page_title %}Reglas de validación{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'rules:detail' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a {{ category.name }}</a>
+    <h1>Reglas de {{ category.name }} · versión {{ version.number }}</h1>
+    <p>{% include "rules/partials/version_badge.html" %} · Publicada el {{ version.published_at|date:"d/m/Y H:i" }}{% if version.notes %} · {{ version.notes }}{% endif %}</p>
+  </div>
+  {% if can_configure %}
+  <div class="header-actions">
+    {% if not has_draft %}
+    <form method="post" action="{% url 'rules:version_copy' category.pk version.number %}">{% csrf_token %}<button type="submit" class="btn btn-outline">{% include "partials/icon.html" with name="edit" size=17 %}Copiar a un borrador</button></form>
+    {% endif %}
+    {% if not version.is_current %}
+    <form method="post" action="{% url 'rules:version_activate' category.pk version.number %}" data-confirm="La versión {{ version.number }} volverá a ser la vigente para las próximas cargas.">{% csrf_token %}<button type="submit" class="btn btn-primary" {% if not review.can_publish %}disabled{% endif %}>Volver a esta versión</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% include "rules/partials/review.html" %}
+
+<section class="card table-card">
+  {% include "rules/partials/rules_table.html" with editable=False %}
+</section>
+{% endblock %}

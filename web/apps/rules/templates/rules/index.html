@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% block title %}Reglas de validación{% endblock %}
+{% block page_title %}Reglas de validación{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reglas de validación</h1>
+    <p>Reglas que se aplican a cada categoría después de revisar la estructura. Una regla de severidad error rechaza la fila; una advertencia la deja pasar y la informa.</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="card stat"><strong>{{ stats.with_rules }}</strong><span>Categorías con reglas vigentes</span></div>
+  <div class="card stat tone-blue"><strong>{{ stats.rules }}</strong><span>Reglas activas</span></div>
+  <div class="card stat tone-amber"><strong>{{ stats.drafts }}</strong><span>Borradores en edición</span></div>
+  <div class="card stat tone-red"><strong>{{ stats.without }}</strong><span>Sin reglas</span></div>
+</div>
+
+<section class="card table-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Categoría</th><th>Versión vigente</th><th>Reglas activas</th><th>De error</th><th>De advertencia</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for category in categories %}
+        <tr>
+          <td><span class="cell-main">{{ category.name }}</span>{% if category.current.published_at %}<span class="cell-sub">Publicada el {{ category.current.published_at|date:"d/m/Y" }}</span>{% endif %}</td>
+          <td>{% if category.current %}v{{ category.current.number }}{% else %}—{% endif %}</td>
+          <td>{{ category.rules.total|default:"—" }}</td>
+          <td>{{ category.rules.errors|default:"—" }}</td>
+          <td>{{ category.rules.warnings|default:"—" }}</td>
+          <td>
+            {% if not category.is_active %}<span class="badge badge-red">Categoría inactiva</span>
+            {% elif not category.has_structure %}<span class="badge badge-amber">Sin estructura</span>
+            {% elif category.current %}<span class="badge badge-green">Vigente</span>
+            {% else %}<span class="badge badge-amber">Sin reglas</span>{% endif %}
+            {% if category.draft_count %}<span class="badge badge-blue">Borrador</span>{% endif %}
+          </td>
+          <td><div class="actions"><a class="btn-link" href="{% url 'rules:detail' category.pk %}">Ver reglas</a></div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty">No hay categorías registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

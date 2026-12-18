@@ -1,0 +1,77 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}{% if rule %}Editar regla{% else %}Nueva regla{% endif %}{% endblock %}
+{% block page_title %}Reglas de validación{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'rules:draft' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al borrador</a>
+    <h1>{% if rule %}Editar regla{% else %}Nueva regla{% endif %}</h1>
+    <p>{{ category.name }} · versión {{ draft.number }}</p>
+  </div>
+</div>
+
+<form method="post" class="card card-body form-card rule-form" novalidate data-loading-form data-rule-form>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=20 %}<p>{{ error }}</p></div>{% endfor %}
+
+  <fieldset class="rule-step">
+    <legend><span class="step-number">1</span>Tipo de regla</legend>
+    {% include "partials/form_field.html" with field=form.rule_type %}
+    <p class="field-help" data-type-help></p>
+  </fieldset>
+
+  <fieldset class="rule-step" data-columns="many optional">
+    <legend><span class="step-number">2</span>Columnas</legend>
+    <p class="field-help" data-columns-help="many">Marque una o varias columnas; la regla se revisa en cada una.</p>
+    <p class="field-help" data-columns-help="optional">Marque las columnas de cumplimiento a revisar, o deje todo sin marcar para revisar todos los análisis.</p>
+    <div class="check-list check-columns">
+      {% for option in form.columns %}<label class="check">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="rule-step" data-columns="pair">
+    <legend><span class="step-number">2</span>Columnas</legend>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.column_a %}
+      {% include "partials/form_field.html" with field=form.column_b %}
+    </div>
+  </fieldset>
+
+  {% for rule_type, fields in form.param_groups %}
+  <fieldset class="rule-step" data-params="{{ rule_type.code }}">
+    <legend><span class="step-number">3</span>Parámetros</legend>
+    <div class="form-grid">
+      {% for field in fields %}
+        {% if field.widget_type == "checkbox" %}
+          <label class="check">{{ field }}<span>{{ field.label }}</span></label>
+        {% else %}
+          {% include "partials/form_field.html" with field=field %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+
+  <fieldset class="rule-step">
+    <legend><span class="step-number" data-severity-step>4</span>Severidad</legend>
+    <div class="severity-options">
+      {% for option in form.severity %}
+      <label class="severity-option">{{ option.tag }}<span><strong>{{ option.choice_label }}</strong>{% if option.data.value == "ERROR" %}<small>La fila no pasa a los datos depurados.</small>{% else %}<small>La fila se carga y la planta recibe el aviso.</small>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="rule-step">
+    <legend><span class="step-number" data-message-step>5</span>Mensaje para la planta</legend>
+    {% include "partials/form_field.html" with field=form.message %}
+  </fieldset>
+
+  <div class="form-actions">
+    <a class="btn btn-outline" href="{% url 'rules:draft' category.pk %}">Cancelar</a>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Guardar regla</span></button>
+  </div>
+</form>
+{{ rule_types|json_script:"rule-types" }}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/rule-form.js' %}" defer></script>{% endblock %}

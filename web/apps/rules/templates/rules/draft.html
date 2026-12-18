@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Borrador de reglas · {{ category.name }}{% endblock %}
+{% block page_title %}Reglas de validación{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'rules:detail' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a {{ category.name }}</a>
+    <h1>Editar reglas · {{ category.name }}</h1>
+    <p>Versión {{ draft.number }} {% include "rules/partials/version_badge.html" with version=draft %}{% if current %} · reemplazará a la versión {{ current.number }}{% endif %}</p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-outline" href="{% url 'rules:limits' category.pk %}">{% include "partials/icon.html" with name="chart" size=18 %}Tabla de límites ({{ limit_count }})</a>
+    <a class="btn btn-primary" href="{% url 'rules:rule_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar regla</a>
+  </div>
+</div>
+
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Reglas del borrador</h2>
+      <p class="muted">Los cambios no afectan las cargas hasta publicar. Las columnas obligatorias y los C/NC ya se revisan con la estructura; aquí se agregan las demás reglas.</p>
+    </div>
+  </div>
+  {% include "rules/partials/rules_table.html" with editable=True empty_text="Todavía no hay reglas. Use «Agregar regla» para crear la primera." %}
+</section>
+
+<section class="card card-body">
+  <h2 class="card-title">Revisión antes de publicar</h2>
+  {% include "rules/partials/review.html" with show_ok=True %}
+  <form method="post" action="{% url 'rules:draft_publish' category.pk %}" data-confirm="La versión {{ draft.number }} pasará a ser la vigente y la usarán las próximas cargas de {{ category.name }}.">
+    {% csrf_token %}
+    {% include "partials/form_field.html" with field=publish_form.notes %}
+    <div class="form-actions">
+      <button type="submit" form="discard-form" class="btn btn-outline btn-danger">Descartar borrador</button>
+      <button type="submit" class="btn btn-primary" {% if not review.can_publish %}disabled{% endif %}>{% include "partials/icon.html" with name="check-circle" size=17 %}Publicar versión {{ draft.number }}</button>
+    </div>
+  </form>
+  <form method="post" id="discard-form" action="{% url 'rules:draft_discard' category.pk %}" data-confirm="Se perderán los cambios del borrador. Las reglas vigentes no cambian.">{% csrf_token %}</form>
+</section>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}
