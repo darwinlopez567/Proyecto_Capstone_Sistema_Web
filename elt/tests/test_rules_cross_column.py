@@ -156,3 +156,21 @@ def test_coherencia_con_limite_de_texto_y_minimo():
 
 def test_coherencia_sin_limite_no_reporta_nada():
     assert violations("coherencia_cumplimiento", [], coherence_data(), context([])) == []
+
+
+def test_dictamen_debe_coincidir_con_los_analisis():
+    data = frame(
+        **{
+            "AFLA C/NC": ["C", "NC", "C", "N/A", "C"],
+            "FUMO C/NC": ["C", "C", "N/A", "", "NC"],
+            "DICTAMEN": ["C", "C", "C", "C", "nc"],
+        }
+    )
+    roles = {"DICTAMEN_FINAL": "DICTAMEN"}
+    found = violations("coherencia_dictamen", [], data, RuleContext(analyses=[AFLA, FUMO], roles=roles))
+    assert [(v.row, v.correction) for v in found] == [(3, "Escriba NC en el dictamen final")]
+
+
+def test_dictamen_sin_columna_no_reporta_nada():
+    data = frame(**{"AFLA C/NC": ["NC"]})
+    assert violations("coherencia_dictamen", [], data, RuleContext(analyses=[AFLA])) == []

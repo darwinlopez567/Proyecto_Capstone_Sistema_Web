@@ -35,4 +35,4 @@ def test_catalogo_de_reglas_con_parametros():
     by_code = {item["codigo"]: item for item in response.json()}
     assert by_code["coherencia_cumplimiento"]["etapa"] == "entre_columnas"
     assert by_code["rango"]["parametros"]["maximo"]
-    assert len(by_code) == 11
+    assert len(by_code) == 12
