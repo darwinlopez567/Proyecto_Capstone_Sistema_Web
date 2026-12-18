@@ -22,6 +22,7 @@ class Load(models.Model):
     structure_version_id = models.IntegerField(
         "versión de estructura", null=True, db_column="estructura_version_id"
     )
+    rule_version_id = models.IntegerField("versión de reglas", null=True, db_column="regla_version_id")
     status = models.CharField("estado", max_length=20, choices=Status.choices, db_column="estado")
     is_current = models.BooleanField("vigente", default=True, db_column="vigente")
     created_at = models.DateTimeField("fecha de carga", db_column="creado_en")

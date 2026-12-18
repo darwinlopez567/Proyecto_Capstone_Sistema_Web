@@ -15,6 +15,13 @@ CREATE TABLE config.regla_version (
     CONSTRAINT UQ_rv_categoria_version UNIQUE (categoria_id, version)
 );
 GO
+-- Publicación de la versión de reglas: sin fecha de publicación es un borrador.
+IF COL_LENGTH(N'config.regla_version', N'publicada_en') IS NULL
+    ALTER TABLE config.regla_version ADD publicada_en DATETIME2(0) NULL;
+GO
+IF COL_LENGTH(N'config.regla_version', N'publicada_por') IS NULL
+    ALTER TABLE config.regla_version ADD publicada_por INT NULL;
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_rv_vigente')
     CREATE UNIQUE INDEX UX_rv_vigente ON config.regla_version(categoria_id) WHERE vigente = 1;
 GO
