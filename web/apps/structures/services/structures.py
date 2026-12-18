@@ -13,6 +13,8 @@ from core.models import Category
 from core.modules import Module
 
 from .header_import import compare_with_columns, merge_columns
+from .powerbi_names import default_column_name
+from .powerbi_views import PowerBIViews
 from .structure_checks import StructureReview, review_structure
 
 
@@ -48,9 +50,10 @@ def compare_versions(old_columns: list, new_columns: list) -> dict[str, list[str
 
 
 class StructureService:
-    def __init__(self, repository: StructureRepository, audit: AuditLogger):
+    def __init__(self, repository: StructureRepository, audit: AuditLogger, views: PowerBIViews):
         self.repository = repository
         self.audit = audit
+        self.views = views
 
     def open_draft(self, category: Category, admin) -> StructureVersion:
         draft = self.repository.draft(category.pk)
@@ -95,6 +98,7 @@ class StructureService:
                 f"La versión {version.number} no cumple las reglas actuales: {' '.join(review.problems)}"
             )
         previous = self.repository.activate(version)
+        self.views.refresh(version.category)
         new = {"Versión": version.number, "Reemplaza a": previous.number if previous else "—"}
         self._log(admin, "activar_estructura", version, new=new)
         return previous
@@ -129,6 +133,7 @@ class StructureService:
                 "a mano solo se agregan columnas nuevas."
             )
         self._check_column(draft, fields["name"], fields.get("role"))
+        fields.setdefault("powerbi_name", default_column_name(fields["name"]))
         column = self.repository.add_column(draft, **fields)
         self._log(admin, "editar_estructura", draft, new={"Agregó": describe_column(column)})
         return column
@@ -200,6 +205,7 @@ class StructureService:
         if notes:
             self.repository.save_settings(draft, notes=notes)
         previous = self.repository.publish(draft, admin.pk, timezone.now())
+        self.views.refresh(draft.category)
         new_columns = list(self.repository.columns(draft))
         changes = compare_versions(list(self.repository.columns(previous)) if previous else [], new_columns)
         summary = {

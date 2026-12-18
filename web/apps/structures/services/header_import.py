@@ -11,6 +11,8 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from apps.structures.models import DataType
 
+from .powerbi_names import default_column_name
+
 MAX_NAME = 150
 COMPLIANCE_SUFFIX = "c/nc"
 
@@ -126,7 +128,9 @@ def merge_columns(existing: list, detected: list[dict]) -> list[dict]:
         source = current.get(item["name"].casefold())
         if source is not None:
             fields = {"data_type": source.data_type, "role": source.role, "required": source.required}
+            fields["powerbi_name"] = source.powerbi_name or default_column_name(item["name"])
         else:
             fields = {"data_type": item["data_type"], "role": item["role"], "required": item["required"]}
+            fields["powerbi_name"] = default_column_name(item["name"])
         merged.append({"name": item["name"], **fields})
     return merged

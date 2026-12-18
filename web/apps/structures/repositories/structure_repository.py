@@ -126,6 +126,7 @@ class StructureRepository:
                     data_type=c.data_type,
                     required=c.required,
                     role=c.role,
+                    powerbi_name=c.powerbi_name,
                 )
                 for c in self.columns(base)
             )

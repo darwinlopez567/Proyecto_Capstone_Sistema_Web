@@ -6,7 +6,7 @@
   <div>
     <a class="back-link" href="{% url 'structures:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a estructuras</a>
     <h1>{{ category.name }}</h1>
-    <p>{{ category.get_kind_display }} · {{ category.get_frequency_display }}{% if version %} · Versión {{ version.number }} {% include "structures/partials/version_badge.html" %}{% endif %}</p>
+    <p>{{ category.get_kind_display }} · {{ category.get_frequency_display }}{% if version %} · Versión {{ version.number }} {% include "structures/partials/version_badge.html" %} · Power BI: <strong>dbo.{{ powerbi_view }}</strong>{% endif %}</p>
   </div>
   {% if can_configure %}
   <div class="header-actions">

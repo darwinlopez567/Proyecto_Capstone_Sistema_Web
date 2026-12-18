@@ -28,6 +28,7 @@ ACTIONS = {
     "desactivar_estructura": ("Desactivó estructura", "red"),
     "importar_estructura": ("Cargó columnas desde Excel", "blue"),
     "exportar_bitacora": ("Descargó informe de bitácora", "blue"),
+    "nombres_powerbi": ("Cambió nombres para Power BI", "blue"),
 }
 
 
