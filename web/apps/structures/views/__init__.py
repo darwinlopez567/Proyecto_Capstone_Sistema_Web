@@ -1,5 +1,6 @@
 from .catalogs import catalog_create, catalog_edit, catalog_list, catalog_set_active
 from .imports import column_import, column_import_apply
+from .powerbi import powerbi_names
 from .structures import (
     analysis_create,
     analysis_edit,
@@ -35,6 +36,7 @@ __all__ = [
     "draft_discard",
     "draft_open",
     "draft_publish",
+    "powerbi_names",
     "structure_deactivate",
     "structure_detail",
     "structure_list",

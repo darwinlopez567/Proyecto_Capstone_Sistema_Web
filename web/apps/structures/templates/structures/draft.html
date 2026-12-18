@@ -11,6 +11,7 @@
   </div>
   <div class="header-actions">
     <a class="btn {% if columns %}btn-outline{% else %}btn-primary{% endif %}" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
+    {% if columns %}<a class="btn btn-outline" href="{% url 'structures:powerbi_names' category.pk %}">{% include "partials/icon.html" with name="chart" size=18 %}Nombres para Power BI</a>{% endif %}
     {% if columns %}<a class="btn btn-primary" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna nueva</a>{% endif %}
   </div>
 </div>

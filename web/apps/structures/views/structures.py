@@ -10,6 +10,7 @@ from apps.structures.forms import AnalysisForm, ColumnForm, PublishForm, Structu
 from apps.structures.models import Analysis, DataType, StructureColumn
 from apps.structures.repositories import StructureRepository
 from apps.structures.services.factory import structure_service
+from apps.structures.services.powerbi_views import view_name
 from apps.structures.services.structures import StructureError
 from core.decorators import module_permission_required
 from core.models import Category
@@ -57,6 +58,7 @@ def structure_detail(request, category_id):
         "versions": repository.history(category.pk),
         "latest": None if version else repository.latest_published(category.pk),
         "can_configure": _can_configure(request),
+        "powerbi_view": view_name(category),
     }
     return render(request, "structures/detail.html", context)
 

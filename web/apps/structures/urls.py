@@ -13,6 +13,7 @@ urlpatterns = [
     path("<int:category_id>/borrador/descartar/", views.draft_discard, name="draft_discard"),
     path("<int:category_id>/borrador/columnas/nueva/", views.column_create, name="column_create"),
     path("<int:category_id>/borrador/importar/", views.column_import, name="column_import"),
+    path("<int:category_id>/borrador/powerbi/", views.powerbi_names, name="powerbi_names"),
     path(
         "<int:category_id>/borrador/importar/aplicar/", views.column_import_apply, name="column_import_apply"
     ),

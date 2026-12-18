@@ -85,6 +85,9 @@ class Category(models.Model):
         "día límite de entrega", choices=Weekday.choices, null=True, blank=True, db_column="dia_limite"
     )
     is_active = models.BooleanField("activa", default=True, db_column="activo")
+    powerbi_view = models.CharField(
+        "vista en Power BI", max_length=128, null=True, blank=True, db_column="vista_powerbi"
+    )
 
     class Meta:
         managed = False
