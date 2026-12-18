@@ -37,8 +37,8 @@ Así, una categoría, columna o análisis nuevo se agrega sin cambiar la base de
 ## Datos iniciales
 
 - Catálogos del modelo de julio: 4 negocios, 26 plantas, 22 líneas, 16 clases de muestra y 2 tipos de granja.
-- 8 categorías: 6 de cumplimiento con su estructura y análisis (tomados del prototipo de julio) y 2 de indicadores.
-- **De prueba**: plantas que entregan cada categoría, límites de referencia de Micotoxinas.
+- 8 categorías: 6 de cumplimiento y 2 de indicadores, sin estructura: cada estructura se crea desde el Excel de la categoría en el módulo de Estructuras.
+- **De prueba**: plantas que entregan cada categoría.
 - Meta única del 100 %, parámetros del sistema y calendario 2015-2060.
 
 ## Cálculo del cumplimiento

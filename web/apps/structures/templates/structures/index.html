@@ -1,0 +1,51 @@
+{% extends "layouts/app.html" %}
+{% block title %}Estructuras{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Estructuras de los archivos</h1>
+    <p>Columnas, orden, tipo de dato y obligatoriedad que debe tener el Excel de cada categoría.</p>
+  </div>
+</div>
+
+{% include "structures/partials/section_tabs.html" with section="structures" %}
+
+<div class="stats">
+  <div class="card stat"><strong>{{ stats.categories }}</strong><span>Categorías activas</span></div>
+  <div class="card stat tone-blue"><strong>{{ stats.with_structure }}</strong><span>Con estructura vigente</span></div>
+  <div class="card stat tone-amber"><strong>{{ stats.drafts }}</strong><span>Borradores en edición</span></div>
+  <div class="card stat tone-red"><strong>{{ stats.without }}</strong><span>Sin estructura</span></div>
+</div>
+
+<section class="card table-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Categoría</th><th>Tipo</th><th>Versión vigente</th><th>Columnas</th><th>Obligatorias</th><th>Análisis</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
+      </thead>
+      <tbody>
+        {% for category in categories %}
+        <tr>
+          <td><span class="cell-main">{{ category.name }}</span>{% if category.current.published_at %}<span class="cell-sub">Publicada el {{ category.current.published_at|date:"d/m/Y" }}</span>{% endif %}</td>
+          <td>{{ category.get_kind_display }}</td>
+          <td>{% if category.current %}v{{ category.current.number }}{% else %}—{% endif %}</td>
+          <td>{{ category.columns.total|default:"—" }}</td>
+          <td>{{ category.columns.required|default:"—" }}</td>
+          <td>{{ category.analysis_count }}</td>
+          <td>
+            {% if not category.is_active %}<span class="badge badge-red">Categoría inactiva</span>
+            {% elif category.current %}<span class="badge badge-green">Vigente</span>
+            {% else %}<span class="badge badge-amber">Sin estructura</span>{% endif %}
+            {% if category.draft_count %}<span class="badge badge-blue">Borrador</span>{% endif %}
+          </td>
+          <td><div class="actions"><a class="btn-link" href="{% url 'structures:detail' category.pk %}">Ver estructura</a></div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty">No hay categorías registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

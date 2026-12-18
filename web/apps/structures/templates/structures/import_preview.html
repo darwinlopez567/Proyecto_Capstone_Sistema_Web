@@ -1,0 +1,83 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Revisar columnas leídas{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Subir otro archivo</a>
+    <h1>Revisar columnas leídas</h1>
+    <p>{{ data.file_name }} · hoja «{{ data.sheet_name }}» · fila {{ data.header_row }}</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="card stat"><strong>{{ rows|length }}</strong><span>Columnas en el archivo</span></div>
+  <div class="card stat tone-blue"><strong>{{ changes.kept|length }}</strong><span>Ya estaban en el borrador</span></div>
+  <div class="card stat tone-amber"><strong>{{ changes.new|length }}</strong><span>Nuevas</span></div>
+  <div class="card stat tone-red"><strong>{{ changes.removed|length }}</strong><span>Ya no vienen</span></div>
+</div>
+
+<form method="post" action="{% url 'structures:column_import_apply' category.pk %}" data-loading-form>
+  {% csrf_token %}
+  {% if data.warnings %}
+    <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<ul>{% for warning in data.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% if changes.removed %}
+  <section class="card card-body">
+    <h2 class="card-title">Columnas que ya no vienen</h2>
+    <p class="muted">No están en el archivo y se quitarán del borrador al aplicar.</p>
+    <ul class="tag-list">{% for name in changes.removed %}<li class="badge badge-red">{{ name }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <section class="card table-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Columnas que quedarán en el borrador</h2>
+        <p class="muted">Los nombres se guardan tal como vienen en el Excel. Las columnas nuevas quedan sin tipo, rol ni obligatoriedad: defínalos en el borrador antes de publicar.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>#</th><th>Columna</th><th>Estado</th><th>Tipo</th><th>Obligatoria</th><th>Rol</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td class="muted">{{ forloop.counter }}</td>
+            <td><span class="cell-main">{{ row.name }}</span></td>
+            <td>{% if row.kept %}<span class="badge badge-blue">Ya estaba</span>{% else %}<span class="badge badge-amber">Nueva</span>{% endif %}</td>
+            {% if row.kept %}
+              <td class="nowrap">{{ row.type_label }}</td>
+              <td>{% if row.required %}<span class="badge badge-amber">Obligatoria</span>{% else %}<span class="muted">Opcional</span>{% endif %}</td>
+              <td>{{ row.role_label|default:"—" }}</td>
+            {% else %}
+              <td colspan="3" class="muted">Por definir en el borrador</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if analyses %}
+  <section class="card card-body">
+    <h2 class="card-title">Análisis detectados</h2>
+    <p class="muted">Se encontraron pares de columnas resultado y C/NC que aún no son análisis de {{ category.name }}. Marque los que quiera crear.</p>
+    <div class="check-list check-columns">
+      {% for analysis in analyses %}
+      <label class="check"><input type="checkbox" name="analysis" value="{{ forloop.counter0 }}" checked><span>{{ analysis.name }}{% if not analysis.result_column %} <span class="muted">(solo C/NC)</span>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="form-actions page-actions">
+    <a class="btn btn-outline" href="{% url 'structures:draft' category.pk %}">Cancelar</a>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Aplicar al borrador</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}

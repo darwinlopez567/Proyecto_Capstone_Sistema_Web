@@ -140,6 +140,21 @@ jobs:
         run: |
           pip install -r requirements-dev.txt
           pytest -m integration
+      - name: Vistas para Power BI en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py regenerar_vistas_powerbi
+          python manage.py shell -c "
+          from django.db import connection
+          with connection.cursor() as cursor:
+              cursor.execute('SELECT COUNT(*) FROM dbo.Micotoxinas')
+              assert cursor.fetchone()[0] == 1, 'La vista Micotoxinas debe tener la fila válida'
+              cursor.execute('SELECT COUNT(*) FROM dbo.Dim_Planta')
+              assert cursor.fetchone()[0] > 0, 'Dim_Planta vacía'
+          print('Vistas para Power BI correctas')
+          "
 
   build:
     name: Imagen ${{ matrix.service }}

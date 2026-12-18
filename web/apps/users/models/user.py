@@ -1,4 +1,4 @@
-# Usuario del sistema: ingresa con su correo y tiene un rol y una planta.
+# Usuario del sistema: ingresa con su correo y tiene un rol y sus plantas.
 
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin
@@ -16,7 +16,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     first_name = models.CharField("nombres", max_length=80)
     last_name = models.CharField("apellidos", max_length=80)
     role = models.CharField("rol", max_length=20, choices=Role.choices, default=Role.PLANT_USER)
-    plant_id = models.IntegerField("planta", null=True, blank=True)
     is_active = models.BooleanField("activo", default=True)
     is_staff = models.BooleanField("acceso al panel técnico", default=False)
     must_change_password = models.BooleanField("debe cambiar la contraseña", default=True)
@@ -24,6 +23,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     locked_at = models.DateTimeField("bloqueado desde", null=True, blank=True)
     password_changed_at = models.DateTimeField("último cambio de contraseña", null=True, blank=True)
     date_joined = models.DateTimeField("fecha de registro", default=timezone.now)
+    plants = models.ManyToManyField(
+        "core.Plant", through="users.UserPlant", blank=True, related_name="+", verbose_name="plantas"
+    )
     categories = models.ManyToManyField(
         "core.Category", through="users.UserCategory", blank=True, related_name="+", verbose_name="categorías"
     )
@@ -91,7 +93,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         """Plantas que puede ver; None significa todas."""
         if self.role in (Role.ADMIN, Role.GENERAL_MANAGER):
             return None
-        return {self.plant_id} if self.plant_id else set()
+        if not hasattr(self, "_plant_ids_cache"):
+            self._plant_ids_cache = set(self.plants.values_list("pk", flat=True))
+        return self._plant_ids_cache
 
     def can_access_plant(self, plant_id: int) -> bool:
         allowed = self.allowed_plant_ids()

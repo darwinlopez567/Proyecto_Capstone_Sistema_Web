@@ -6,7 +6,6 @@ from django.utils import timezone
 
 from apps.access.models import UnlockRequest
 from apps.users.models import ModulePermission
-from core.models import Plant
 from core.permissions import Role
 from core.repositories import BaseRepository
 
@@ -20,8 +19,9 @@ class UserRepository(BaseRepository):
             users = users.exclude(pk=exclude_id)
         return users.exists()
 
-    def create(self, password: str, categories, **fields):
+    def create(self, password: str, plants, categories, **fields):
         user = self.model.objects.create_user(password=password, must_change_password=True, **fields)
+        user.plants.set(plants)
         user.categories.set(categories)
         return user
 
@@ -39,10 +39,10 @@ class UserRepository(BaseRepository):
         )
         user.__dict__.pop("_permissions_cache", None)
 
-    def set_scope(self, user, plant_id, categories) -> None:
-        user.plant_id = plant_id
-        user.save(update_fields=["plant_id"])
+    def set_scope(self, user, plants, categories) -> None:
+        user.plants.set(plants)
         user.categories.set(categories)
+        user.__dict__.pop("_plant_ids_cache", None)
 
     def set_active(self, user, active: bool) -> None:
         user.is_active = active
@@ -57,8 +57,8 @@ class UserRepository(BaseRepository):
     def active_admin_count(self) -> int:
         return self.model.objects.filter(role=Role.ADMIN, is_active=True).count()
 
-    def plant_name(self, plant_id: int) -> str | None:
-        return Plant.objects.filter(pk=plant_id).values_list("name", flat=True).first()
+    def plant_names(self, user) -> list[str]:
+        return sorted(user.plants.values_list("name", flat=True))
 
     def search(self, text="", role="", status=""):
         users = self.model.objects.all()

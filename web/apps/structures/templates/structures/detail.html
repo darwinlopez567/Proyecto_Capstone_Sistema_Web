@@ -1,0 +1,102 @@
+{% extends "layouts/app.html" %}
+{% block title %}Estructura · {{ category.name }}{% endblock %}
+{% block page_title %}Estructuras{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'structures:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a estructuras</a>
+    <h1>{{ category.name }}</h1>
+    <p>{{ category.get_kind_display }} · {{ category.get_frequency_display }}{% if version %} · Versión {{ version.number }} {% include "structures/partials/version_badge.html" %} · Power BI: <strong>dbo.{{ powerbi_view }}</strong>{% endif %}</p>
+  </div>
+  {% if can_configure %}
+  <div class="header-actions">
+    {% if version %}
+      <form method="post" action="{% url 'structures:deactivate' category.pk %}" data-confirm="{{ category.name }} quedará sin estructura vigente y no se aceptarán cargas hasta activar una versión.">
+        {% csrf_token %}<button type="submit" class="btn btn-outline btn-danger">Desactivar estructura</button>
+      </form>
+    {% endif %}
+    {% if draft %}
+      <a class="btn btn-primary" href="{% url 'structures:draft' category.pk %}">{% include "partials/icon.html" with name="edit" size=17 %}Continuar borrador v{{ draft.number }}</a>
+    {% else %}
+      <form method="post" action="{% url 'structures:draft_open' category.pk %}">
+        {% csrf_token %}<button type="submit" class="btn btn-primary">{% if version or latest %}{% include "partials/icon.html" with name="edit" size=17 %}Editar estructura{% else %}{% include "partials/icon.html" with name="upload" size=17 %}Crear desde Excel{% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if draft and can_configure %}
+<div class="alert alert-info">{% include "partials/icon.html" with name="info" size=20 %}<p>Hay un borrador (versión {{ draft.number }}) con cambios sin publicar. Las cargas siguen usando la versión vigente hasta que se publique.</p></div>
+{% endif %}
+
+{% if latest %}
+<div class="alert alert-warning">
+  {% include "partials/icon.html" with name="alert" size=20 %}
+  <p>La estructura de {{ category.name }} está desactivada: no se aceptan cargas. {% if can_configure %}Puede volver a activar la versión {{ latest.number }} o cualquier otra del historial.{% endif %}</p>
+  {% if can_configure %}
+  <form method="post" action="{% url 'structures:version_activate' category.pk latest.number %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Activar versión {{ latest.number }}</button></form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if version %}
+<div class="grid grid-2">
+  <section class="card table-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Columnas esperadas</h2>
+        <p class="muted">{{ columns|length }} columnas en el orden en que deben venir en el Excel.</p>
+      </div>
+    </div>
+    {% include "structures/partials/columns_table.html" with editable=False %}
+  </section>
+  <section class="card card-body">
+    <h2 class="card-title">Lectura del archivo</h2>
+    <dl class="info-list">
+      <div>{% include "partials/icon.html" with name="columns" size=18 %}<span><dt>Hoja</dt><dd>{{ version.sheet_name|default:"Primera hoja" }}</dd></span></div>
+      <div>{% include "partials/icon.html" with name="info" size=18 %}<span><dt>Fila de encabezados</dt><dd>{{ version.header_row }}</dd></span></div>
+      <div>{% include "partials/icon.html" with name="clock" size=18 %}<span><dt>Publicada</dt><dd>{{ version.published_at|date:"d/m/Y H:i"|default:"—" }}</dd></span></div>
+      {% if version.notes %}<div>{% include "partials/icon.html" with name="edit" size=18 %}<span><dt>Cambio</dt><dd>{{ version.notes }}</dd></span></div>{% endif %}
+    </dl>
+  </section>
+</div>
+{% elif not latest %}
+<section class="card card-body"><p class="empty">{{ category.name }} todavía no tiene una estructura publicada, por eso no se pueden cargar archivos de esta categoría.</p></section>
+{% endif %}
+
+{% if versions %}
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Historial de versiones</h2>
+      <p class="muted">Cada carga guarda la versión con la que se procesó. Abra una versión para ver sus columnas, las cargas que la usaron o volver a ella.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Versión</th><th>Estado</th><th>Columnas</th><th>Cargas</th><th>Publicada</th><th>Por</th><th>Cambio</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for item in versions %}
+        <tr>
+          <td><span class="cell-main">v{{ item.number }}</span></td>
+          <td>{% include "structures/partials/version_badge.html" with version=item %}</td>
+          <td>{{ item.column_count }}</td>
+          <td>{{ item.load_count }}</td>
+          <td class="nowrap">{{ item.published_at|date:"d/m/Y H:i"|default:"—" }}</td>
+          <td>{{ item.author|default:"—" }}</td>
+          <td class="muted">{{ item.notes|default:"—"|truncatechars:60 }}</td>
+          <td class="nowrap">
+            {% if item.is_draft %}{% if can_configure %}<a class="btn-link" href="{% url 'structures:draft' category.pk %}">Editar</a>{% endif %}
+            {% else %}<a class="btn-link" href="{% url 'structures:version' category.pk item.number %}">Ver detalle</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% include "structures/partials/analyses.html" %}
+{% endblock %}

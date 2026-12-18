@@ -1,0 +1,88 @@
+# Revisión de un borrador antes de publicarlo: lo que impide publicar
+# (problemas) y lo que conviene revisar (avisos).
+
+from dataclasses import dataclass, field
+
+from apps.structures.models import ColumnRole, DataType
+from core.models import Category
+
+DATE_ROLES = (ColumnRole.SAMPLING_DATE, ColumnRole.ANALYSIS_DATE)
+
+
+@dataclass
+class StructureReview:
+    problems: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def can_publish(self) -> bool:
+        return not self.problems
+
+
+def _check_roles(review: StructureReview, category: Category, columns: list) -> None:
+    roles = {c.role: c for c in columns if c.role}
+    if category.kind == Category.Kind.COMPLIANCE and ColumnRole.SAMPLING_DATE not in roles:
+        review.problems.append(
+            "Falta la columna con el rol «Fecha de muestreo»: sin ella no se ubican los datos en el periodo."
+        )
+    for role in DATE_ROLES:
+        column = roles.get(role)
+        if column and column.data_type != DataType.DATE:
+            review.problems.append(
+                f"La columna «{column.name}» tiene el rol «{role.label}» y debe ser de tipo Fecha."
+            )
+    verdict = roles.get(ColumnRole.FINAL_VERDICT)
+    if verdict and verdict.data_type != DataType.COMPLIANCE:
+        review.problems.append(
+            f"La columna «{verdict.name}» es el dictamen final y debe ser de tipo Cumplimiento (C/NC)."
+        )
+
+
+def _check_analyses(review: StructureReview, category: Category, columns: list, analyses: list) -> set[str]:
+    """Revisa que las columnas de cada análisis existan; devuelve las columnas usadas."""
+    by_name = {c.name.casefold(): c for c in columns}
+    used = set()
+    for analysis in analyses:
+        for label, name in (
+            ("resultado", analysis.result_column),
+            ("cumplimiento", analysis.compliance_column),
+        ):
+            column = by_name.get(name.casefold()) if name else None
+            if name and column is None:
+                review.problems.append(
+                    f"El análisis «{analysis.name}» usa la columna de {label} «{name}», "
+                    "que no existe en esta versión."
+                )
+            elif column is not None:
+                used.add(column.name)
+                if label == "cumplimiento" and column.data_type != DataType.COMPLIANCE:
+                    review.problems.append(
+                        f"La columna «{name}» del análisis «{analysis.name}» debe ser de tipo C/NC."
+                    )
+        if category.kind == Category.Kind.COMPLIANCE and not analysis.compliance_column:
+            review.warnings.append(
+                f"El análisis «{analysis.name}» no tiene columna C/NC y no tendrá % de cumplimiento."
+            )
+    return used
+
+
+def review_structure(category: Category, columns: list, analyses: list) -> StructureReview:
+    review = StructureReview()
+    if not columns:
+        review.problems.append("La estructura no tiene columnas.")
+        return review
+    _check_roles(review, category, columns)
+    used = _check_analyses(review, category, columns, analyses)
+    if category.kind == Category.Kind.COMPLIANCE:
+        loose = [
+            f"«{c.name}»"
+            for c in columns
+            if c.data_type == DataType.COMPLIANCE
+            and c.name not in used
+            and c.role != ColumnRole.FINAL_VERDICT
+        ]
+        if loose:
+            review.warnings.append("Columnas C/NC sin análisis asociado: " + ", ".join(loose) + ".")
+    if not any(c.required for c in columns):
+        review.warnings.append("Ninguna columna es obligatoria.")
+    return review
