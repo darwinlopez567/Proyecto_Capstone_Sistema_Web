@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from apps.uploads.models import Load
-from apps.users.models import UserCategory
+from apps.users.models import UserCategory, UserPlant
 from core.models import Category, Plant, PlantCategory
 
 
@@ -72,7 +72,7 @@ class CatalogAdminRepository:
         users = get_user_model().objects.filter(is_active=True)
         if isinstance(item, Plant):
             return {
-                "active_users": users.filter(plant_id=item.pk).count(),
+                "active_users": users.filter(plants=item.pk).distinct().count(),
                 "loads": Load.objects.filter(plant_id=item.pk).count(),
             }
         if isinstance(item, Category):
@@ -86,11 +86,7 @@ class CatalogAdminRepository:
 
     def plant_summary(self) -> dict[int, dict[str, int]]:
         categories = Counter(PlantCategory.objects.values_list("plant_id", flat=True))
-        users = Counter(
-            get_user_model()
-            .objects.filter(is_active=True, plant_id__isnull=False)
-            .values_list("plant_id", flat=True)
-        )
+        users = Counter(UserPlant.objects.filter(user__is_active=True).values_list("plant_id", flat=True))
         plant_ids = set(categories) | set(users)
         return {pk: {"categories": categories[pk], "users": users[pk]} for pk in plant_ids}
 

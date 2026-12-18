@@ -44,8 +44,22 @@ class HeaderImportForm(StyledFormMixin, forms.Form):
         return _clean_text(self.cleaned_data["sheet_name"]) or None
 
 
+def check_edges(value: str) -> str:
+    """Los nombres no pueden empezar ni terminar con espacios; en el medio sí se permiten."""
+    if value != value.strip():
+        raise forms.ValidationError("El nombre no puede tener espacios al inicio ni al final.")
+    if not value:
+        raise forms.ValidationError("Escriba el nombre.")
+    return value
+
+
 class ColumnForm(StyledFormMixin, forms.Form):
-    name = forms.CharField(label="Nombre en el Excel", max_length=150)
+    name = forms.CharField(
+        label="Nombre en el Excel",
+        max_length=150,
+        strip=False,
+        help_text="Escríbalo exactamente como aparece en el encabezado del Excel.",
+    )
     data_type = forms.ChoiceField(label="Tipo de dato", choices=DataType.choices)
     role = forms.ChoiceField(
         label="Rol en el sistema",
@@ -56,14 +70,14 @@ class ColumnForm(StyledFormMixin, forms.Form):
     required = forms.BooleanField(label="Obligatoria", required=False)
 
     def clean_name(self):
-        return _clean_text(self.cleaned_data["name"])
+        return check_edges(self.cleaned_data["name"])
 
     def clean_role(self):
         return self.cleaned_data["role"] or None
 
 
 class AnalysisForm(StyledFormMixin, forms.Form):
-    name = forms.CharField(label="Nombre del análisis", max_length=100)
+    name = forms.CharField(label="Nombre del análisis", max_length=100, strip=False)
     unit = forms.CharField(
         label="Unidad", max_length=20, required=False, help_text="Por ejemplo ppb, mg/kg o UFC/g."
     )
@@ -82,7 +96,7 @@ class AnalysisForm(StyledFormMixin, forms.Form):
         ]
 
     def clean_name(self):
-        return _clean_text(self.cleaned_data["name"])
+        return check_edges(self.cleaned_data["name"])
 
     def clean(self):
         data = super().clean()

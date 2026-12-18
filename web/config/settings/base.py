@@ -117,6 +117,10 @@ CSRF_FAILURE_VIEW = "core.views.errors.csrf_failure"
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
+# Administrador inicial: se crea al migrar si aún no hay ningún administrador.
+INITIAL_ADMIN_EMAIL = env("INITIAL_ADMIN_EMAIL", default="")
+INITIAL_ADMIN_PASSWORD = env("INITIAL_ADMIN_PASSWORD", default="")
+
 # Bitácora de auditoría en la tabla auditoria.bitacora (HU-34).
 AUDIT_LOGGER_CLASS = "apps.audit.services.DatabaseAuditLogger"
 

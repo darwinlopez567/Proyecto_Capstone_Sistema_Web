@@ -1,11 +1,21 @@
 <section class="card card-body">
   <h2 class="card-title">Alcance de datos</h2>
   {% if form.needs_plant %}
-    <p class="muted card-intro">El usuario solo verá y cargará datos de su planta y de las categorías marcadas.</p>
-    {% include "partials/form_field.html" with field=form.plant %}
-    <div class="form-group" data-categories data-plant-select="{{ form.plant.id_for_label }}">
+    <p class="muted card-intro">El usuario solo verá y cargará datos de las plantas y categorías marcadas. Si tiene varias plantas, cada archivo que cargue se registra para todas ellas.</p>
+    <div class="form-group" data-plants>
+      <p class="form-label">{{ form.plants.label }}</p>
+      <p class="field-help">{{ form.plants.help_text }}</p>
+      <div class="check-list check-columns">
+        {% for option in form.plants %}
+          <label class="check">{{ option.tag }}<span>{{ option.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      {% for error in form.plants.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="form-group" data-categories>
       <p class="form-label">{{ form.categories.label }}</p>
-      <div class="check-list">
+      <p class="field-help" data-categories-empty>Marque primero una planta para ver sus categorías.</p>
+      <div class="check-list check-columns">
         {% for option in form.categories %}
           <label class="check" data-category="{{ option.data.value }}">{{ option.tag }}<span>{{ option.choice_label }}</span></label>
         {% endfor %}
@@ -14,6 +24,6 @@
     </div>
     {{ form.plant_categories|json_script:"plant-categories" }}
   {% else %}
-    <p class="muted">El rol <strong>{{ role_label }}</strong> trabaja con los datos de todas las plantas, por eso no se le asigna una planta ni categorías.</p>
+    <p class="muted">El rol <strong>{{ role_label }}</strong> trabaja con los datos de todas las plantas, por eso no se le asignan plantas ni categorías.</p>
   {% endif %}
 </section>

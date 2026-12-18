@@ -36,33 +36,27 @@ def _preview_context(category, draft, data):
     existing = list(repository.columns(draft))
     changes = compare_with_columns(existing, data["columns"])
     current = {c.name.casefold(): c for c in existing}
-    renamed = {new: old for old, new in changes["suggestions"].items()}
     types, roles = dict(DataType.choices), dict(ColumnRole.choices)
     rows = []
     for column in data["columns"]:
         source = current.get(column["name"].casefold())
         rows.append(
             {
-                **column,
-                "status": "kept" if source else ("renamed" if column["name"] in renamed else "new"),
-                "renamed_from": renamed.get(column["name"]),
-                "type_label": types[source.data_type if source else column["data_type"]],
-                "role_label": roles.get(source.role if source else column["role"], ""),
-                "required": source.required if source else column["required"],
+                "name": column["name"],
+                "kept": source is not None,
+                "type_label": types[source.data_type] if source else "",
+                "role_label": roles.get(source.role, "") if source else "",
+                "required": source.required if source else False,
             }
         )
     existing_analyses = {a.name.casefold() for a in repository.analyses(category.pk, only_active=False)}
-    suggested = changes["suggestions"]
     return {
         "category": category,
         "draft": draft,
         "data": data,
         "rows": rows,
         "changes": changes,
-        "suggestions": list(suggested.items()),
-        "new_only": [n for n in changes["new"] if n not in renamed],
-        "removed_only": [n for n in changes["removed"] if n not in suggested],
-        "analyses": detected_analyses(data["columns"], existing_analyses, skip=set(renamed)),
+        "analyses": detected_analyses(data["columns"], existing_analyses),
     }
 
 
@@ -108,16 +102,12 @@ def column_import_apply(request, category_id):
         messages.error(request, "La lectura del archivo expiró. Vuelva a subir el Excel.")
         return redirect("structures:column_import", category_id=category.pk)
     context = _preview_context(category, draft, data)
-    chosen = set(request.POST.getlist("rename"))
-    renames = {old: new for index, (old, new) in enumerate(context["suggestions"]) if str(index) in chosen}
     picked = set(request.POST.getlist("analysis"))
     analyses = [a for index, a in enumerate(context["analyses"]) if str(index) in picked]
     sheet_name = data["sheet_name"] if data["keep_sheet"] else None
     settings = {"sheet_name": sheet_name, "header_row": data["header_row"]}
     try:
-        result = structure_service().import_columns(
-            draft, request.user, data["columns"], renames, settings, analyses
-        )
+        result = structure_service().import_columns(draft, request.user, data["columns"], settings, analyses)
     except StructureError as error:
         messages.error(request, str(error))
         return redirect("structures:draft", category_id=category.pk)
@@ -125,5 +115,5 @@ def column_import_apply(request, category_id):
     text = f"Se cargaron {len(data['columns'])} columnas desde «{data['file_name']}»."
     if result["analyses"]:
         text += f" Se crearon {len(result['analyses'])} análisis."
-    messages.success(request, text + " Revise el tipo, el rol y si son obligatorias antes de publicar.")
+    messages.success(request, text + " Defina el tipo, el rol y si son obligatorias antes de publicar.")
     return redirect("structures:draft", category_id=category.pk)

@@ -15,9 +15,12 @@ def clear_cache():
 def make_user(django_user_model):
     def make(email="analista@pronaca.com", role=Role.PLANT_USER, **fields):
         fields.setdefault("must_change_password", False)
-        return django_user_model.objects.create_user(
+        plants = fields.pop("plants", [])
+        user = django_user_model.objects.create_user(
             email=email, password=PASSWORD, first_name="Laura", last_name="Mora", role=role, **fields
         )
+        user.plants.set(plants)
+        return user
 
     return make
 

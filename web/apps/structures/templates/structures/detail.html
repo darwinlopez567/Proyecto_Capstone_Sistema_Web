@@ -19,7 +19,7 @@
       <a class="btn btn-primary" href="{% url 'structures:draft' category.pk %}">{% include "partials/icon.html" with name="edit" size=17 %}Continuar borrador v{{ draft.number }}</a>
     {% else %}
       <form method="post" action="{% url 'structures:draft_open' category.pk %}">
-        {% csrf_token %}<button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="edit" size=17 %}{% if version or latest %}Editar estructura{% else %}Crear estructura{% endif %}</button>
+        {% csrf_token %}<button type="submit" class="btn btn-primary">{% if version or latest %}{% include "partials/icon.html" with name="edit" size=17 %}Editar estructura{% else %}{% include "partials/icon.html" with name="upload" size=17 %}Crear desde Excel{% endif %}</button>
       </form>
     {% endif %}
   </div>

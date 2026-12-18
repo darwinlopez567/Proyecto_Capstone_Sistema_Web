@@ -1,4 +1,5 @@
 # Prueba de integración con SQL Server real (los scripts de database/ ya ejecutados).
+# Las estructuras no vienen en los datos iniciales: la prueba crea la de Micotoxinas.
 
 import os
 
@@ -19,9 +20,68 @@ pytestmark = [
 ]
 
 
+COLUMNS = [
+    ("ID Micotoxinas", "TEXTO", 1, "ID_MUESTRA"),
+    ("F. INGRESO muestreo / solicitud", "FECHA", 1, "FECHA_MUESTREO"),
+    ("NEGOCIO", "TEXTO", 1, "NEGOCIO"),
+    ("PLANTA", "TEXTO", 1, "PLANTA"),
+    ("LÍNEA", "TEXTO", 1, "LINEA"),
+    ("CÓDIGO LN / SAP del Item", "TEXTO", 0, "PRODUCTO_CODIGO"),
+    ("DESCRIPCIÓN", "TEXTO", 0, "PRODUCTO_DESCRIPCION"),
+    ("CLASE muestra", "TEXTO", 1, "CLASE_MUESTRA"),
+    ("AFLATOXINA (ppb)", "NUMERO", 0, None),
+    ("AFLATOXINA C/NC", "CNC", 0, None),
+    ("FUMONISINA (ppm)", "NUMERO", 0, None),
+    ("FUMONISINA C/NC", "CNC", 0, None),
+    ("Dictamen Final C/NC", "CNC", 1, "DICTAMEN_FINAL"),
+    ("Cumplimiento General Micotoxinas", "TEXTO", 1, None),
+]
+ANALYSES = [
+    ("AFLATOXINA", "ppb", "AFLATOXINA (ppb)", "AFLATOXINA C/NC"),
+    ("FUMONISINA", "ppm", "FUMONISINA (ppm)", "FUMONISINA C/NC"),
+]
+
+
+def create_structure(engine) -> None:
+    with engine.begin() as db:
+        category = db.execute(
+            text("SELECT categoria_id FROM config.categoria WHERE nombre = N'Micotoxinas'")
+        ).scalar_one()
+        exists = db.execute(
+            text("SELECT 1 FROM config.estructura_version WHERE categoria_id = :c AND vigente = 1"),
+            {"c": category},
+        ).first()
+        if exists:
+            return
+        version = db.execute(
+            text("""
+            INSERT INTO config.estructura_version (categoria_id, version, vigente, publicada_en)
+            OUTPUT INSERTED.estructura_version_id VALUES (:c, 1, 1, SYSDATETIME())"""),
+            {"c": category},
+        ).scalar_one()
+        for order, (name, data_type, required, role) in enumerate(COLUMNS, start=1):
+            db.execute(
+                text("""
+                INSERT INTO config.estructura_columna
+                    (estructura_version_id, nombre, orden, tipo_dato, obligatoria, rol)
+                VALUES (:v, :n, :o, :t, :r, :rol)"""),
+                {"v": version, "n": name, "o": order, "t": data_type, "r": required, "rol": role},
+            )
+        for name, unit, result, compliance in ANALYSES:
+            db.execute(
+                text("""
+                INSERT INTO config.analisis
+                    (categoria_id, nombre, unidad, columna_resultado, columna_cumplimiento)
+                VALUES (:c, :n, :u, :res, :cum)"""),
+                {"c": category, "n": name, "u": unit, "res": result, "cum": compliance},
+            )
+
+
 @pytest.fixture(scope="module")
 def engine():
-    return create_db_engine(Settings())
+    engine = create_db_engine(Settings())
+    create_structure(engine)
+    return engine
 
 
 def micotoxinas_file(engine) -> tuple[int, bytes]:

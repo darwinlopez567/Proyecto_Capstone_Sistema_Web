@@ -37,7 +37,7 @@ def create_scope(request):
         scope = form.cleaned_data
         new_user = NewUser(
             **account,
-            plant=scope["plant"],
+            plants=scope["plants"],
             categories=scope["categories"],
             permissions=permissions_form.permissions(),
         )

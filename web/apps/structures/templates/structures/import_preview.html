@@ -14,8 +14,8 @@
 <div class="stats">
   <div class="card stat"><strong>{{ rows|length }}</strong><span>Columnas en el archivo</span></div>
   <div class="card stat tone-blue"><strong>{{ changes.kept|length }}</strong><span>Ya estaban en el borrador</span></div>
-  <div class="card stat tone-amber"><strong>{{ new_only|length }}</strong><span>Nuevas</span></div>
-  <div class="card stat tone-red"><strong>{{ removed_only|length }}</strong><span>Ya no vienen</span></div>
+  <div class="card stat tone-amber"><strong>{{ changes.new|length }}</strong><span>Nuevas</span></div>
+  <div class="card stat tone-red"><strong>{{ changes.removed|length }}</strong><span>Ya no vienen</span></div>
 </div>
 
 <form method="post" action="{% url 'structures:column_import_apply' category.pk %}" data-loading-form>
@@ -24,34 +24,19 @@
     <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<ul>{% for warning in data.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
   {% endif %}
 
-  {% if suggestions or removed_only %}
-  <div class="grid grid-2-even">
-    {% if suggestions %}
-    <section class="card card-body">
-      <h2 class="card-title">Nombres parecidos</h2>
-      <p class="muted">Si es la misma columna con otro nombre, déjela marcada para conservar su tipo, rol y obligatoriedad. Si la desmarca, la anterior se quita y la nueva entra como columna nueva. Si un análisis usa el nombre anterior, edítelo después en el borrador.</p>
-      <div class="check-list">
-        {% for old, new in suggestions %}
-        <label class="check"><input type="checkbox" name="rename" value="{{ forloop.counter0 }}" checked><span>«{{ old }}» ahora se llama «{{ new }}»</span></label>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-    {% if removed_only %}
-    <section class="card card-body">
-      <h2 class="card-title">Columnas que ya no vienen</h2>
-      <p class="muted">Se quitarán del borrador al aplicar.</p>
-      <ul class="tag-list">{% for name in removed_only %}<li class="badge badge-red">{{ name }}</li>{% endfor %}</ul>
-    </section>
-    {% endif %}
-  </div>
+  {% if changes.removed %}
+  <section class="card card-body">
+    <h2 class="card-title">Columnas que ya no vienen</h2>
+    <p class="muted">No están en el archivo y se quitarán del borrador al aplicar.</p>
+    <ul class="tag-list">{% for name in changes.removed %}<li class="badge badge-red">{{ name }}</li>{% endfor %}</ul>
+  </section>
   {% endif %}
 
   <section class="card table-card">
     <div class="card-head">
       <div>
         <h2 class="card-title">Columnas que quedarán en el borrador</h2>
-        <p class="muted">Tipo y rol sugeridos; podrá cambiarlos después en el borrador.</p>
+        <p class="muted">Los nombres se guardan tal como vienen en el Excel. Las columnas nuevas quedan sin tipo, rol ni obligatoriedad: defínalos en el borrador antes de publicar.</p>
       </div>
     </div>
     <div class="table-wrap">
@@ -62,14 +47,14 @@
           <tr>
             <td class="muted">{{ forloop.counter }}</td>
             <td><span class="cell-main">{{ row.name }}</span></td>
-            <td>
-              {% if row.status == "kept" %}<span class="badge badge-blue">Ya estaba</span>
-              {% elif row.status == "renamed" %}<span class="badge badge-purple" title="Antes «{{ row.renamed_from }}»">Parecida a «{{ row.renamed_from }}»</span>
-              {% else %}<span class="badge badge-amber">Nueva</span>{% endif %}
-            </td>
-            <td class="nowrap">{{ row.type_label }}</td>
-            <td>{% if row.required %}<span class="badge badge-amber">Obligatoria</span>{% else %}<span class="muted">Opcional</span>{% endif %}</td>
-            <td>{{ row.role_label|default:"—" }}</td>
+            <td>{% if row.kept %}<span class="badge badge-blue">Ya estaba</span>{% else %}<span class="badge badge-amber">Nueva</span>{% endif %}</td>
+            {% if row.kept %}
+              <td class="nowrap">{{ row.type_label }}</td>
+              <td>{% if row.required %}<span class="badge badge-amber">Obligatoria</span>{% else %}<span class="muted">Opcional</span>{% endif %}</td>
+              <td>{{ row.role_label|default:"—" }}</td>
+            {% else %}
+              <td colspan="3" class="muted">Por definir en el borrador</td>
+            {% endif %}
           </tr>
           {% endfor %}
         </tbody>

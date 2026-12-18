@@ -74,7 +74,7 @@ def test_decorator_checks_permission_on_server(rf: RequestFactory, user, admin):
 
 def test_plant_scope_is_checked_on_server(make_user, plant):
     other = Plant.objects.create(name="Bucay")
-    analyst = make_user("a@pronaca.com", Role.PLANT_USER, plant_id=plant.pk)
+    analyst = make_user("a@pronaca.com", Role.PLANT_USER, plants=[plant])
     micro = Category.objects.get()
     analyst.categories.set([micro])
     assert analyst.can_access_category(plant.pk, micro.pk)
@@ -89,7 +89,7 @@ def test_new_user_gets_permissions_chosen_in_the_matrix(client, admin, plant):
     client.post("/usuarios/nuevo/", data)
     client.post(
         "/usuarios/nuevo/alcance/",
-        {"plant": plant.pk, "indicadores__ver": "on", "monitoreo__configurar": "on"},
+        {"plants": [plant.pk], "indicadores__ver": "on", "monitoreo__configurar": "on"},
     )
     rows = {p.module: p.actions() for p in ModulePermission.objects.filter(user__email="apaz@pronaca.com")}
     assert rows == {Module.INDICATORS: {"ver"}, Module.MONITORING: {"ver", "configurar"}}
@@ -100,14 +100,14 @@ def test_admin_edits_scope_and_permissions_and_it_is_logged(client, admin, user,
     client.force_login(admin)
     page = client.get(f"/usuarios/{user.pk}/permisos/")
     assert "Permisos por módulo" in page.text
-    data = {"plant": plant.pk, "categories": [micro.pk], "carga__ver": "on", "carga__ejecutar": "on"}
+    data = {"plants": [plant.pk], "categories": [micro.pk], "carga__ver": "on", "carga__ejecutar": "on"}
     client.post(f"/usuarios/{user.pk}/permisos/", data)
     user.refresh_from_db()
-    assert user.plant_id == plant.pk
+    assert list(user.plants.all()) == [plant]
     assert user.permissions_by_module() == {Module.UPLOADS: {"ver", "ejecutar"}}
     entry = AuditLog.objects.get(action="cambiar_permisos")
     assert json.loads(entry.new_value)["Carga y ejecución ELT"] == "Ver, Ejecutar"
-    assert json.loads(entry.old_value)["Planta"] == "Todas"
+    assert json.loads(entry.old_value)["Plantas"] == "Todas"
 
 
 def test_only_admin_can_edit_permissions(client, user):

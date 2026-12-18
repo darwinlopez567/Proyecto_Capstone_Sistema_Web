@@ -16,13 +16,16 @@ from core.permissions import Role
 def user_permissions(request, pk):
     user = get_object_or_404(get_user_model(), pk=pk)
     data = request.POST if request.method == "POST" else None
-    initial = {"plant": user.plant_id, "categories": list(user.categories.values_list("pk", flat=True))}
+    initial = {
+        "plants": list(user.plants.values_list("pk", flat=True)),
+        "categories": list(user.categories.values_list("pk", flat=True)),
+    }
     form = ScopeForm(data, role=user.role, initial=initial)
     permissions_form = PermissionsForm(data, permissions=user.permissions_by_module())
     if form.is_valid() and permissions_form.is_valid():
         scope = form.cleaned_data
         changed = permission_service().update(
-            user, request.user, scope["plant"], scope["categories"], permissions_form.permissions()
+            user, request.user, scope["plants"], scope["categories"], permissions_form.permissions()
         )
         if changed:
             messages.success(request, f"Se guardaron los permisos de {user.email}.")

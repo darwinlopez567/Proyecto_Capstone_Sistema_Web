@@ -73,6 +73,7 @@ select.form-control {
 .grid-2-even { grid-template-columns: 1fr 1fr; align-items: start; }
 .card-intro { margin: -8px 0 16px; font-size: 14px; }
 .check-list { display: grid; gap: 10px; }
+.field-help[hidden], [data-period][hidden] { display: none; }
 .check { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
 .check[hidden] { display: none; }
 .check input, .perm input { width: 18px; height: 18px; accent-color: var(--purple); cursor: pointer; }
