@@ -66,10 +66,12 @@ def structure_detail(request, category_id):
 def draft_open(request, category_id):
     category = get_object_or_404(Category, pk=category_id)
     try:
-        structure_service().open_draft(category, request.user)
+        draft = structure_service().open_draft(category, request.user)
     except StructureError as error:
         messages.error(request, str(error))
         return redirect("structures:detail", category_id=category.pk)
+    if not StructureRepository().columns(draft).exists():
+        return redirect("structures:column_import", category_id=category.pk)
     return redirect("structures:draft", category_id=category.pk)
 
 

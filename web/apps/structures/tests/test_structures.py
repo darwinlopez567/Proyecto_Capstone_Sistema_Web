@@ -90,7 +90,7 @@ def test_adds_edits_moves_and_removes_columns_in_draft(client, admin, category, 
     draft = open_draft(client, category)
     client.post(
         f"/estructuras/{category.pk}/borrador/columnas/nueva/",
-        {"name": " Doxiciclina ", "data_type": "NUMERO", "role": ""},
+        {"name": "Doxiciclina", "data_type": "NUMERO", "role": ""},
     )
     column = draft.columns.get(name="Doxiciclina")
     assert column.order == 6
@@ -164,6 +164,7 @@ def test_compliance_category_needs_sampling_date(client, admin):
     client.force_login(admin)
     draft = open_draft(client, category)
     assert draft.number == 1
+    StructureColumn.objects.create(version=draft, name="PLANTA", order=1, data_type="TEXTO")
     client.post(
         f"/estructuras/{category.pk}/borrador/columnas/nueva/",
         {"name": "Fecha", "data_type": "TEXTO", "role": "FECHA_MUESTREO"},
@@ -218,3 +219,13 @@ def test_compliance_column_choices_only_offer_cnc_columns(client, admin, categor
     choices = dict(response.context["form"].fields["compliance_column"].choices)
     assert "Tilosina C/NC" in choices
     assert "Tilosina" not in choices
+
+
+def test_column_name_cannot_start_or_end_with_spaces(client, admin, category, current):
+    client.force_login(admin)
+    draft = open_draft(client, category)
+    url = f"/estructuras/{category.pk}/borrador/columnas/nueva/"
+    response = client.post(url, {"name": " LOTE ", "data_type": "TEXTO"})
+    assert "espacios al inicio ni al final" in response.content.decode()
+    client.post(url, {"name": "N° DE  LOTE", "data_type": "TEXTO"})
+    assert draft.columns.filter(name="N° DE  LOTE").exists()

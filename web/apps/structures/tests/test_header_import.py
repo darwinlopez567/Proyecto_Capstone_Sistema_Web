@@ -1,6 +1,5 @@
 import io
 import json
-from datetime import date
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -63,35 +62,17 @@ def by_name(columns):
     return {c["name"]: c for c in columns}
 
 
-def test_reads_headers_and_guesses_type_and_role():
+def test_reads_exact_names_without_guessing_type_or_role():
     headers = read_headers(excel(HEADERS, header_row=3), None, 3)
     assert headers.names == HEADERS
-    columns = by_name(detected_columns(headers))
-    assert columns["F. INGRESO muestreo / solicitud"]["role"] == "FECHA_MUESTREO"
-    assert columns["F. INGRESO muestreo / solicitud"]["data_type"] == "FECHA"
-    assert columns["FECHA ANÁLISIS"]["role"] == "FECHA_ANALISIS"
-    assert columns["Grasa"]["data_type"] == "NUMERO"
-    assert columns["Grasa C/NC"]["data_type"] == "CNC"
-    assert columns["Dictamen Final C/NC"]["role"] == "DICTAMEN_FINAL"
-    assert columns["PLANTA"]["required"] is True
-    assert columns["ID Fisico Quimico"]["role"] == "ID_MUESTRA"
+    for column in detected_columns(headers):
+        assert (column["data_type"], column["role"], column["required"]) == ("TEXTO", None, False)
 
 
-def test_uses_sample_rows_to_guess_types():
-    file = excel(["Muestra", "Peso", "Ingreso", "Estado"], rows=[["A1", 2.5, date(2026, 1, 5), "C"]])
-    columns = by_name(detected_columns(read_headers(file, None, 1)))
-    assert columns["Peso"]["data_type"] == "NUMERO"
-    assert columns["Ingreso"]["data_type"] == "FECHA"
-    assert columns["Estado"]["data_type"] == "CNC"
-    assert columns["Muestra"]["data_type"] == "TEXTO"
-
-
-def test_indicator_names_are_numbers():
-    file = excel(["PLANTA", "Índice de calidad %", "Costo de no calidad USD", "MES"])
-    columns = by_name(detected_columns(read_headers(file, None, 1)))
-    assert columns["Índice de calidad %"]["data_type"] == "NUMERO"
-    assert columns["Costo de no calidad USD"]["data_type"] == "NUMERO"
-    assert columns["MES"]["data_type"] == "TEXTO"
+def test_keeps_inner_spaces_and_removes_edge_spaces():
+    headers = read_headers(excel(["  N°  CASO ", "PLANTA"]), None, 1)
+    assert headers.names == ["N°  CASO", "PLANTA"]
+    assert "espacios al inicio o al final" in headers.warnings[0]
 
 
 def test_reports_wrong_sheet_and_empty_header():
@@ -142,22 +123,38 @@ def test_builds_a_new_structure_from_the_excel(client, admin, category):
     assert json.loads(entry.new_value)["Columnas"] == len(HEADERS)
 
 
-def test_keeps_existing_settings_and_renames_similar_columns(client, admin, category):
+def test_keeps_existing_settings_and_does_not_suggest_renames(client, admin, category):
     client.force_login(admin)
     draft = open_draft(client, category)
-    StructureColumn.objects.create(version=draft, name="PLANTA", order=1, data_type="TEXTO", role=None)
+    StructureColumn.objects.create(version=draft, name="PLANTA", order=1, data_type="TEXTO", role="PLANTA")
     StructureColumn.objects.create(
         version=draft, name="Proteina C/NC", order=2, data_type="CNC", required=True
     )
-    StructureColumn.objects.create(version=draft, name="Observaciones", order=3, data_type="TEXTO")
-    upload(client, category, excel(["Proteína C/NC", "PLANTA", "LOTE"]))
-    response = client.post(f"/estructuras/{category.pk}/borrador/importar/aplicar/", {"rename": ["0"]})
+    response = upload(client, category, excel(["Proteína C/NC", "PLANTA", "LOTE"]))
+    assert "Nombres parecidos" not in response.content.decode()
+    response = client.post(f"/estructuras/{category.pk}/borrador/importar/aplicar/")
     assert response.status_code == 302
     columns = list(StructureColumn.objects.filter(version=draft).order_by("order"))
     assert [c.name for c in columns] == ["Proteína C/NC", "PLANTA", "LOTE"]
-    assert columns[0].required is True
-    assert columns[1].role is None
-    assert columns[2].role == "LOTE"
+    assert (columns[0].data_type, columns[0].required) == ("TEXTO", False)
+    assert columns[1].role == "PLANTA"
+    assert columns[2].role is None
+
+
+def test_new_structure_opens_the_excel_upload(client, admin, category):
+    client.force_login(admin)
+    response = client.post(f"/estructuras/{category.pk}/editar/")
+    assert response.url.endswith("/borrador/importar/")
+
+
+def test_empty_structure_cannot_be_built_by_hand(client, admin, category):
+    client.force_login(admin)
+    draft = open_draft(client, category)
+    response = client.post(
+        f"/estructuras/{category.pk}/borrador/columnas/nueva/", {"name": "PLANTA", "data_type": "TEXTO"}
+    )
+    assert "se crea desde el Excel" in response.content.decode()
+    assert not draft.columns.exists()
 
 
 def test_apply_without_reading_a_file_asks_to_upload_again(client, admin, category):

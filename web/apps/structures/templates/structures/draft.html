@@ -10,8 +10,8 @@
     <p>Versión {{ draft.number }} {% include "structures/partials/version_badge.html" with version=draft %}{% if current %} · reemplazará a la versión {{ current.number }}{% endif %}</p>
   </div>
   <div class="header-actions">
-    <a class="btn btn-outline" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
-    <a class="btn btn-primary" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna</a>
+    <a class="btn {% if columns %}btn-outline{% else %}btn-primary{% endif %}" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
+    {% if columns %}<a class="btn btn-primary" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna nueva</a>{% endif %}
   </div>
 </div>
 
@@ -59,10 +59,9 @@
     {% include "structures/partials/columns_table.html" with editable=True %}
   {% else %}
     <div class="empty-state">
-      <p>Todavía no hay columnas. Súbalas desde la plantilla Excel de la categoría o agréguelas una por una.</p>
+      <p>Todavía no hay columnas. La estructura se crea desde el Excel que llenan las plantas: las columnas se toman con el mismo nombre y orden del archivo. Después podrá agregar a mano las columnas nuevas que aparezcan.</p>
       <div class="header-actions">
         <a class="btn btn-primary" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
-        <a class="btn btn-outline" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna</a>
       </div>
     </div>
   {% endif %}

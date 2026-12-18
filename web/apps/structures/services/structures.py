@@ -123,6 +123,11 @@ class StructureService:
 
     def add_column(self, draft: StructureVersion, admin, **fields) -> StructureColumn:
         self._editable(draft)
+        if not self.repository.columns(draft).exists():
+            raise StructureError(
+                "La estructura se crea desde el Excel de la categoría; "
+                "a mano solo se agregan columnas nuevas."
+            )
         self._check_column(draft, fields["name"], fields.get("role"))
         column = self.repository.add_column(draft, **fields)
         self._log(admin, "editar_estructura", draft, new={"Agregó": describe_column(column)})
@@ -156,7 +161,6 @@ class StructureService:
         draft: StructureVersion,
         admin,
         detected: list[dict],
-        renames: dict[str, str],
         settings: dict,
         analyses: list[dict] = (),
     ) -> dict:
@@ -164,27 +168,24 @@ class StructureService:
         self._editable(draft)
         existing = list(self.repository.columns(draft))
         changes = compare_with_columns(existing, detected)
-        renames = {old: new for old, new in renames.items() if changes["suggestions"].get(old) == new}
         with transaction.atomic():
-            self.repository.replace_columns(draft, merge_columns(existing, detected, renames))
+            self.repository.replace_columns(draft, merge_columns(existing, detected))
             self.repository.save_settings(draft, **settings)
             created = [
                 self.repository.save_analysis(None, draft.category, **fields).name
                 for fields in analyses
                 if not self.repository.analysis_name_taken(draft.category, fields["name"])
             ]
-        renamed = [f"{old} → {new}" for old, new in renames.items()]
         summary = {
             "Hoja": settings.get("sheet_name") or "primera hoja",
             "Fila de encabezados": settings.get("header_row"),
             "Columnas": len(detected),
-            "Nuevas": ", ".join(n for n in changes["new"] if n not in renames.values()) or "—",
-            "Quitadas": ", ".join(n for n in changes["removed"] if n not in renames) or "—",
-            "Renombradas": ", ".join(renamed) or "—",
+            "Nuevas": ", ".join(changes["new"]) or "—",
+            "Quitadas": ", ".join(changes["removed"]) or "—",
             "Análisis creados": ", ".join(created) or "—",
         }
         self._log(admin, "importar_estructura", draft, new=summary)
-        return {"renamed": renamed, "analyses": created, **changes}
+        return {"analyses": created, **changes}
 
     def review(self, version: StructureVersion) -> StructureReview:
         columns = list(self.repository.columns(version))
