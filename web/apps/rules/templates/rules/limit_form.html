@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}{% if limit %}Editar límite{% else %}Agregar límite{% endif %}{% endblock %}
+{% block page_title %}Reglas de validación{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'rules:limits' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a la tabla de límites</a>
+    <h1>{% if limit %}Editar límite{% else %}Agregar límite{% endif %}</h1>
+    <p>{{ category.name }}</p>
+  </div>
+</div>
+
+<form method="post" class="card card-body form-card" novalidate data-loading-form data-limit-form>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=20 %}<p>{{ error }}</p></div>{% endfor %}
+  <div class="form-grid">
+    {% include "partials/form_field.html" with field=form.analysis %}
+    {% include "partials/form_field.html" with field=form.product %}
+  </div>
+  <div class="form-group">
+    <p class="form-label">{{ form.kind.label }}</p>
+    <div class="check-list">{% for option in form.kind %}<label class="check">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}</div>
+  </div>
+  <div class="form-grid" data-kind="numero">
+    {% include "partials/form_field.html" with field=form.minimum %}
+    {% include "partials/form_field.html" with field=form.maximum %}
+  </div>
+  <div data-kind="texto">{% include "partials/form_field.html" with field=form.text %}</div>
+  {% include "partials/form_field.html" with field=form.unit %}
+  <div class="form-grid">
+    {% include "partials/form_field.html" with field=form.valid_from %}
+    {% include "partials/form_field.html" with field=form.valid_to %}
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-outline" href="{% url 'rules:limits' category.pk %}">Cancelar</a>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Guardar límite</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/limit-form.js' %}" defer></script>{% endblock %}

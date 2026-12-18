@@ -1,0 +1,8 @@
+{% if review.problems %}
+  <div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=20 %}<ul>{% for problem in review.problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>
+{% elif show_ok %}
+  <div class="alert alert-success">{% include "partials/icon.html" with name="check-circle" size=20 %}<p>Las reglas están listas para publicarse.</p></div>
+{% endif %}
+{% if review.warnings %}
+  <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<ul>{% for warning in review.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
+{% endif %}

@@ -1,0 +1,36 @@
+{% if rules %}
+<div class="table-wrap">
+  <table class="table rules-table">
+    <thead><tr><th>#</th><th>Columna</th><th>Clase</th><th>Tipo de regla</th><th>Condición</th><th>Severidad</th><th>{% if editable %}Activa{% else %}Estado{% endif %}</th>{% if editable %}<th><span class="sr-only">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for rule in rules %}
+      <tr id="regla-{{ rule.pk }}"{% if not rule.is_active %} class="is-muted"{% endif %}>
+        <td class="muted">{{ forloop.counter }}</td>
+        <td><span class="cell-main">{% for column in rule.columns %}{{ column }}{% if not forloop.last %}{% if rule.is_cross %} → {% else %}, {% endif %}{% endif %}{% empty %}Todos los análisis{% endfor %}</span>{% if rule.message %}<span class="cell-sub">«{{ rule.message|truncatechars:70 }}»</span>{% endif %}</td>
+        <td>{% if rule.is_cross %}Entre columnas{% else %}Una columna{% endif %}</td>
+        <td><span class="badge {% if rule.is_cross %}badge-blue{% else %}badge-purple{% endif %}">{{ rule.type_label }}</span></td>
+        <td>{{ rule.condition }}{% if rule.is_broken %}<span class="cell-sub text-danger">Revise esta regla: no coincide con la estructura vigente.</span>{% endif %}</td>
+        <td class="nowrap">{% include "rules/partials/severity_badge.html" %}</td>
+        <td>
+          {% if editable %}
+          <form method="post" action="{% url 'rules:rule_toggle' rule.pk %}">{% csrf_token %}
+            <button type="submit" class="switch{% if rule.is_active %} is-on{% endif %}" role="switch" aria-checked="{% if rule.is_active %}true{% else %}false{% endif %}" aria-label="{% if rule.is_active %}Desactivar{% else %}Activar{% endif %} regla {{ forloop.counter }}"><span></span></button>
+          </form>
+          {% elif rule.is_active %}<span class="badge badge-green">Activa</span>{% else %}<span class="muted">Inactiva</span>{% endif %}
+        </td>
+        {% if editable %}
+        <td>
+          <div class="actions is-compact">
+            <a class="btn-link" href="{% url 'rules:rule_edit' rule.pk %}" title="Editar" aria-label="Editar regla {{ forloop.counter }}">{% include "partials/icon.html" with name="edit" size=17 %}</a>
+            <form method="post" action="{% url 'rules:rule_delete' rule.pk %}" data-confirm="Se quitará la regla «{{ rule.type_label }}» del borrador.">{% csrf_token %}<button type="submit" class="btn-link muted" title="Quitar" aria-label="Quitar regla {{ forloop.counter }}">{% include "partials/icon.html" with name="x" size=17 %}</button></form>
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="empty">{{ empty_text|default:"Todavía no hay reglas." }}</p>
+{% endif %}

@@ -135,3 +135,23 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 .change-list { display: grid; gap: 12px; margin: 0; }
 .change-list dt { font-weight: 600; margin-bottom: 6px; }
 .change-list dd { margin: 0; }
+.switch { position: relative; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: var(--border-strong); cursor: pointer; transition: background .15s; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .15s; }
+.switch.is-on { background: var(--purple); }
+.switch.is-on span { transform: translateX(20px); }
+.switch:focus-visible { outline: none; box-shadow: var(--focus); }
+.table tr.is-muted td { color: var(--subtle); }
+.rules-table td:nth-child(3) { white-space: nowrap; }
+.text-danger { color: var(--red-dark); }
+.rule-step { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.rule-step[hidden] { display: none; }
+.rule-step legend { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-family: var(--font-title); font-weight: 700; font-size: 16px; }
+.step-number { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--purple-soft); color: var(--purple-dark); font-size: 13px; }
+.severity-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.severity-option { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.severity-option:has(input:checked) { border-color: var(--purple); background: var(--purple-soft); }
+.severity-option input { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--purple); }
+.severity-option span { display: grid; gap: 4px; }
+.severity-option small { color: var(--muted); }
+.limit-group + .limit-group { border-top: 1px solid var(--border); }
+.rule-form .form-group[hidden], [data-kind][hidden] { display: none; }

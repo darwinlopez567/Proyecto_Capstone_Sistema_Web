@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% block title %}Reglas · {{ category.name }}{% endblock %}
+{% block page_title %}Reglas de validación{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'rules:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a reglas</a>
+    <h1>{{ category.name }}</h1>
+    <p>{% if version %}Versión {{ version.number }} {% include "rules/partials/version_badge.html" %} · {{ rules|length }} regla{{ rules|length|pluralize }}{% else %}Sin reglas vigentes{% endif %}</p>
+  </div>
+  {% if can_configure and has_structure %}
+  <div class="header-actions">
+    {% if draft %}
+      <a class="btn btn-primary" href="{% url 'rules:draft' category.pk %}">{% include "partials/icon.html" with name="edit" size=17 %}Continuar borrador v{{ draft.number }}</a>
+    {% else %}
+      <form method="post" action="{% url 'rules:draft_open' category.pk %}">
+        {% csrf_token %}<button type="submit" class="btn btn-primary">{% if version or latest %}{% include "partials/icon.html" with name="edit" size=17 %}Editar reglas{% else %}{% include "partials/icon.html" with name="plus" size=17 %}Crear reglas{% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% include "rules/partials/category_tabs.html" with section="rules" %}
+
+{% if not has_structure %}
+<div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<p>{{ category.name }} no tiene una estructura vigente. Publíquela primero en <a href="{% url 'structures:detail' category.pk %}">Estructuras</a>: las reglas se arman con sus columnas.</p></div>
+{% endif %}
+
+{% if draft and can_configure %}
+<div class="alert alert-info">{% include "partials/icon.html" with name="info" size=20 %}<p>Hay un borrador (versión {{ draft.number }}) con cambios sin publicar. Las cargas siguen usando las reglas vigentes hasta que se publique.</p></div>
+{% endif %}
+
+{% if latest %}
+<div class="alert alert-warning">
+  {% include "partials/icon.html" with name="alert" size=20 %}
+  <p>{{ category.name }} no tiene reglas vigentes: las cargas solo se revisan contra la estructura. {% if can_configure %}Puede volver a activar la versión {{ latest.number }}.{% endif %}</p>
+  {% if can_configure %}<form method="post" action="{% url 'rules:version_activate' category.pk latest.number %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Activar versión {{ latest.number }}</button></form>{% endif %}
+</div>
+{% endif %}
+
+{% if review %}{% include "rules/partials/review.html" %}{% endif %}
+
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Reglas vigentes</h2>
+      <p class="muted">Se ejecutan en este orden fijo: estructura, reglas de una columna y reglas entre columnas.</p>
+    </div>
+  </div>
+  {% include "rules/partials/rules_table.html" with editable=False empty_text="Esta categoría todavía no tiene reglas publicadas." %}
+</section>
+
+{% if versions %}
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Historial de versiones</h2>
+      <p class="muted">Cada carga guarda la versión de reglas con la que se validó.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Versión</th><th>Estado</th><th>Reglas activas</th><th>Cargas</th><th>Publicada</th><th>Por</th><th>Cambio</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for item in versions %}
+        <tr>
+          <td><span class="cell-main">v{{ item.number }}</span></td>
+          <td>{% include "rules/partials/version_badge.html" with version=item %}</td>
+          <td>{{ item.rule_count }}</td>
+          <td>{{ item.load_count }}</td>
+          <td class="nowrap">{{ item.published_at|date:"d/m/Y H:i"|default:"—" }}</td>
+          <td>{{ item.author|default:"—" }}</td>
+          <td class="muted">{{ item.notes|default:"—"|truncatechars:60 }}</td>
+          <td class="nowrap">
+            {% if item.is_draft %}{% if can_configure %}<a class="btn-link" href="{% url 'rules:draft' category.pk %}">Editar</a>{% endif %}
+            {% else %}<a class="btn-link" href="{% url 'rules:version' category.pk item.number %}">Ver detalle</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
