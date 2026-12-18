@@ -1,5 +1,8 @@
+from dataclasses import replace
+
 import pandas as pd
 
+from app.domain.limits import Limit, LimitTable
 from app.domain.models import RuleConfig, Severity
 from app.domain.rules import ROW_NUMBER, registry
 from app.domain.validation import ValidationEngine, structure_rules
@@ -24,3 +27,15 @@ def test_una_advertencia_no_rechaza_la_fila():
     report = ValidationEngine(registry).validate(frame(row), mycotoxin_config([warning]))
     assert report.rows_with_errors() == set()
     assert report.rows_with_warnings() == {2}
+
+
+def test_el_motor_usa_la_tabla_de_limites_en_la_coherencia():
+    config = replace(
+        mycotoxin_config([RuleConfig("coherencia_cumplimiento", [])]),
+        limits=LimitTable([Limit(1, maximum=20)]),
+    )
+    row = VALID_ROW.copy()
+    row[4] = "30"
+    report = ValidationEngine(registry).validate(frame(row), config)
+    assert report.rows_with_errors() == {2}
+    assert report.violations[0].column == "AFLATOXINA C/NC"
