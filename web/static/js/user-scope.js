@@ -1,20 +1,25 @@
-// Muestra solo las categorías que entrega la planta seleccionada.
+// Muestra solo las categorías que entrega alguna de las plantas marcadas.
 (function () {
+  var plants = document.querySelector("[data-plants]");
   var box = document.querySelector("[data-categories]");
   var data = document.getElementById("plant-categories");
-  if (!box || !data) return;
+  if (!plants || !box || !data) return;
   var mapping = JSON.parse(data.textContent);
-  var select = document.getElementById(box.dataset.plantSelect);
+  var empty = box.querySelector("[data-categories-empty]");
 
   function refresh() {
-    var allowed = mapping[select.value] || [];
+    var allowed = [];
+    plants.querySelectorAll("input:checked").forEach(function (input) {
+      allowed = allowed.concat(mapping[input.value] || []);
+    });
     box.querySelectorAll("[data-category]").forEach(function (item) {
       var visible = allowed.indexOf(Number(item.dataset.category)) !== -1;
       item.hidden = !visible;
       if (!visible) item.querySelector("input").checked = false;
     });
+    if (empty) empty.hidden = allowed.length > 0;
   }
 
-  select.addEventListener("change", refresh);
+  plants.addEventListener("change", refresh);
   refresh();
 })();

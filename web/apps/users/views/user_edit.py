@@ -46,7 +46,9 @@ def user_edit(request, pk):
             form.add_error("role", str(error))
         else:
             if needs_plant:
-                messages.warning(request, "El nuevo rol trabaja con una planta: asígnela para terminar.")
+                messages.warning(
+                    request, "El nuevo rol trabaja con plantas asignadas: elíjalas para terminar."
+                )
                 return redirect("users:permissions", pk=user.pk)
             messages.success(request, f"Se guardaron los datos de {user.email}.")
             return redirect("users:index")

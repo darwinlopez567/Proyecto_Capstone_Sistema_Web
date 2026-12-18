@@ -56,13 +56,12 @@ def test_email_cannot_repeat_another_user(client, admin, user):
 
 def test_role_change_resets_permissions_and_scope(client, admin, user):
     plant = Plant.objects.create(name="Yaruquí")
-    user.plant_id = plant.pk
-    user.save()
+    user.plants.set([plant])
     ModulePermission.objects.create(user=user, module=Module.RULES, can_view=True, can_configure=True)
     client.force_login(admin)
     client.post(f"/usuarios/{user.pk}/editar/", edit_data(user, role=Role.GENERAL_MANAGER))
     user = type(user).objects.get(pk=user.pk)
-    assert user.plant_id is None
+    assert not user.plants.exists()
     assert user.permissions_by_module() == {Module.INDICATORS: {"ver"}}
 
 

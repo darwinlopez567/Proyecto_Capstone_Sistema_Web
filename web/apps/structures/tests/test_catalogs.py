@@ -98,7 +98,7 @@ def test_deactivating_unused_business_is_direct(client, admin):
 
 
 def test_deactivating_plant_in_use_asks_for_confirmation(client, admin, make_user, plant, category):
-    make_user("planta@pronaca.com", plant_id=plant.pk)
+    make_user("planta@pronaca.com", plants=[plant])
     Load.objects.create(
         plant_id=plant.pk,
         category_id=category.pk,

@@ -5,7 +5,7 @@
 <div class="page-header">
   <div>
     <h1>Usuarios y permisos</h1>
-    <p>Alta de usuarios por correo, asignación de planta y categorías, y permisos por módulo.</p>
+    <p>Alta de usuarios por correo, asignación de plantas y categorías, y permisos por módulo.</p>
   </div>
   <a class="btn btn-primary" href="{% url 'users:create' %}">{% include "partials/icon.html" with name="plus" size=18 %}Crear usuario</a>
 </div>
@@ -36,14 +36,14 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Usuario</th><th>Rol</th><th>Planta</th><th>Estado</th><th>Último acceso</th><th><span class="sr-only">Acciones</span></th></tr>
+        <tr><th>Usuario</th><th>Rol</th><th>Plantas</th><th>Estado</th><th>Último acceso</th><th><span class="sr-only">Acciones</span></th></tr>
       </thead>
       <tbody>
         {% for user in page.object_list %}
         <tr>
           <td><span class="cell-main">{{ user.full_name }}</span><span class="cell-sub">{{ user.email }}</span></td>
           <td>{{ user.get_role_display }}</td>
-          <td>{{ user.plant_name|default:"Todas" }}</td>
+          <td>{{ user.plant_label|default:"Todas" }}</td>
           <td>{% with status=user.status %}<span class="badge badge-{{ status.1 }}">{{ status.0 }}</span>{% endwith %}</td>
           <td class="nowrap">{{ user.last_login|date:"d/m/Y H:i"|default:"—" }}</td>
           <td><div class="actions">{% include "users/partials/row_actions.html" %}</div></td>

@@ -11,7 +11,7 @@ from apps.users.models import User
 class UserCreationForm(BaseUserCreationForm):
     class Meta:
         model = User
-        fields = ("email", "first_name", "last_name", "role", "plant_id")
+        fields = ("email", "first_name", "last_name", "role")
 
 
 @admin.register(User)
@@ -24,7 +24,7 @@ class UserAdmin(BaseUserAdmin):
     readonly_fields = ("last_login", "date_joined", "password_changed_at")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Datos personales", {"fields": ("first_name", "last_name", "role", "plant_id")}),
+        ("Datos personales", {"fields": ("first_name", "last_name", "role")}),
         (
             "Seguridad",
             {"fields": ("is_active", "must_change_password", "failed_login_attempts", "locked_at")},
@@ -37,7 +37,7 @@ class UserAdmin(BaseUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "first_name", "last_name", "role", "plant_id", "password1", "password2"),
+                "fields": ("email", "first_name", "last_name", "role", "password1", "password2"),
             },
         ),
     )
