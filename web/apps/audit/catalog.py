@@ -19,6 +19,8 @@ ACTIONS = {
     "activar_usuario": ("Activó usuario", "green"),
     "rechazar_desbloqueo": ("Rechazó desbloqueo", "red"),
     "reenviar_contrasena": ("Reenvió contraseña temporal", "amber"),
+    "registrar_carga": ("Registró carga", "amber"),
+    "descartar_carga": ("Descartó carga pendiente", "red"),
     "procesar_carga": ("Procesó carga", "green"),
     "crear_catalogo": ("Creó elemento de catálogo", "amber"),
     "editar_catalogo": ("Editó elemento de catálogo", "blue"),

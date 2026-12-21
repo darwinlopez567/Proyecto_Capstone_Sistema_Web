@@ -1,0 +1,95 @@
+# Formulario de carga (HU-15): deja el archivo guardado y la carga pendiente.
+
+from django.contrib import messages
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.uploads.forms import UploadForm
+from apps.uploads.services import NewUpload, period_options, upload_scope
+from apps.uploads.services.factory import upload_service
+from core.decorators import module_permission_required
+from core.module_permissions import Action
+from core.modules import Module
+from core.permissions import Role
+
+
+def _form_data(scope) -> dict:
+    """Datos que usa el formulario para habilitar los pasos en orden."""
+    return {
+        "chooses_plant": scope.chooses_plant,
+        "categories_by_plant": scope.categories_by_plant,
+        "categories": {
+            c.pk: {
+                "frequency": c.frequency,
+                "frequency_label": c.get_frequency_display().lower(),
+                "ready": c.pk in scope.ready_ids,
+            }
+            for c in scope.categories
+        },
+        "periods": period_options(timezone.localdate()),
+    }
+
+
+@module_permission_required(Module.UPLOADS)
+def upload_list(request):
+    can_execute = request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE)
+    return render(
+        request,
+        "uploads/index.html",
+        {"uploads": upload_service().pending(request.user), "can_execute": can_execute},
+    )
+
+
+@module_permission_required(Module.UPLOADS, Action.EXECUTE)
+def upload_create(request):
+    scope = upload_scope(request.user)
+    form = UploadForm(
+        request.POST or None,
+        request.FILES or None,
+        scope=scope,
+        can_load_historic=request.user.role == Role.ADMIN,
+        initial={"plant": scope.plants[0] if len(scope.plants) == 1 else None},
+    )
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        upload = NewUpload(
+            plants=data["plants"],
+            category=data["category"],
+            start=data["start"],
+            end=data["end"],
+            is_historic=data["is_historic"],
+            file_name=data["file"].name,
+            content=data["file"].read(),
+        )
+        file_id = upload_service().register(upload, request.user)
+        messages.success(request, "El archivo se guardó. Todavía no se ha procesado ningún dato.")
+        return redirect("uploads:pending", file_id=file_id)
+    context = {"form": form, "scope": scope, "form_data": _form_data(scope)}
+    return render(request, "uploads/form.html", context)
+
+
+def _pending_or_404(request, file_id: int):
+    upload = upload_service().find_pending(request.user, file_id)
+    if upload is None:
+        raise Http404
+    return upload
+
+
+@module_permission_required(Module.UPLOADS)
+def upload_pending(request, file_id: int):
+    context = {
+        "upload": _pending_or_404(request, file_id),
+        "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
+    }
+    return render(request, "uploads/pending.html", context)
+
+
+@require_POST
+@module_permission_required(Module.UPLOADS, Action.EXECUTE)
+def upload_discard(request, file_id: int):
+    upload = _pending_or_404(request, file_id)
+    upload_service().discard(upload, request.user)
+    messages.success(request, f"Se descartó la carga de {upload.file.name}.")
+    return redirect("uploads:index")
