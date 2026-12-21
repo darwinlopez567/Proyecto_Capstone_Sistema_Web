@@ -6,7 +6,8 @@ import pandas as pd
 
 from app.domain.models import CategoryConfig, DataType, RuleConfig, Severity, Violation
 from app.domain.rules import RuleContext, RuleRegistry
-from app.domain.rules.base import CROSS_COLUMN, SINGLE_COLUMN
+from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, SINGLE_COLUMN
+from app.domain.values import clean_text, normalize_compliance
 
 
 @dataclass
@@ -23,6 +24,9 @@ class ValidationReport:
 def structure_rules(config: CategoryConfig) -> list[RuleConfig]:
     """Reglas implícitas que se derivan de la estructura configurada."""
     rules = []
+    present = [c.name for c in config.columns]
+    if present:
+        rules.append(RuleConfig("sin_errores_formula", present, message=""))
     required = [c.name for c in config.columns if c.required]
     if required:
         rules.append(RuleConfig("obligatorio", required, message=""))
@@ -32,13 +36,39 @@ def structure_rules(config: CategoryConfig) -> list[RuleConfig]:
     return rules
 
 
+def clean_compliance(data: pd.DataFrame, config: CategoryConfig) -> tuple[pd.DataFrame, list[Violation]]:
+    """Quita los espacios de más en las celdas C/NC y deja una advertencia por cada una."""
+    cleaned = data.copy()
+    warnings = []
+    for column in (c.name for c in config.columns if c.data_type == DataType.COMPLIANCE):
+        if column not in data:
+            continue
+        for index, row, value in zip(data.index, data[ROW_NUMBER], data[column], strict=True):
+            text = clean_text(value)
+            if not isinstance(value, str) or value == text or normalize_compliance(value) is None:
+                continue
+            cleaned.at[index, column] = text
+            warnings.append(
+                Violation(
+                    row=int(row),
+                    column=column,
+                    severity=Severity.WARNING,
+                    reason=f"La celda tenía espacios de más ('{value}'); se tomó como {text}",
+                    value=value,
+                    correction=f"Escriba {text} sin espacios para que el dictamen del Excel se calcule bien",
+                )
+            )
+    return cleaned, warnings
+
+
 class ValidationEngine:
     def __init__(self, registry: RuleRegistry):
         self._registry = registry
 
     def validate(self, data: pd.DataFrame, config: CategoryConfig) -> ValidationReport:
-        report = ValidationReport()
-        context = RuleContext(analyses=config.analyses, limits=config.limits, roles=config.roles())
+        data, warnings = clean_compliance(data, config)
+        report = ValidationReport(violations=warnings)
+        context = RuleContext(analyses=config.analyses, roles=config.roles())
         configured = [self._registry.build(rule, context) for rule in config.rules]
         stages = [
             [self._registry.build(rule, context) for rule in structure_rules(config)],

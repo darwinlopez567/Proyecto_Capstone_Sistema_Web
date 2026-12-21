@@ -1,9 +1,6 @@
-from datetime import date
-
 import pandas as pd
 import pytest
 
-from app.domain.limits import Limit, LimitTable
 from app.domain.models import AnalysisSpec, RuleConfig
 from app.domain.rules import ROW_NUMBER, InvalidRuleConfigError, RuleContext, registry
 
@@ -92,70 +89,6 @@ def test_comparacion_mal_configurada(params):
 
 AFLA = AnalysisSpec(1, "AFLATOXINA", "AFLA", "AFLA C/NC")
 FUMO = AnalysisSpec(2, "FUMONISINA", "FUMO", "FUMO C/NC")
-
-
-def context(limits):
-    roles = {"PRODUCTO_CODIGO": "PRODUCTO", "FECHA_MUESTREO": "FECHA"}
-    return RuleContext(analyses=[AFLA, FUMO], limits=LimitTable(limits), roles=roles)
-
-
-def coherence_data(**overrides):
-    columns = {
-        "PRODUCTO": ["MP-1", "MP-1", "MP-1", "MP-1", "MP-1"],
-        "FECHA": ["03/05/2024"] * 5,
-        "AFLA": ["4", "25", "20", "", "abc"],
-        "AFLA C/NC": ["C", "C", "cumple", "NC", "C"],
-        "FUMO": ["1"] * 5,
-        "FUMO C/NC": ["C"] * 5,
-    }
-    columns.update(overrides)
-    return frame(**columns)
-
-
-def test_coherencia_detecta_c_que_deberia_ser_nc():
-    found = violations("coherencia_cumplimiento", [], coherence_data(), context([Limit(1, maximum=20)]))
-    assert [(v.row, v.column) for v in found] == [(3, "AFLA C/NC")]
-    assert found[0].correction == "Escriba NC o revise el resultado"
-    assert "máximo 20" in found[0].reason
-
-
-def test_coherencia_detecta_nc_que_deberia_ser_c():
-    data = coherence_data(**{"FUMO C/NC": ["NC", "C", "C", "C", "N/A"]})
-    found = violations("coherencia_cumplimiento", ["FUMO C/NC"], data, context([Limit(2, maximum=5)]))
-    assert [v.row for v in found] == [2]
-
-
-def test_coherencia_prefiere_el_limite_del_producto():
-    limits = [Limit(1, maximum=20), Limit(1, product_code="mp-1", maximum=30)]
-    assert violations("coherencia_cumplimiento", ["AFLA"], coherence_data(), context(limits)) == []
-
-
-def test_coherencia_respeta_la_vigencia_del_limite():
-    limits = [
-        Limit(1, maximum=10, valid_to=date(2023, 12, 31)),
-        Limit(1, maximum=30, valid_from=date(2024, 1, 1)),
-    ]
-    assert violations("coherencia_cumplimiento", ["AFLA"], coherence_data(), context(limits)) == []
-
-
-def test_coherencia_con_limite_de_texto_y_minimo():
-    data = frame(
-        **{
-            "PRODUCTO": ["X", "X"],
-            "FECHA": ["", ""],
-            "AFLA": ["Ausencia", "Presencia"],
-            "AFLA C/NC": ["C", "C"],
-            "FUMO": ["2", "8"],
-            "FUMO C/NC": ["C", "C"],
-        }
-    )
-    limits = [Limit(1, text="ausencia"), Limit(2, minimum=3, maximum=10)]
-    found = violations("coherencia_cumplimiento", [], data, context(limits))
-    assert [(v.row, v.column) for v in found] == [(3, "AFLA C/NC"), (2, "FUMO C/NC")]
-
-
-def test_coherencia_sin_limite_no_reporta_nada():
-    assert violations("coherencia_cumplimiento", [], coherence_data(), context([])) == []
 
 
 def test_dictamen_debe_coincidir_con_los_analisis():
