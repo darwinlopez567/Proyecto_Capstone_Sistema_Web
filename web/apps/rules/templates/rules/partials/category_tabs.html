@@ -1,4 +1,0 @@
-<nav class="subtabs" aria-label="Secciones de la categoría">
-  <a class="subtab{% if section == 'rules' %} is-active{% endif %}" href="{% url 'rules:detail' category.pk %}"{% if section == 'rules' %} aria-current="page"{% endif %}>Reglas</a>
-  <a class="subtab{% if section == 'limits' %} is-active{% endif %}" href="{% url 'rules:limits' category.pk %}"{% if section == 'limits' %} aria-current="page"{% endif %}>Tabla de límites</a>
-</nav>

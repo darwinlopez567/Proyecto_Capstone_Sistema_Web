@@ -6,7 +6,7 @@ import json
 from django.utils import timezone
 
 from apps.rules.models import Rule, RuleVersion
-from apps.rules.repositories import LimitRepository, RuleRepository
+from apps.rules.repositories import RuleRepository
 from apps.rules.rule_types import describe_condition, get_type, validate_rule
 from apps.structures.repositories import StructureRepository
 from core.interfaces import AuditEntry, AuditLogger
@@ -37,12 +37,10 @@ class RuleService:
         self,
         repository: RuleRepository,
         structures: StructureRepository,
-        limits: LimitRepository,
         audit: AuditLogger,
     ):
         self.repository = repository
         self.structures = structures
-        self.limits = limits
         self.audit = audit
 
     def columns(self, category_id: int) -> list[str]:
@@ -104,10 +102,8 @@ class RuleService:
         self._log(admin, "eliminar_regla", rule.version, old=old)
 
     def review(self, version: RuleVersion) -> RuleReview:
-        analyses = list(self.structures.analyses(version.category_id))
         rules = list(self.repository.rules(version))
-        limit_count = self.limits.limits(version.category_id).count()
-        return review_rules(rules, self.columns(version.category_id), analyses, limit_count)
+        return review_rules(rules, self.columns(version.category_id))
 
     def publish(self, draft: RuleVersion, admin, notes: str = "") -> RuleVersion:
         self._editable(draft)

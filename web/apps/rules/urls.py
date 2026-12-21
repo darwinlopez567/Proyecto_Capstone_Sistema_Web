@@ -20,8 +20,4 @@ urlpatterns = [
         "<int:category_id>/versiones/<int:number>/activar/", views.version_activate, name="version_activate"
     ),
     path("<int:category_id>/versiones/<int:number>/copiar/", views.version_copy, name="version_copy"),
-    path("<int:category_id>/limites/", views.limit_list, name="limits"),
-    path("<int:category_id>/limites/nuevo/", views.limit_create, name="limit_create"),
-    path("limites/<int:pk>/editar/", views.limit_edit, name="limit_edit"),
-    path("limites/<int:pk>/quitar/", views.limit_delete, name="limit_delete"),
 ]

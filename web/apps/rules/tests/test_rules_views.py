@@ -181,9 +181,11 @@ def test_versions_activate_and_copy(client, admin, category, structure):
     assert "v3" in history
 
 
-def test_coherence_rule_warns_without_limits(client, admin, category, structure, analysis):
+def test_limits_tab_and_coherence_rule_removed(client, admin, category, structure):
     client.force_login(admin)
     open_draft(client, category)
-    add_rule(client, category, rule_type="coherencia_cumplimiento")
     content = client.get(f"/reglas/{category.pk}/borrador/").content.decode()
-    assert "no hará nada hasta registrar la tabla de límites" in content
+    assert "Tabla de límites" not in content
+    form = client.get(f"/reglas/{category.pk}/borrador/nueva/").content.decode()
+    assert "coherencia_cumplimiento" not in form
+    assert client.get(f"/reglas/{category.pk}/limites/").status_code == 404

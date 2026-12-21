@@ -17,12 +17,12 @@ class RuleReview:
 
 
 def _used_columns(rule) -> list[str]:
-    keys = ("columna_producto", "columna_fecha", "columna_dictamen")
+    keys = ("columna_dictamen",)
     extra = [rule.params.get(k) for k in keys if rule.params.get(k)]
     return list(rule.columns) + extra
 
 
-def review_rules(rules: list, columns: list[str], analyses: list, limit_count: int) -> RuleReview:
+def review_rules(rules: list, columns: list[str]) -> RuleReview:
     review = RuleReview()
     if not columns:
         review.problems.append(
@@ -45,11 +45,4 @@ def review_rules(rules: list, columns: list[str], analyses: list, limit_count: i
             review.problems.append(f"«{label}»: {' '.join(errors)}")
         if missing or errors:
             review.broken.add(rule.pk)
-    if any(r.rule_type == "coherencia_cumplimiento" for r in active):
-        if not any(a.result_column and a.compliance_column for a in analyses):
-            review.warnings.append(
-                "La coherencia C/NC necesita análisis con columna de resultado y de cumplimiento."
-            )
-        if not limit_count:
-            review.warnings.append("La coherencia C/NC no hará nada hasta registrar la tabla de límites.")
     return review

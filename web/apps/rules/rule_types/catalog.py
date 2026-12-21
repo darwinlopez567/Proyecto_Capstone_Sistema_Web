@@ -109,27 +109,6 @@ RULE_TYPES = [
         ),
     ),
     RuleType(
-        "coherencia_cumplimiento",
-        "Coherencia del C/NC con los límites",
-        CROSS,
-        "El C o NC escrito debe coincidir con el resultado frente a la tabla de límites del análisis.",
-        columns=OPTIONAL,
-        params=(
-            Param(
-                "columna_producto",
-                "Columna del producto",
-                "column",
-                help="Vacío: la del rol «Código del producto».",
-            ),
-            Param(
-                "columna_fecha",
-                "Columna de la fecha",
-                "column",
-                help="Vacío: la del rol «Fecha de muestreo».",
-            ),
-        ),
-    ),
-    RuleType(
         "coherencia_dictamen",
         "Coherencia del dictamen final",
         CROSS,

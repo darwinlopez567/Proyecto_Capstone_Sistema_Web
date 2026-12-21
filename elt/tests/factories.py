@@ -47,4 +47,4 @@ def excel_bytes(rows: list[list], headers: list[str] = HEADERS) -> bytes:
     return buffer.getvalue()
 
 
-VALID_ROW = ["MT-1", "03/05/2024", "ABA Puembo", "Pellet", "4", "C", "1,2", "cumple ", "C"]
+VALID_ROW = ["MT-1", "03/05/2024", "ABA Puembo", "Pellet", "4", "C", "1,2", "cumple", "C"]

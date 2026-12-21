@@ -2,7 +2,6 @@ from app.domain.rules.base import ROW_NUMBER, InvalidRuleConfigError, Rule
 from app.domain.rules.context import RuleContext
 from app.domain.rules.cross_column import (  # noqa: F401
     comparison,
-    compliance_coherence,
     conditional,
     final_verdict,
 )
@@ -12,6 +11,7 @@ from app.domain.rules.single_column import (  # noqa: F401
     compliance_value,
     data_type,
     duplicates,
+    formula_errors,
     invisible_chars,
     numeric_range,
     pattern,
