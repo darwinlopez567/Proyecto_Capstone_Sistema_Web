@@ -61,7 +61,7 @@
           {% for load in loads %}
           <tr>
             <td class="nowrap"><span class="cell-main">{{ load.plant_name }}</span><br><span class="muted">{{ load.user_name }}</span></td>
-            <td class="nowrap">{{ load.period_start|date:"d/m/Y" }} – {{ load.period_end|date:"d/m/Y" }}</td>
+            <td class="nowrap">{{ load.period_text }}</td>
             <td>{{ load.get_status_display }}</td>
             <td class="nowrap">{{ load.created_at|date:"d/m/Y H:i" }}</td>
           </tr>
