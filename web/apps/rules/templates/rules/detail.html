@@ -21,8 +21,6 @@
   {% endif %}
 </div>
 
-{% include "rules/partials/category_tabs.html" with section="rules" %}
-
 {% if not has_structure %}
 <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<p>{{ category.name }} no tiene una estructura vigente. Publíquela primero en <a href="{% url 'structures:detail' category.pk %}">Estructuras</a>: las reglas se arman con sus columnas.</p></div>
 {% endif %}

@@ -5,7 +5,7 @@ Base `CalidadPronaca` con 4 esquemas:
 | Esquema | Contenido |
 |---|---|
 | `crudo` | Archivos originales y de errores, cargas, filas tal como llegaron (JSON) y errores de validación. |
-| `config` | Negocios, plantas, líneas, categorías, productos, estructuras y reglas versionadas, tabla de límites, meta del 100 % y parámetros. |
+| `config` | Negocios, plantas, líneas, categorías, productos, estructuras y reglas versionadas, meta del 100 % y parámetros. |
 | `depurado` | Modelo estrella con los datos válidos en formato largo (`hecho_resultado` + dimensiones). Lo leen los gráficos y Power BI. |
 | `auditoria` | Bitácora de acciones. Un trigger impide modificarla o borrarla. |
 

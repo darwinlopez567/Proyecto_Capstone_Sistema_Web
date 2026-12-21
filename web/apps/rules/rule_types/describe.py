@@ -45,7 +45,6 @@ DESCRIBERS = {
     "comparacion": lambda c, p: (
         f"«{(c + ['?'])[0]}» {_OPERATORS.get(p.get('operador'), '')} «{(c + ['?', '?'])[1]}»"
     ),
-    "coherencia_cumplimiento": lambda c, p: "El C/NC coincide con el resultado frente al límite",
     "coherencia_dictamen": lambda c, p: "El dictamen final coincide con los C/NC de la fila",
 }
 

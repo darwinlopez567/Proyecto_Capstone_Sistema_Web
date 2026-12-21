@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.rules.forms import PublishForm
-from apps.rules.repositories import LimitRepository, RuleRepository
+from apps.rules.repositories import RuleRepository
 from apps.rules.services.factory import rule_service
 from apps.rules.services.rules import RuleError
 from apps.structures.repositories import StructureRepository
@@ -51,7 +51,6 @@ def rule_detail(request, category_id):
         "versions": repository.history(category.pk),
         "latest": None if version else repository.latest_published(category.pk),
         "has_structure": StructureRepository().current_version(category.pk) is not None,
-        "limit_count": LimitRepository().limits(category.pk).count(),
         "can_configure": user_can_configure(request),
     }
     return render(request, "rules/detail.html", context)
@@ -84,7 +83,6 @@ def draft_detail(request, category_id):
         "rules": rule_rows(RuleRepository().rules(draft), review.broken),
         "review": review,
         "publish_form": PublishForm(initial={"notes": draft.notes}),
-        "limit_count": LimitRepository().limits(category.pk).count(),
     }
     return render(request, "rules/draft.html", context)
 

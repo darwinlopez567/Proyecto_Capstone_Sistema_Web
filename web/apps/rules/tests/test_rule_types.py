@@ -18,7 +18,6 @@ def test_catalog_has_the_twelve_engine_types():
         "sin_duplicados",
         "condicional",
         "comparacion",
-        "coherencia_cumplimiento",
         "coherencia_dictamen",
     }
     assert get_type("condicional").is_cross
@@ -47,7 +46,7 @@ def test_validate_rule_reports_problems(code, columns, params, error):
 
 def test_validate_rule_accepts_good_rules():
     assert validate_rule("rango", ["A"], {"maximo": 20}, COLUMNS) == []
-    assert validate_rule("coherencia_cumplimiento", [], {}, COLUMNS) == []
+    assert validate_rule("coherencia_dictamen", [], {}, COLUMNS) == []
     params = {"si_condicion": "=", "si_valor": "NC", "entonces_condicion": "no_vacio"}
     assert validate_rule("condicional", ["A", "B"], params, COLUMNS) == []
 

@@ -38,3 +38,6 @@ CREATE TABLE config.regla (
     activa           BIT NOT NULL CONSTRAINT DF_regla_activa DEFAULT 1
 );
 GO
+-- La regla de coherencia con la tabla de límites se quitó del sistema.
+UPDATE config.regla SET activa = 0 WHERE tipo = 'coherencia_cumplimiento' AND activa = 1;
+GO

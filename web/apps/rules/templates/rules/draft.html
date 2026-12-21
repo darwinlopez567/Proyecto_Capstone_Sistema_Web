@@ -10,7 +10,6 @@
     <p>Versión {{ draft.number }} {% include "rules/partials/version_badge.html" with version=draft %}{% if current %} · reemplazará a la versión {{ current.number }}{% endif %}</p>
   </div>
   <div class="header-actions">
-    <a class="btn btn-outline" href="{% url 'rules:limits' category.pk %}">{% include "partials/icon.html" with name="chart" size=18 %}Tabla de límites ({{ limit_count }})</a>
     <a class="btn btn-primary" href="{% url 'rules:rule_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar regla</a>
   </div>
 </div>
