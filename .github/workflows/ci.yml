@@ -147,10 +147,12 @@ jobs:
           from core.models import Category, FileRecord, Plant
           user = SimpleNamespace(pk=1)
           plants, category = list(Plant.objects.all()[:2]), Category.objects.first()
-          for start, end, historic in [(date(2026, 12, 14), date(2026, 12, 20), False), (None, None, True)]:
-              data = NewUpload(plants, category, start, end, historic, 'prueba.xlsx', b'contenido')
+          january = (date(2026, 1, 1), date(2026, 3, 31))
+          august = (date(2026, 8, 1), date(2026, 10, 31))
+          for ranges, historic, total in [([january, august], False, 4), ([], True, 2)]:
+              data = NewUpload(plants, category, ranges, historic, 'prueba.xlsx', b'contenido')
               file_id = upload_service().register(data, user)
-              assert Load.objects.filter(original_file_id=file_id, is_current=False).count() == 2
+              assert Load.objects.filter(original_file_id=file_id, is_current=False).count() == total
               assert bytes(FileRecord.objects.get(pk=file_id).content) == b'contenido'
               upload_service().discard(upload_service().find_pending(user, file_id), user)
               assert not FileRecord.objects.filter(pk=file_id).exists()

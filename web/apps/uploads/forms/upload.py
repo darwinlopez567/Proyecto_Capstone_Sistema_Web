@@ -1,12 +1,13 @@
 import zipfile
 
 from django import forms
-from django.utils import timezone
 
-from apps.uploads.services import UploadScope
+from apps.uploads.services import UploadLimits, UploadScope
 from core.forms import StyledFormMixin
 from core.models import Category, Plant
 from core.parameters import get_int_parameter
+
+from .ranges import range_formset
 
 EXTENSIONS = (".xlsx", ".xlsm")
 
@@ -23,7 +24,7 @@ def is_excel(file) -> bool:
 
 
 class UploadForm(StyledFormMixin, forms.Form):
-    RANGE, HISTORIC = "rango", "historico"
+    RANGE, RANGES, HISTORIC = "rango", "rangos", "historico"
 
     plant = forms.ModelChoiceField(label="Planta", queryset=None, empty_label="Seleccione una planta")
     category = forms.ModelChoiceField(
@@ -31,15 +32,13 @@ class UploadForm(StyledFormMixin, forms.Form):
     )
     mode = forms.ChoiceField(
         label="Datos a ejecutar",
-        choices=[(RANGE, "Un rango de fechas"), (HISTORIC, "Todo el archivo (histórico)")],
+        choices=[
+            (RANGE, "Un rango de fechas"),
+            (RANGES, "Varios rangos de fechas"),
+            (HISTORIC, "Todo el archivo (histórico)"),
+        ],
         initial=RANGE,
         required=False,
-    )
-    start = forms.DateField(
-        label="Desde", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
-    )
-    end = forms.DateField(
-        label="Hasta", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
     )
     file = forms.FileField(
         label="Archivo Excel",
@@ -47,17 +46,17 @@ class UploadForm(StyledFormMixin, forms.Form):
         widget=forms.FileInput(attrs={"accept": ",".join(EXTENSIONS)}),
     )
 
-    def __init__(self, *args, scope: UploadScope, can_load_historic: bool, **kwargs):
+    def __init__(self, *args, scope: UploadScope, limits: UploadLimits, **kwargs):
         super().__init__(*args, **kwargs)
         self.scope = scope
-        self.can_load_historic = can_load_historic
+        self.limits = limits
+        data = self.data if self.is_bound else None
+        self.ranges = range_formset(data, count=limits.max_ranges, max_months=limits.max_months)
         self.max_mb = get_int_parameter("tamano_max_archivo_mb", 50)
         self.fields["plant"].queryset = Plant.objects.filter(pk__in=[p.pk for p in scope.plants])
         self.fields["category"].queryset = Category.objects.filter(pk__in=[c.pk for c in scope.categories])
         if not scope.chooses_plant:
             del self.fields["plant"]
-        if not can_load_historic:
-            self.fields["mode"].choices = self.fields["mode"].choices[:1]
 
     def clean_category(self):
         category = self.cleaned_data["category"]
@@ -79,24 +78,38 @@ class UploadForm(StyledFormMixin, forms.Form):
 
     def clean(self):
         data = super().clean()
-        data["is_historic"] = data.get("mode") == self.HISTORIC
-        if data["is_historic"]:
-            data["start"] = data["end"] = None
-        else:
-            self._check_dates(data)
+        mode = data.get("mode") or self.RANGE
+        data["is_historic"] = mode == self.HISTORIC
         category = data.get("category")
         if category and (data.get("plant") or not self.scope.chooses_plant):
             data["plants"] = self.scope.plants_for(category, data.get("plant"))
             if not data["plants"]:
                 self.add_error("category", "La planta seleccionada no entrega esta categoría.")
+            elif data["is_historic"]:
+                self._check_historic(data["plants"], category)
+        if not data["is_historic"]:
+            self._check_ranges(data, mode)
         return data
 
-    def _check_dates(self, data: dict) -> None:
-        for field in ("start", "end"):
-            if not data.get(field) and field not in self.errors:
-                self.add_error(field, "Escriba la fecha.")
-        start, end = data.get("start"), data.get("end")
-        if start and start > timezone.localdate():
-            self.add_error("start", "La fecha de inicio no puede ser futura.")
-        if start and end and start > end:
-            self.add_error("end", "La fecha final no puede ser anterior a la inicial.")
+    def _check_historic(self, plants, category) -> None:
+        used_up = [p.name for p in plants if self.limits.historic_left(p.pk, category.pk) == 0]
+        if used_up:
+            self.add_error(
+                "mode",
+                f"{', '.join(used_up)} ya usó sus {self.limits.max_historic} cargas históricas de esta "
+                "categoría. Use un rango de fechas o pida al administrador que cargue el histórico.",
+            )
+
+    def _check_ranges(self, data: dict, mode: str) -> None:
+        """Con un solo rango se usa el primero, aunque haya otros escritos."""
+        if mode == self.RANGES or not self.ranges.forms:
+            if self.ranges.is_valid():
+                data["ranges"] = self.ranges.ranges()
+            else:
+                self.add_error("mode", list(self.ranges.non_form_errors()) or "Revise las fechas.")
+            return
+        first = self.ranges.forms[0]
+        if first.is_valid():
+            data["ranges"] = [(first.cleaned_data["start"], first.cleaned_data["end"])]
+        else:
+            self.add_error("mode", "Revise las fechas.")

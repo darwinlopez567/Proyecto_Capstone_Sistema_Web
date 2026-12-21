@@ -30,7 +30,7 @@
               <td><span class="cell-main">{{ upload.file.name }}</span><span class="cell-sub">{{ upload.file.size|filesizeformat }}</span></td>
               <td>{{ upload.category }}</td>
               <td>{{ upload.plants }}</td>
-              <td>{{ upload.load.period_text }}</td>
+              <td>{{ upload.period_text }}</td>
               <td class="nowrap">{{ upload.load.created_at|date:"d/m/Y H:i" }}</td>
               <td><div class="actions"><a href="{% url 'uploads:pending' upload.file.pk %}">Ver carga</a></div></td>
             </tr>

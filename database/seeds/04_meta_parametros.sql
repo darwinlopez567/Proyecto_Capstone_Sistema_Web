@@ -9,6 +9,9 @@ MERGE config.parametro AS d
 USING (VALUES
     ('retencion_archivos_dias',   N'730', N'Días que se conservan los archivos originales y de errores'),
     ('tamano_max_archivo_mb',     N'50',  N'Tamaño máximo en MB del Excel que se puede cargar'),
+    ('historicos_max_planta',     N'2',   N'Veces que una planta puede cargar el histórico completo de cada categoría'),
+    ('meses_max_rango_planta',    N'4',   N'Meses que puede abarcar cada rango de fechas de una carga de planta'),
+    ('rangos_max_carga',          N'3',   N'Rangos de fechas que se pueden ejecutar en una misma carga'),
     ('dias_gracia_entrega',       N'2',   N'Días de gracia después de la fecha límite de entrega'),
     ('horas_envio_errores',       N'24',  N'Horas sin descargar el archivo de errores antes de enviarlo por correo'),
     ('intentos_fallidos_bloqueo', N'3',   N'Intentos fallidos de inicio de sesión antes de bloquear la cuenta'),

@@ -7,19 +7,23 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.uploads.forms import UploadForm
-from apps.uploads.services import NewUpload, period_options, upload_scope
+from apps.uploads.services import NewUpload, period_options, upload_limits, upload_scope
 from apps.uploads.services.factory import upload_service
 from core.decorators import module_permission_required
 from core.module_permissions import Action
 from core.modules import Module
-from core.permissions import Role
 
 
-def _form_data(scope) -> dict:
+def _form_data(scope, limits) -> dict:
     """Datos que usa el formulario para habilitar los pasos en orden."""
     return {
         "chooses_plant": scope.chooses_plant,
         "categories_by_plant": scope.categories_by_plant,
+        "max_historic": limits.max_historic,
+        "historic_left": {
+            plant.pk: {c.pk: limits.historic_left(plant.pk, c.pk) for c in scope.categories}
+            for plant in scope.plants
+        },
         "categories": {
             c.pk: {
                 "frequency": c.frequency,
@@ -45,11 +49,12 @@ def upload_list(request):
 @module_permission_required(Module.UPLOADS, Action.EXECUTE)
 def upload_create(request):
     scope = upload_scope(request.user)
+    limits = upload_limits(request.user, [plant.pk for plant in scope.plants])
     form = UploadForm(
         request.POST or None,
         request.FILES or None,
         scope=scope,
-        can_load_historic=request.user.role == Role.ADMIN,
+        limits=limits,
         initial={"plant": scope.plants[0] if len(scope.plants) == 1 else None},
     )
     if request.method == "POST" and form.is_valid():
@@ -57,8 +62,7 @@ def upload_create(request):
         upload = NewUpload(
             plants=data["plants"],
             category=data["category"],
-            start=data["start"],
-            end=data["end"],
+            ranges=data.get("ranges", []),
             is_historic=data["is_historic"],
             file_name=data["file"].name,
             content=data["file"].read(),
@@ -66,7 +70,7 @@ def upload_create(request):
         file_id = upload_service().register(upload, request.user)
         messages.success(request, "El archivo se guardó. Todavía no se ha procesado ningún dato.")
         return redirect("uploads:pending", file_id=file_id)
-    context = {"form": form, "scope": scope, "form_data": _form_data(scope)}
+    context = {"form": form, "scope": scope, "form_data": _form_data(scope, limits)}
     return render(request, "uploads/form.html", context)
 
 

@@ -162,6 +162,12 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 [data-upload-form] [hidden] { display: none; }
 [data-upload-form] .rule-step:last-child { margin-bottom: 0; }
 [data-upload-form] .btn[disabled]:not(.is-loading) { opacity: .5; cursor: not-allowed; }
+.severity-option.is-locked { opacity: .6; cursor: not-allowed; }
+.range-row { margin-bottom: 14px; }
+.range-row + .range-row { padding-top: 14px; border-top: 1px solid var(--border); }
+.range-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.range-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; }
+.range-fields .form-group { margin: 0; }
 .drop-zone {
   position: relative; display: grid; justify-items: center; gap: 6px; padding: 28px 20px; text-align: center;
   border: 2px dashed var(--border-strong); border-radius: var(--radius); background: var(--bg); cursor: pointer;

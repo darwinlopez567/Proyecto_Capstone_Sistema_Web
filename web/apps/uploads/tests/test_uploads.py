@@ -1,6 +1,6 @@
 import io
 import json
-from datetime import date, timedelta
+from datetime import date
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -10,7 +10,7 @@ from openpyxl import Workbook
 from apps.audit.models import AuditLog
 from apps.structures.models import StructureVersion
 from apps.uploads.models import Load
-from apps.uploads.services import period_options
+from apps.uploads.services import last_allowed_day, period_options, upload_limits
 from core.models import Category, FileRecord, Plant, PlantCategory
 from core.module_permissions import Action
 from core.modules import Module
@@ -52,12 +52,21 @@ def analyst(make_user, catalog):
     return user
 
 
+def ranges(*pairs):
+    data = {"mode": "rangos", "rangos-0-start": None, "rangos-0-end": None}
+    for index, (start, end) in enumerate(pairs):
+        data |= {f"rangos-{index}-start": start, f"rangos-{index}-end": end}
+    return data
+
+
 def payload(catalog, **changes):
     data = {
         "category": catalog["antibiotics"].pk,
         "mode": "rango",
-        "start": "2026-12-07",
-        "end": "2026-12-13",
+        "rangos-TOTAL_FORMS": 3,
+        "rangos-INITIAL_FORMS": 0,
+        "rangos-0-start": "2026-12-07",
+        "rangos-0-end": "2026-12-13",
         "file": excel(),
     }
     data.update(changes)
@@ -115,7 +124,7 @@ def test_category_without_structure_is_rejected(client, analyst, catalog):
 
 def test_admin_loads_the_whole_file_without_dates(client, admin, catalog):
     client.force_login(admin)
-    data = payload(catalog, plant=catalog["pifo"].pk, mode="historico", start=None, end=None)
+    data = payload(catalog, plant=catalog["pifo"].pk, mode="historico")
     response = client.post(CREATE, data, follow=True)
     load = Load.objects.get()
     assert load.is_historic
@@ -123,12 +132,93 @@ def test_admin_loads_the_whole_file_without_dates(client, admin, catalog):
     assert "Todo el archivo (histórico)" in response.text
 
 
-def test_plant_user_cannot_load_the_whole_file(client, analyst, catalog):
+def test_plant_user_can_load_the_whole_file_twice_per_category(client, analyst, admin, catalog):
+    StructureVersion.objects.create(category=catalog["water"], number=1, is_current=True)
     client.force_login(analyst)
-    assert "Todo el archivo" not in client.get(CREATE).text
-    response = client.post(CREATE, payload(catalog, mode="historico", start=None, end=None))
-    assert "mode" in response.context["form"].errors
+    for _ in range(2):
+        client.post(CREATE, payload(catalog, mode="historico"))
+    response = client.post(CREATE, payload(catalog, mode="historico"))
+    assert "ya usó sus 2 cargas históricas" in response.context["form"].errors["mode"][0]
+    assert Load.objects.count() == 2
+
+    client.post(CREATE, payload(catalog, mode="historico", category=catalog["water"].pk))
+    client.post(CREATE, payload(catalog))
+    assert Load.objects.count() == 4
+
+    client.force_login(admin)
+    client.post(CREATE, payload(catalog, plant=catalog["puembo"].pk, mode="historico"))
+    assert Load.objects.count() == 5
+
+
+def test_failed_discarded_and_admin_loads_do_not_use_an_attempt(client, analyst, admin, catalog):
+    key = (catalog["puembo"].pk, catalog["antibiotics"].pk)
+
+    def left():
+        return upload_limits(analyst, [catalog["puembo"].pk]).historic_left(*key)
+
+    client.force_login(admin)
+    client.post(CREATE, payload(catalog, plant=catalog["puembo"].pk, mode="historico"))
+    client.force_login(analyst)
+    assert left() == 2
+    client.post(CREATE, payload(catalog, mode="historico"))
+    assert left() == 1
+    for status, expected in [("VALIDADA", 1), ("CON_ERRORES", 1), ("FALLIDA", 2), ("NO_EJECUTADA", 2)]:
+        Load.objects.filter(user_id=analyst.pk).update(status=status)
+        assert left() == expected
+
+
+def test_several_ranges_create_one_load_each(client, analyst, catalog):
+    client.force_login(analyst)
+    data = payload(catalog, **ranges(("2026-08-01", "2026-10-31"), ("2026-01-01", "2026-03-31")))
+    response = client.post(CREATE, data, follow=True)
+    periods = Load.objects.order_by("period_start").values_list("period_start", "period_end")
+    assert list(periods) == [
+        (date(2026, 1, 1), date(2026, 3, 31)),
+        (date(2026, 8, 1), date(2026, 10, 31)),
+    ]
+    assert FileRecord.objects.count() == 1
+    assert "01/01/2026 al 31/03/2026, 01/08/2026 al 31/10/2026" in response.text
+
+
+def test_single_range_ignores_the_others(client, analyst, catalog):
+    client.force_login(analyst)
+    extra = {"rangos-1-start": "2026-01-01", "rangos-1-end": "2026-01-31"}
+    client.post(CREATE, payload(catalog, **extra))
+    assert Load.objects.get().period_start == date(2026, 12, 7)
+
+
+def test_ranges_cannot_overlap_or_exceed_the_maximum(client, analyst, catalog):
+    client.force_login(analyst)
+    data = payload(catalog, **ranges(("2026-01-01", "2026-03-31"), ("2026-03-31", "2026-04-30")))
+    assert "repetir fechas" in client.post(CREATE, data).context["form"].errors["mode"][0]
+    many = ranges(*[(f"2026-0{month}-01", f"2026-0{month}-05") for month in range(1, 5)])
+    data = payload(catalog, **many) | {"rangos-TOTAL_FORMS": 4}
+    assert client.post(CREATE, data).context["form"].errors
     assert not Load.objects.exists()
+
+
+def test_four_month_limit_only_applies_to_plants(client, analyst, admin, catalog):
+    dates = {"rangos-0-start": "2026-01-01", "rangos-0-end": "2026-05-01"}
+    client.force_login(analyst)
+    form = client.post(CREATE, payload(catalog, **dates)).context["form"]
+    assert "4 meses" in form.ranges.forms[0].errors["end"][0]
+    client.post(CREATE, payload(catalog, **dates | {"rangos-0-end": "2026-04-30"}))
+    assert Load.objects.count() == 1
+    client.force_login(admin)
+    client.post(CREATE, payload(catalog, plant=catalog["puembo"].pk, **dates))
+    assert Load.objects.count() == 2
+
+
+@pytest.mark.parametrize(
+    ("start", "expected"),
+    [
+        (date(2026, 1, 1), date(2026, 4, 30)),
+        (date(2026, 10, 31), date(2027, 2, 28)),
+        (date(2026, 9, 15), date(2027, 1, 14)),
+    ],
+)
+def test_last_allowed_day(start, expected):
+    assert last_allowed_day(start, 4) == expected
 
 
 def test_admin_must_choose_a_plant_that_delivers_the_category(client, admin, catalog):
@@ -143,27 +233,28 @@ def test_admin_must_choose_a_plant_that_delivers_the_category(client, admin, cat
 @pytest.mark.parametrize(
     ("changes", "field", "message"),
     [
-        ({"start": None}, "start", "Escriba la fecha"),
-        ({"start": "2026-12-20", "end": "2026-12-13"}, "end", "anterior"),
+        ({"rangos-0-start": None}, "start", "Escriba la fecha"),
+        ({"rangos-0-start": "2026-12-20"}, "end", "anterior"),
+        ({"rangos-0-start": "2099-01-01", "rangos-0-end": "2099-01-02"}, "start", "futura"),
         ({"file": None}, "file", "Seleccione"),
-        ({"file": SimpleUploadedFile("datos.xls", b"x")}, "file", ".xls antiguos"),
-        ({"file": SimpleUploadedFile("datos.xlsx", b"no es excel")}, "file", "dañado"),
+        ({"file": ("datos.xls", b"x")}, "file", ".xls antiguos"),
+        ({"file": ("datos.xlsx", b"no es excel")}, "file", "dañado"),
     ],
 )
-def test_invalid_data_is_explained(client, analyst, catalog, monkeypatch, changes, field, message):
-    monkeypatch.setattr("apps.uploads.forms.upload.timezone.localdate", lambda: date(2026, 12, 21))
+def test_invalid_data_is_explained(client, analyst, catalog, changes, field, message):
+    if changes.get("file"):
+        changes = {"file": SimpleUploadedFile(*changes["file"])}
     client.force_login(analyst)
-    response = client.post(CREATE, payload(catalog, **changes))
-    assert message in response.context["form"].errors[field][0]
+    form = client.post(CREATE, payload(catalog, **changes)).context["form"]
+    errors = form.errors if field == "file" else form.ranges.forms[0].errors
+    assert message in errors[field][0]
     assert not FileRecord.objects.exists()
 
 
-def test_future_start_and_big_file_are_rejected(client, analyst, catalog, monkeypatch):
+def test_big_file_is_rejected(client, analyst, catalog, monkeypatch):
     monkeypatch.setattr("apps.uploads.forms.upload.get_int_parameter", lambda key, default: 0)
     client.force_login(analyst)
-    future = (date.today() + timedelta(days=5)).isoformat()
-    errors = client.post(CREATE, payload(catalog, start=future, end=future)).context["form"].errors
-    assert "futura" in errors["start"][0]
+    errors = client.post(CREATE, payload(catalog)).context["form"].errors
     assert "supera los 0 MB" in errors["file"][0]
 
 

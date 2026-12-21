@@ -16,7 +16,7 @@
     <p>No tiene plantas o categorías asignadas para cargar. Pida al administrador que las asigne a su usuario.</p>
   </section>
 {% else %}
-<form method="post" enctype="multipart/form-data" novalidate data-loading-form data-upload-form data-max-mb="{{ form.max_mb }}">
+<form method="post" enctype="multipart/form-data" novalidate data-loading-form data-upload-form data-max-mb="{{ form.max_mb }}" data-max-months="{{ form.limits.max_months|default:"" }}">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
   <section class="card card-body">
@@ -44,29 +44,44 @@
 
     <fieldset class="rule-step" data-step="period">
       <legend><span class="step-number">3</span>Periodo y fechas</legend>
-      {% if form.can_load_historic %}
-        <div class="severity-options upload-modes">
+      <div class="severity-options upload-modes">
+        <label class="severity-option">
+          <input type="radio" name="mode" value="rango"{% if form.mode.value != "rangos" and form.mode.value != "historico" %} checked{% endif %}>
+          <span><strong>Un rango de fechas</strong><small>Solo se ejecutan las filas con fecha de muestreo en el rango.</small></span>
+        </label>
+        {% if form.limits.max_ranges > 1 %}
           <label class="severity-option">
-            <input type="radio" name="mode" value="rango"{% if form.mode.value != "historico" %} checked{% endif %}>
-            <span><strong>Un rango de fechas</strong><small>Solo se ejecutan las filas con fecha de muestreo en el rango.</small></span>
+            <input type="radio" name="mode" value="rangos"{% if form.mode.value == "rangos" %} checked{% endif %}>
+            <span><strong>Varios rangos de fechas</strong><small>Hasta {{ form.limits.max_ranges }} rangos separados, por ejemplo enero a marzo y agosto a octubre.</small></span>
           </label>
-          <label class="severity-option">
-            <input type="radio" name="mode" value="historico"{% if form.mode.value == "historico" %} checked{% endif %}>
-            <span><strong>Todo el archivo (histórico)</strong><small>Se ejecutan todas las filas del Excel, sin escribir fechas.</small></span>
-          </label>
-        </div>
-        {% for error in form.mode.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-      {% endif %}
-      <div data-range>
-        <div class="form-group" data-period-group>
-          <label class="form-label" for="period">Periodo</label>
-          <select class="form-control" id="period" data-period-select></select>
-          <p class="field-help">Las fechas se llenan solas. Puede cambiarlas si necesita otro rango.</p>
-        </div>
-        <div class="form-grid">
-          {% include "partials/form_field.html" with field=form.start %}
-          {% include "partials/form_field.html" with field=form.end %}
-        </div>
+        {% endif %}
+        <label class="severity-option" data-historic-option>
+          <input type="radio" name="mode" value="historico"{% if form.mode.value == "historico" %} checked{% endif %}>
+          <span><strong>Todo el archivo (histórico)</strong><small>Se ejecutan todas las filas del Excel, sin escribir fechas.</small><small data-historic-left hidden></small></span>
+        </label>
+      </div>
+      {% for error in form.mode.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      <div data-ranges>
+        {{ form.ranges.management_form }}
+        {% for range in form.ranges %}
+          <div class="range-row" data-range-row>
+            <div class="range-head" data-range-head hidden>
+              <p class="form-label">Rango {{ forloop.counter }}</p>
+              {% if forloop.counter > 2 %}<button type="button" class="btn btn-link" data-range-remove>Quitar</button>{% endif %}
+            </div>
+            <div class="range-fields">
+              <div class="form-group" data-period-group>
+                <label class="form-label" for="period-{{ forloop.counter0 }}">Periodo</label>
+                <select class="form-control" id="period-{{ forloop.counter0 }}" data-period-select></select>
+              </div>
+              {% include "partials/form_field.html" with field=range.start %}
+              {% include "partials/form_field.html" with field=range.end %}
+            </div>
+            <p class="field-error" data-range-error hidden></p>
+          </div>
+        {% endfor %}
+        <button type="button" class="btn btn-outline btn-sm" data-range-add hidden>{% include "partials/icon.html" with name="plus" size=16 %}Agregar otro rango</button>
+        <p class="field-help">Al elegir un periodo las fechas se llenan solas, y puede cambiarlas.{% if form.limits.max_months %} Cada rango puede abarcar hasta {{ form.limits.max_months }} meses.{% endif %}</p>
       </div>
     </fieldset>
 

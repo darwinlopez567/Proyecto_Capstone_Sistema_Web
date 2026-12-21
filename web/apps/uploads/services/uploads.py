@@ -20,8 +20,7 @@ XLSM = "application/vnd.ms-excel.sheet.macroEnabled.12"
 class NewUpload:
     plants: list[Plant]
     category: Category
-    start: date | None
-    end: date | None
+    ranges: list[tuple[date, date]]
     is_historic: bool
     file_name: str
     content: bytes
@@ -38,6 +37,11 @@ class PendingUpload:
     def load(self) -> Load:
         return self.loads[0]
 
+    @property
+    def period_text(self) -> str:
+        loads = sorted(self.loads, key=lambda load: load.period_start or date.min)
+        return ", ".join(dict.fromkeys(load.period_text for load in loads))
+
 
 class UploadService:
     def __init__(self, loads: LoadRepository, storage: FileStorage, audit: AuditLogger):
@@ -53,8 +57,7 @@ class UploadService:
         self.loads.create_pending(
             [plant.pk for plant in data.plants],
             category_id=data.category.pk,
-            period_start=data.start,
-            period_end=data.end,
+            ranges=[(None, None)] if data.is_historic else data.ranges,
             is_historic=data.is_historic,
             user_id=user.pk,
             original_file_id=file_id,
@@ -87,7 +90,7 @@ class UploadService:
             PendingUpload(
                 file=files[file_id],
                 loads=loads,
-                plants=", ".join(sorted(plants[load.plant_id] for load in loads)),
+                plants=", ".join(sorted({plants[load.plant_id] for load in loads})),
                 category=categories[loads[0].category_id],
             )
             for file_id, loads in groups.items()
@@ -98,7 +101,7 @@ class UploadService:
             "Archivo": upload.file.name,
             "Plantas": upload.plants,
             "Categoría": upload.category,
-            "Datos a ejecutar": upload.load.period_text,
+            "Datos a ejecutar": upload.period_text,
         }
         entry = AuditEntry(
             user.pk,

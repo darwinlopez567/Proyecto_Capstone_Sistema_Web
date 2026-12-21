@@ -6,9 +6,9 @@
   var data = JSON.parse(source.textContent);
   var plant = form.querySelector("[name='plant']");
   var category = form.querySelector("[name='category']");
-  var period = form.querySelector("[data-period-select]");
-  var start = form.querySelector("[name='start']");
-  var end = form.querySelector("[name='end']");
+  var addRange = form.querySelector("[data-range-add]");
+  var historicOption = form.querySelector("[data-historic-option]");
+  var historicLeft = form.querySelector("[data-historic-left]");
   var file = form.querySelector("[name='file']");
   var zone = form.querySelector("[data-drop-zone]");
   var fileName = form.querySelector("[data-file-name]");
@@ -18,9 +18,20 @@
   var emptyText = fileName.textContent;
   var categoryOptions = Array.from(category.options);
 
-  function isHistoric() {
-    var mode = form.querySelector("[name='mode']:checked");
-    return !!mode && mode.value === "historico";
+  var rows = Array.from(form.querySelectorAll("[data-range-row]")).map(function (box) {
+    return {
+      box: box,
+      head: box.querySelector("[data-range-head]"),
+      period: box.querySelector("[data-period-select]"),
+      start: box.querySelector("[name$='-start']"),
+      end: box.querySelector("[name$='-end']"),
+      error: box.querySelector("[data-range-error]"),
+    };
+  });
+  var visibleRanges = Math.max(2, rows.filter(function (row) { return row.start.value || row.end.value; }).length);
+
+  function mode() {
+    return form.querySelector("[name='mode']:checked").value;
   }
 
   function plantIds() {
@@ -43,30 +54,94 @@
     if (category.selectedIndex === -1) category.value = "";
   }
 
-  function matchPeriod() {
-    var options = Array.from(period.options);
-    var match = options.find(function (option) {
-      return option.dataset.start === start.value && option.dataset.end === end.value;
+  function matchPeriod(row) {
+    var match = Array.from(row.period.options).find(function (option) {
+      return option.dataset.start === row.start.value && option.dataset.end === row.end.value;
     });
-    period.value = match ? match.value : "";
+    row.period.value = match ? match.value : "";
   }
 
   function refreshPeriods(keepDates) {
     var info = data.categories[category.value];
     var options = info ? data.periods[info.frequency] : [];
-    period.replaceChildren(new Option("Otras fechas", ""));
-    options.forEach(function (item, index) {
-      var option = new Option(item.label, String(index));
-      option.dataset.start = item.start;
-      option.dataset.end = item.end;
-      period.add(option);
+    rows.forEach(function (row, position) {
+      row.period.replaceChildren(new Option("Otras fechas", ""));
+      options.forEach(function (item, index) {
+        var option = new Option(item.label, String(index));
+        option.dataset.start = item.start;
+        option.dataset.end = item.end;
+        row.period.add(option);
+      });
+      row.box.querySelector("[data-period-group]").hidden = !options.length;
+      if (!keepDates) {
+        var first = position === 0 && options.length;
+        row.start.value = first ? options[0].start : "";
+        row.end.value = first ? options[0].end : "";
+      }
+      matchPeriod(row);
     });
-    form.querySelector("[data-period-group]").hidden = !options.length;
-    if (!keepDates) {
-      start.value = options.length ? options[0].start : "";
-      end.value = options.length ? options[0].end : "";
+  }
+
+  function lastAllowedDay(start, months) {
+    var parts = start.split("-").map(Number);
+    var day = new Date(Date.UTC(parts[0], parts[1] - 1 + months, parts[2]));
+    // Si el mes final es más corto, se toma su último día.
+    var overflow = day.getUTCDate() !== parts[2];
+    day.setUTCDate(overflow ? 0 : day.getUTCDate() - 1);
+    return day.toISOString().slice(0, 10);
+  }
+
+  function rangeProblem(row, previous) {
+    var months = Number(form.dataset.maxMonths);
+    if (!row.start.value || !row.end.value) return "";
+    if (row.start.value > row.end.value) return "La fecha final no puede ser anterior a la inicial.";
+    if (months && row.end.value > lastAllowedDay(row.start.value, months)) {
+      return "El rango no puede pasar de " + months + " meses.";
     }
-    matchPeriod();
+    var overlaps = previous.some(function (other) {
+      return other.start.value && other.end.value &&
+        row.start.value <= other.end.value && other.start.value <= row.end.value;
+    });
+    return overlaps ? "Este rango repite fechas de otro." : "";
+  }
+
+  function refreshRanges() {
+    var several = mode() === "rangos";
+    var count = several ? Math.min(visibleRanges, rows.length) : 1;
+    var valid = true;
+    form.querySelector("[data-ranges]").hidden = mode() === "historico";
+    addRange.hidden = !several || count >= rows.length;
+    rows.forEach(function (row, index) {
+      var shown = index < count;
+      row.box.hidden = !shown;
+      row.head.hidden = !several;
+      row.start.disabled = row.end.disabled = !shown;
+      if (!shown) return;
+      var problem = rangeProblem(row, rows.slice(0, index));
+      row.error.textContent = problem;
+      row.error.hidden = !problem;
+      var empty = !row.start.value && !row.end.value;
+      if (problem || (empty ? index === 0 : !row.start.value || !row.end.value)) valid = false;
+    });
+    return mode() === "historico" || valid;
+  }
+
+  function refreshHistoric() {
+    var left = plantIds().filter(function (id) {
+      return (data.categories_by_plant[id] || []).indexOf(Number(category.value)) !== -1;
+    }).map(function (id) {
+      return data.historic_left[id][category.value];
+    });
+    var limited = data.max_historic !== null && left.length > 0;
+    var lowest = limited ? Math.min.apply(null, left) : null;
+    var input = historicOption.querySelector("input");
+    historicLeft.hidden = !limited;
+    historicLeft.textContent = lowest === 0
+      ? "Ya usó sus " + data.max_historic + " cargas históricas de esta categoría. Pida al administrador otra carga."
+      : "Disponibles: " + lowest + " de " + data.max_historic + " en esta categoría.";
+    input.disabled = lowest === 0;
+    historicOption.classList.toggle("is-locked", lowest === 0);
+    if (input.disabled && input.checked) form.querySelector("[name='mode'][value='rango']").checked = true;
   }
 
   function setStep(name, enabled) {
@@ -79,11 +154,11 @@
     var info = data.categories[category.value];
     var hasPlant = plantIds().length > 0;
     var hasCategory = hasPlant && !!info && info.ready;
-    var hasDates = isHistoric() || (start.value && end.value && start.value <= end.value);
+    refreshHistoric();
+    var hasDates = refreshRanges();
     form.querySelector("[data-not-ready]").hidden = !info || info.ready;
     frequency.hidden = !info;
     frequency.textContent = info ? "Entrega " + info.frequency_label + "." : "";
-    form.querySelector("[data-range]").hidden = isHistoric();
     setStep("category", hasPlant);
     setStep("period", hasCategory);
     setStep("file", hasCategory && hasDates);
@@ -118,15 +193,35 @@
     refreshPeriods();
     refresh();
   });
-  period.addEventListener("change", function () {
-    var option = period.selectedOptions[0];
-    start.value = option.dataset.start || "";
-    end.value = option.dataset.end || "";
+  rows.forEach(function (row) {
+    row.period.addEventListener("change", function () {
+      var option = row.period.selectedOptions[0];
+      row.start.value = option.dataset.start || "";
+      row.end.value = option.dataset.end || "";
+      refresh();
+    });
+    [row.start, row.end].forEach(function (input) {
+      input.addEventListener("input", function () {
+        matchPeriod(row);
+        refresh();
+      });
+    });
+  });
+  addRange.addEventListener("click", function () {
+    visibleRanges += 1;
     refresh();
   });
-  [start, end].forEach(function (input) {
-    input.addEventListener("input", function () {
-      matchPeriod();
+  form.querySelectorAll("[data-range-remove]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var index = rows.findIndex(function (row) { return row.box.contains(button); });
+      for (; index < rows.length - 1; index += 1) {
+        rows[index].start.value = rows[index + 1].start.value;
+        rows[index].end.value = rows[index + 1].end.value;
+        matchPeriod(rows[index]);
+      }
+      rows[index].start.value = rows[index].end.value = "";
+      matchPeriod(rows[index]);
+      visibleRanges -= 1;
       refresh();
     });
   });
@@ -147,6 +242,6 @@
   });
 
   refreshCategories();
-  refreshPeriods(!!(start.value || end.value));
+  refreshPeriods(rows.some(function (row) { return row.start.value || row.end.value; }));
   refresh();
 })();
