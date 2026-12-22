@@ -36,4 +36,4 @@ def test_catalogo_de_reglas_con_parametros():
     assert by_code["coherencia_dictamen"]["etapa"] == "entre_columnas"
     assert "coherencia_cumplimiento" not in by_code
     assert by_code["rango"]["parametros"]["maximo"]
-    assert len(by_code) == 12
+    assert len(by_code) == 13

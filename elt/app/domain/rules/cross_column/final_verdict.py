@@ -2,7 +2,7 @@ import pandas as pd
 
 from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, Rule
 from app.domain.rules.registry import registry
-from app.domain.values import normalize_compliance
+from app.domain.values import is_blank, normalize_compliance
 
 
 @registry.register
@@ -30,7 +30,17 @@ class FinalVerdictRule(Rule):
             values = {normalize_compliance(record[c]) for c in columns}
             expected = "NC" if "NC" in values else "C" if "C" in values else None
             written = normalize_compliance(record[verdict_column])
-            if expected and written in ("C", "NC") and written != expected:
+            if expected and written == "NA" and is_blank(record[verdict_column]):
+                violations.append(
+                    self.violation(
+                        int(record[ROW_NUMBER]),
+                        verdict_column,
+                        record[verdict_column],
+                        f"El dictamen está vacío, pero según los análisis debería ser {expected}",
+                        f"Escriba {expected} en el dictamen final",
+                    )
+                )
+            elif expected and written in ("C", "NC") and written != expected:
                 violations.append(
                     self.violation(
                         int(record[ROW_NUMBER]),
