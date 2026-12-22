@@ -62,6 +62,7 @@ class CategoryConfig:
     rule_version_id: int | None = None
     sheet_name: str | None = None
     header_row: int = 1
+    catalogs: dict[str, list[str]] = field(default_factory=dict)
 
     def column_by_role(self, role: str) -> str | None:
         return next((c.name for c in self.columns if c.role == role), None)

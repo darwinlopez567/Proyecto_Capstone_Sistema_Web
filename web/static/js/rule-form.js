@@ -48,8 +48,21 @@
     });
   }
 
+  // En la lista permitida, las columnas con catálogo muestran sus valores.
+  function refreshCatalogs() {
+    var checked = Array.prototype.map.call(
+      form.querySelectorAll("input[name='columns']:checked"),
+      function (input) { return input.value; }
+    );
+    form.querySelectorAll("[data-catalog-column]").forEach(function (box) {
+      box.hidden = checked.indexOf(box.dataset.catalogColumn) === -1;
+    });
+  }
+
   select.addEventListener("change", refresh);
   form.addEventListener("change", refreshValues);
+  form.addEventListener("change", refreshCatalogs);
   refresh();
   refreshValues();
+  refreshCatalogs();
 })();

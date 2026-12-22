@@ -37,7 +37,9 @@ DESCRIBERS = {
     "formato": lambda c, p: (
         f"Patrón {p.get('patron')}" if p.get("formato") == "patron" else _FORMATS.get(p.get("formato"), "")
     ),
-    "lista_permitida": lambda c, p: f"Uno de: {text(p.get('valores'))}",
+    "lista_permitida": lambda c, p: (
+        f"Uno de: {text(p.get('valores'))}" if p.get("valores") else "Según el catálogo"
+    ),
     "valor_cumplimiento": lambda c, p: "C, NC o N/A",
     "sin_caracteres_raros": lambda c, p: "Sin espacios de más ni caracteres ocultos",
     "sin_duplicados": lambda c, p: "Sin filas repetidas en " + " + ".join(c),
@@ -45,6 +47,7 @@ DESCRIBERS = {
     "comparacion": lambda c, p: (
         f"«{(c + ['?'])[0]}» {_OPERATORS.get(p.get('operador'), '')} «{(c + ['?', '?'])[1]}»"
     ),
+    "cumplimiento_completo": lambda c, p: "Con resultado C o NC; sin resultado N/A o vacío",
     "coherencia_dictamen": lambda c, p: "El dictamen final coincide con los C/NC de la fila",
 }
 

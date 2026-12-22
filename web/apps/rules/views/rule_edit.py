@@ -17,8 +17,9 @@ from .helpers import can_configure, draft_or_message
 def _rule_form(request, category, draft, rule=None):
     service = rule_service()
     columns = service.columns(category.pk)
+    catalogs = service.catalogs(category.pk)
     data = request.POST if request.method == "POST" else None
-    form = RuleForm(data, columns=columns, rule=rule)
+    form = RuleForm(data, columns=columns, rule=rule, catalogs=catalogs)
     if form.is_valid():
         try:
             service.save_rule(rule, draft, request.user, **form.rule_data)
@@ -28,7 +29,14 @@ def _rule_form(request, category, draft, rule=None):
             messages.success(request, "Se guardó la regla en el borrador.")
             return redirect("rules:draft", category_id=category.pk)
     types = {t.code: {"columns": t.columns, "help": t.help} for t in RULE_TYPES}
-    context = {"category": category, "draft": draft, "form": form, "rule": rule, "rule_types": types}
+    context = {
+        "category": category,
+        "draft": draft,
+        "form": form,
+        "rule": rule,
+        "rule_types": types,
+        "catalogs": catalogs,
+    }
     return render(request, "rules/rule_form.html", context)
 
 

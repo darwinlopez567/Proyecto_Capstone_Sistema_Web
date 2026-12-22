@@ -28,6 +28,8 @@ class RuleType:
     help: str
     columns: str = MANY
     params: tuple[Param, ...] = field(default_factory=tuple)
+    # False: ya no se ofrece para reglas nuevas (las guardadas siguen funcionando).
+    selectable: bool = True
 
     @property
     def is_cross(self) -> bool:

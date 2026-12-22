@@ -107,3 +107,56 @@ def test_dictamen_debe_coincidir_con_los_analisis():
 def test_dictamen_sin_columna_no_reporta_nada():
     data = frame(**{"AFLA C/NC": ["NC"]})
     assert violations("coherencia_dictamen", [], data, RuleContext(analyses=[AFLA])) == []
+
+
+def test_condicional_reconoce_no_cumple_y_numeros_iguales():
+    data = frame(A=["No cumple", "NC", "C", "5,0"], B=["", "", "", ""])
+    found = violations(
+        "condicional", ["A", "B"], data, si_condicion="=", si_valor="NC", entonces_condicion="no_vacio"
+    )
+    assert [v.row for v in found] == [2, 3]
+    found = violations(
+        "condicional", ["A", "B"], data, si_condicion="=", si_valor="5", entonces_condicion="no_vacio"
+    )
+    assert [v.row for v in found] == [5]
+
+
+def test_condicional_compara_fechas():
+    data = frame(F=["03/05/2024", "01/01/2023"], B=["", ""])
+    found = violations(
+        "condicional",
+        ["F", "B"],
+        data,
+        si_condicion=">=",
+        si_valor="01/01/2024",
+        entonces_condicion="no_vacio",
+    )
+    assert [v.row for v in found] == [2]
+
+
+def test_dictamen_vacio_con_analisis_evaluados():
+    data = frame(**{"AFLA C/NC": ["C", "N/A"], "FUMO C/NC": ["NC", ""], "DICTAMEN": ["", ""]})
+    roles = {"DICTAMEN_FINAL": "DICTAMEN"}
+    found = violations("coherencia_dictamen", [], data, RuleContext(analyses=[AFLA, FUMO], roles=roles))
+    assert [(v.row, v.correction) for v in found] == [(2, "Escriba NC en el dictamen final")]
+
+
+def test_resultado_y_cnc_completos():
+    data = frame(
+        **{
+            "AFLA": ["4", "5", "", "", "7"],
+            "AFLA C/NC": ["C", "", "N/A", "NC", "No cumple"],
+            "FUMO": ["", "1", "", "", ""],
+            "FUMO C/NC": ["", "c", "", "", ""],
+        }
+    )
+    found = violations("cumplimiento_completo", [], data, RuleContext(analyses=[AFLA, FUMO]))
+    assert [(v.row, v.column) for v in found] == [(3, "AFLA C/NC"), (5, "AFLA C/NC")]
+    assert found[0].correction == "Escriba C o NC"
+    assert "no tiene resultado" in found[1].reason
+
+
+def test_resultado_y_cnc_completos_solo_en_los_analisis_elegidos():
+    data = frame(**{"AFLA": ["4"], "AFLA C/NC": [""], "FUMO": ["1"], "FUMO C/NC": [""]})
+    found = violations("cumplimiento_completo", ["FUMO C/NC"], data, RuleContext(analyses=[AFLA, FUMO]))
+    assert [v.column for v in found] == ["FUMO C/NC"]
