@@ -73,5 +73,5 @@ class RegistrationService:
         details = describe(user, self.users.plant_names(user), user.categories.all())
         if data.role != Role.ADMIN:
             details |= describe_permissions(user.permissions_by_module())
-        log_user_action(self.audit, admin, "crear_usuario", user, new=details)
+        log_user_action(self.audit, admin, "crear_usuario", user, new=details, before=None)
         return user, password
