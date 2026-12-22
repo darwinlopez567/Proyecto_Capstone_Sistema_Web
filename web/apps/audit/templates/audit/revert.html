@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% load audit_tags %}
+{% block title %}Revertir cambio{% endblock %}
+{% block page_title %}Trazabilidad{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'audit:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a la bitácora</a>
+    <h1>Revertir cambio</h1>
+    <p>{{ entry.action|action_label }} · {{ entry.user_email|default:"Sistema" }} · {{ entry.created_at|date:"d/m/Y H:i" }}{% if check.title %} · {{ check.title }}{% endif %}</p>
+  </div>
+</div>
+
+{% if not check.possible %}
+  <div class="alert alert-warning"><p>{{ check.reason }}</p></div>
+{% else %}
+  <div class="alert alert-info"><p>Se devolverá el elemento a como estaba antes de esta acción. La bitácora no se borra: la reversión queda como una acción nueva con su motivo.</p></div>
+
+  <section class="card table-card revert-preview">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Campo</th><th>Ahora</th><th>Después de revertir</th></tr></thead>
+        <tbody>
+          {% for row in check.rows %}
+          <tr{% if row.now != row.after %} class="is-changed"{% endif %}>
+            <td><strong>{{ row.field }}</strong></td>
+            <td>{{ row.now }}</td>
+            <td>{% if row.now != row.after %}<strong>{{ row.after }}</strong>{% else %}<span class="muted">Sin cambio</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <form method="post" class="card form-card" novalidate>
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label" for="motivo">Motivo de la reversión</label>
+      <textarea class="form-control" id="motivo" name="motivo" rows="3" required maxlength="500">{{ reason }}</textarea>
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-outline" href="{% url 'audit:index' %}">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Revertir cambio</button>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

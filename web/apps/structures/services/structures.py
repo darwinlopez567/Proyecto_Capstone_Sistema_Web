@@ -11,6 +11,7 @@ from apps.structures.repositories import StructureRepository
 from core.interfaces import AuditEntry, AuditLogger
 from core.models import Category
 from core.modules import Module
+from core.revert import payload, snapshot
 
 from .header_import import compare_with_columns, merge_columns
 from .powerbi_names import default_column_name
@@ -97,18 +98,23 @@ class StructureService:
             raise StructureError(
                 f"La versión {version.number} no cumple las reglas actuales: {' '.join(review.problems)}"
             )
+        before = snapshot("estructura", version.category_id)
         previous = self.repository.activate(version)
         self.views.refresh(version.category)
         new = {"Versión": version.number, "Reemplaza a": previous.number if previous else "—"}
-        self._log(admin, "activar_estructura", version, new=new)
+        self._log(
+            admin, "activar_estructura", version, new=new, revert=self._revert(version.category_id, before)
+        )
         return previous
 
     def deactivate(self, category: Category, admin) -> StructureVersion:
         """Deja la categoría sin versión vigente: no se aceptan cargas hasta activar una."""
+        before = snapshot("estructura", category.pk)
         current = self.repository.deactivate(category.pk)
         if current is None:
             raise StructureError(f"{category.name} no tiene una estructura vigente.")
-        self._log(admin, "desactivar_estructura", current, old={"Versión": current.number})
+        revert = self._revert(category.pk, before)
+        self._log(admin, "desactivar_estructura", current, old={"Versión": current.number}, revert=revert)
         return current
 
     def _editable(self, version: StructureVersion) -> None:
@@ -204,6 +210,7 @@ class StructureService:
             raise StructureError("Corrija los problemas de la estructura antes de publicarla.")
         if notes:
             self.repository.save_settings(draft, notes=notes)
+        before = snapshot("estructura", draft.category_id)
         previous = self.repository.publish(draft, admin.pk, timezone.now())
         self.views.refresh(draft.category)
         new_columns = list(self.repository.columns(draft))
@@ -216,7 +223,9 @@ class StructureService:
             "Quitadas": ", ".join(changes["removed"]) or "—",
             "Modificadas": ", ".join(changes["changed"]) or "—",
         }
-        self._log(admin, "publicar_estructura", draft, new=summary)
+        self._log(
+            admin, "publicar_estructura", draft, new=summary, revert=self._revert(draft.category_id, before)
+        )
         return draft
 
     def discard(self, draft: StructureVersion, admin) -> None:
@@ -249,7 +258,11 @@ class StructureService:
             "Cumplimiento": analysis.compliance_column or "—",
         }
 
-    def _log(self, admin, action, item, old=None, new=None, entity="estructura") -> None:
+    @staticmethod
+    def _revert(category_id: int, before: dict) -> dict:
+        return payload("estructura", category_id, before)
+
+    def _log(self, admin, action, item, old=None, new=None, entity="estructura", revert=None) -> None:
         entry = AuditEntry(
             admin.pk,
             Module.STRUCTURES,
@@ -258,5 +271,6 @@ class StructureService:
             str(item.pk),
             json.dumps(old, ensure_ascii=False) if old else None,
             json.dumps(new, ensure_ascii=False) if new else None,
+            revert=revert,
         )
         self.audit.log(entry)
