@@ -32,7 +32,7 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Detalle</th><th>IP</th></tr>
+        <tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Detalle</th><th>IP</th>{% if can_revert %}<th><span class="sr-only">Revertir</span></th>{% endif %}</tr>
       </thead>
       <tbody>
         {% for entry in page.object_list %}
@@ -54,6 +54,15 @@
             {% endif %}
           </td>
           <td class="nowrap muted">{{ entry.ip_address|default:"—" }}</td>
+          {% if can_revert %}
+          <td class="nowrap">
+            {% if entry.pk in reverted %}
+              <span class="badge badge-blue">Revertido</span>
+            {% elif entry.revert_data %}
+              <a class="btn btn-outline btn-sm" href="{% url 'audit:revert' entry.pk %}">Revertir</a>
+            {% endif %}
+          </td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>

@@ -68,7 +68,7 @@ class ValidationEngine:
     def validate(self, data: pd.DataFrame, config: CategoryConfig) -> ValidationReport:
         data, warnings = clean_compliance(data, config)
         report = ValidationReport(violations=warnings)
-        context = RuleContext(analyses=config.analyses, roles=config.roles())
+        context = RuleContext(analyses=config.analyses, roles=config.roles(), catalogs=config.catalogs)
         configured = [self._registry.build(rule, context) for rule in config.rules]
         stages = [
             [self._registry.build(rule, context) for rule in structure_rules(config)],

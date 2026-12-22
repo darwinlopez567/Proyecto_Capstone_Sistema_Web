@@ -50,6 +50,22 @@ class Line(models.Model):
         return self.name
 
 
+class SampleClass(models.Model):
+    id = models.AutoField(primary_key=True, db_column="clase_muestra_id")
+    name = models.CharField("nombre", max_length=25, db_column="nombre")
+    is_active = models.BooleanField("activa", default=True, db_column="activo")
+
+    class Meta:
+        managed = False
+        db_table = "[config].[clase_muestra]"
+        verbose_name = "clase de muestra"
+        verbose_name_plural = "clases de muestra"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Category(models.Model):
     class Kind(models.TextChoices):
         COMPLIANCE = "CUMPLIMIENTO", "Cumplimiento (C/NC)"

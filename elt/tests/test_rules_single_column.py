@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from app.domain.models import RuleConfig
-from app.domain.rules import ROW_NUMBER, InvalidRuleConfigError, registry
+from app.domain.rules import ROW_NUMBER, InvalidRuleConfigError, RuleContext, registry
 
 
 def frame(**columns):
@@ -115,3 +115,21 @@ def test_sin_duplicados_sobre_combinacion_de_columnas():
 def test_una_regla_necesita_al_menos_una_columna():
     with pytest.raises(InvalidRuleConfigError):
         registry.build(RuleConfig("obligatorio", []))
+
+
+def test_lista_permitida_usa_el_catalogo_segun_el_rol():
+    context = RuleContext(
+        roles={"PLANTA": "PLANTA", "NEGOCIO": "NEGOCIO"},
+        catalogs={"PLANTA": ["ABA Puembo", "ABA Durán"], "NEGOCIO": ["Avícola"]},
+    )
+    data = frame(PLANTA=["aba puembo", "ABA Durán", "Otra"], NEGOCIO=["Avícola", "ABA Puembo", "asd"])
+    rule = registry.build(RuleConfig("lista_permitida", ["PLANTA", "NEGOCIO"], {}), context)
+    found = rule.validar(data)
+    assert [(v.row, v.column) for v in found] == [(4, "PLANTA"), (3, "NEGOCIO"), (4, "NEGOCIO")]
+    assert "no está en el catálogo" in found[0].reason
+
+
+def test_lista_permitida_sin_rol_sigue_pidiendo_valores():
+    context = RuleContext(roles={"PLANTA": "PLANTA"}, catalogs={"PLANTA": ["ABA Puembo"]})
+    with pytest.raises(InvalidRuleConfigError):
+        registry.build(RuleConfig("lista_permitida", ["PLANTA", "ANALISTA"], {}), context)

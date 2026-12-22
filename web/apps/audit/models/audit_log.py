@@ -19,6 +19,8 @@ class AuditLog(models.Model):
     old_value = models.TextField("valor anterior", null=True, db_column="valor_anterior")
     new_value = models.TextField("valor nuevo", null=True, db_column="valor_nuevo")
     ip_address = models.CharField("dirección IP", max_length=45, null=True, db_column="direccion_ip")
+    revert_data = models.TextField("datos para revertir", null=True, db_column="datos_revertir")
+    reverts_id = models.BigIntegerField("revierte el registro", null=True, db_column="revierte_id")
 
     class Meta:
         managed = False

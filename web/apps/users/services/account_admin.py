@@ -8,6 +8,7 @@ from apps.users.repositories import UserRepository
 from core.interfaces import AuditLogger
 from core.module_permissions import role_defaults
 from core.permissions import Role
+from core.revert import snapshot
 from core.services import queue_email
 
 from .registration import PLANT_SCOPED_ROLES
@@ -44,6 +45,7 @@ class AccountAdminService:
         if role != user.role:
             self._check_admin_removal(user, admin, "cambiar el rol de")
         before = _data(user)
+        state = snapshot("usuario", user.pk)
         role_changed = role != user.role
         user.first_name, user.last_name, user.email, user.role = first_name, last_name, email, role
         user.save(update_fields=["first_name", "last_name", "email", "role"])
@@ -53,7 +55,7 @@ class AccountAdminService:
                 self.users.set_scope(user, [], [])
         after = _data(user)
         if before != after:
-            log_user_action(self.audit, admin, "editar_usuario", user, before, after)
+            log_user_action(self.audit, admin, "editar_usuario", user, before, after, before=state)
         return role_changed and role in PLANT_SCOPED_ROLES and not user.plants.exists()
 
     def set_active(self, user, admin, active: bool) -> None:
@@ -61,8 +63,10 @@ class AccountAdminService:
             return
         if not active:
             self._check_admin_removal(user, admin, "desactivar")
+        state = snapshot("usuario", user.pk)
         self.users.set_active(user, active)
-        log_user_action(self.audit, admin, "activar_usuario" if active else "desactivar_usuario", user)
+        action = "activar_usuario" if active else "desactivar_usuario"
+        log_user_action(self.audit, admin, action, user, before=state)
 
     @transaction.atomic
     def unlock(self, user, admin, login_url: str) -> str:

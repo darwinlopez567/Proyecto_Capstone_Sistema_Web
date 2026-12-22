@@ -43,6 +43,7 @@ ACTIONS = {
     "crear_limite": ("Creó límite", "amber"),
     "editar_limite": ("Editó límite", "blue"),
     "eliminar_limite": ("Eliminó límite", "red"),
+    "revertir_cambio": ("Revirtió un cambio", "amber"),
 }
 
 

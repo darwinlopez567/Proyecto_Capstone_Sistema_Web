@@ -22,7 +22,7 @@ def _used_columns(rule) -> list[str]:
     return list(rule.columns) + extra
 
 
-def review_rules(rules: list, columns: list[str]) -> RuleReview:
+def review_rules(rules: list, columns: list[str], catalogs: dict | None = None) -> RuleReview:
     review = RuleReview()
     if not columns:
         review.problems.append(
@@ -37,7 +37,9 @@ def review_rules(rules: list, columns: list[str]) -> RuleReview:
         label = rule_type.label if rule_type else rule.rule_type
         missing = [c for c in _used_columns(rule) if c not in columns]
         errors = (
-            validate_rule(rule.rule_type, list(rule.columns), rule.params, columns) if not missing else []
+            validate_rule(rule.rule_type, list(rule.columns), rule.params, columns, catalogs)
+            if not missing
+            else []
         )
         if missing:
             review.problems.append(f"«{label}» usa columnas que ya no existen: {', '.join(missing)}.")

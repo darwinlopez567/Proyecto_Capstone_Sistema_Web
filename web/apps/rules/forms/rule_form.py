@@ -5,6 +5,7 @@ from django import forms
 
 from apps.rules.models import Severity
 from apps.rules.rule_types import PAIR, RULE_TYPES, get_type, validate_rule
+from apps.rules.rule_types.catalog import RETIRED_FORMATS
 from core.forms import StyledFormMixin
 
 
@@ -12,10 +13,11 @@ def field_name(code: str, param: str) -> str:
     return f"{code}__{param}"
 
 
-def _type_choices():
+def _type_choices(current: str | None = None):
     groups: dict[str, list] = {}
     for rule_type in RULE_TYPES:
-        groups.setdefault(rule_type.group, []).append((rule_type.code, rule_type.label))
+        if rule_type.selectable or rule_type.code == current:
+            groups.setdefault(rule_type.group, []).append((rule_type.code, rule_type.label))
     return [("", "Elija un tipo de regla"), *groups.items()]
 
 
@@ -68,11 +70,13 @@ class RuleForm(StyledFormMixin, forms.Form):
         help_text="Aparece en el archivo de errores. Vacío: el sistema escribe uno automático.",
     )
 
-    def __init__(self, *args, columns: list[str], rule=None, **kwargs):
+    def __init__(self, *args, columns: list[str], rule=None, catalogs: dict | None = None, **kwargs):
         if rule is not None and "initial" not in kwargs:
             kwargs["initial"] = self._initial(rule)
         super().__init__(*args, **kwargs)
         self.available = columns
+        self.catalogs = catalogs or {}
+        self.fields["rule_type"].choices = _type_choices(rule.rule_type if rule else None)
         choices = [(c, c) for c in columns]
         self.fields["columns"].choices = choices
         self.fields["column_a"].choices = [("", "Elija la columna A"), *choices]
@@ -81,7 +85,13 @@ class RuleForm(StyledFormMixin, forms.Form):
             for param in rule_type.params:
                 field = _param_field(param, columns)
                 self.fields[field_name(rule_type.code, param.name)] = field
+        self._hide_retired_formats(rule)
         self._style_new_fields()
+
+    def _hide_retired_formats(self, rule) -> None:
+        field = self.fields[field_name("formato", "formato")]
+        keep = rule.params.get("formato") if rule and rule.rule_type == "formato" else None
+        field.choices = [c for c in field.choices if c[0] not in RETIRED_FORMATS or c[0] == keep]
 
     def _style_new_fields(self):
         for field in self.fields.values():
@@ -132,7 +142,7 @@ class RuleForm(StyledFormMixin, forms.Form):
         else:
             columns = list(cleaned.get("columns") or [])
         params = self._params(rule_type)
-        for error in validate_rule(rule_type.code, columns, params, self.available):
+        for error in validate_rule(rule_type.code, columns, params, self.available, self.catalogs):
             self.add_error(None, error)
         self.rule_data = {
             "rule_type": rule_type.code,
