@@ -5,7 +5,7 @@ from apps.rules.rule_types import RULE_TYPES, describe_condition, get_type, vali
 COLUMNS = ["A", "B", "C"]
 
 
-def test_catalog_has_the_twelve_engine_types():
+def test_catalog_has_the_engine_types():
     codes = {t.code for t in RULE_TYPES}
     assert codes == {
         "obligatorio",
@@ -18,8 +18,10 @@ def test_catalog_has_the_twelve_engine_types():
         "sin_duplicados",
         "condicional",
         "comparacion",
+        "cumplimiento_completo",
         "coherencia_dictamen",
     }
+    assert not get_type("valor_cumplimiento").selectable
     assert get_type("condicional").is_cross
     assert not get_type("rango").is_cross
 
@@ -64,3 +66,11 @@ def test_describe_condition_in_plain_spanish():
     assert describe_condition("sin_duplicados", ["A", "B"], {}) == "Sin filas repetidas en A + B"
     assert describe_condition("formato", ["A"], {"formato": "patron", "patron": "X\\d"}) == "Patrón X\\d"
     assert describe_condition("otro", [], {}) == "otro"
+
+
+def test_allowed_values_use_the_catalog_for_catalog_columns():
+    catalogs = {"A": {"label": "Plantas", "values": ["ABA Puembo"]}}
+    assert validate_rule("lista_permitida", ["A"], {}, COLUMNS, catalogs) == []
+    errors = validate_rule("lista_permitida", ["A", "B"], {}, COLUMNS, catalogs)
+    assert errors == ["Escriba los valores permitidos de: B."]
+    assert describe_condition("lista_permitida", ["A"], {}) == "Según el catálogo"

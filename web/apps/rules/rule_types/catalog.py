@@ -3,6 +3,8 @@
 from .base import OPTIONAL, PAIR, Param, RuleType
 
 DATA_TYPES = (("NUMERO", "Número"), ("ENTERO", "Número entero"), ("FECHA", "Fecha"), ("TEXTO", "Texto"))
+# "fecha" ya no se ofrece (lo cubre Tipo de dato), pero se conserva para las reglas guardadas.
+RETIRED_FORMATS = ("fecha",)
 FORMATS = (
     ("fecha", "Fecha dd/mm/aaaa"),
     ("codigo_sap", "Código SAP (6 a 10 dígitos)"),
@@ -60,9 +62,15 @@ RULE_TYPES = [
         "lista_permitida",
         "Lista de valores permitidos",
         SINGLE,
-        "Solo se aceptan los valores de la lista.",
+        "Solo se aceptan los valores de la lista. Las columnas con rol Negocio, Planta, Línea o "
+        "Clase de muestra se revisan con su catálogo.",
         params=(
-            Param("valores", "Valores permitidos", "list", required=True, help="Uno por línea."),
+            Param(
+                "valores",
+                "Valores permitidos",
+                "list",
+                help="Uno por línea. Solo para las columnas que no usan un catálogo.",
+            ),
             Param("distinguir_mayusculas", "Distinguir mayúsculas y minúsculas", "bool"),
         ),
     ),
@@ -71,6 +79,7 @@ RULE_TYPES = [
         "Valor de cumplimiento",
         SINGLE,
         "Solo se acepta C, NC o N/A (también «Cumple», «No cumple»).",
+        selectable=False,
     ),
     RuleType(
         "sin_caracteres_raros",
@@ -107,6 +116,14 @@ RULE_TYPES = [
             Param("operador", "La columna A debe ser", "choice", OPERATORS, required=True),
             Param("tipo", "Comparar como", "choice", COMPARE_KINDS, required=True),
         ),
+    ),
+    RuleType(
+        "cumplimiento_completo",
+        "Resultado y C/NC completos",
+        CROSS,
+        "Si el análisis tiene resultado, su C/NC debe ser C o NC; si no tiene resultado, debe ser N/A "
+        "o quedar vacío. Revisa todos los análisis de la estructura.",
+        columns=OPTIONAL,
     ),
     RuleType(
         "coherencia_dictamen",

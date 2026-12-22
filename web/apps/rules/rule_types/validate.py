@@ -37,7 +37,9 @@ def _check_params(code: str, params: dict) -> list[str]:
     return errors
 
 
-def validate_rule(code: str, columns: list[str], params: dict, available: list[str]) -> list[str]:
+def validate_rule(
+    code: str, columns: list[str], params: dict, available: list[str], catalogs: dict | None = None
+) -> list[str]:
     rule_type = get_type(code)
     if rule_type is None:
         return [f"Tipo de regla desconocido: {code}"]
@@ -52,4 +54,8 @@ def validate_rule(code: str, columns: list[str], params: dict, available: list[s
     for param in rule_type.params:
         if param.required and params.get(param.name) in (None, "", []):
             errors.append(f"Complete «{param.label}».")
+    if code == "lista_permitida" and not params.get("valores"):
+        manual = [c for c in columns if c not in (catalogs or {})]
+        if manual:
+            errors.append(f"Escriba los valores permitidos de: {', '.join(manual)}.")
     return errors + _check_params(code, params)

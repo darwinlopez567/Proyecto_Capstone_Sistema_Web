@@ -189,3 +189,31 @@ def test_limits_tab_and_coherence_rule_removed(client, admin, category, structur
     form = client.get(f"/reglas/{category.pk}/borrador/nueva/").content.decode()
     assert "coherencia_cumplimiento" not in form
     assert client.get(f"/reglas/{category.pk}/limites/").status_code == 404
+
+
+def test_new_rule_form_hides_retired_options_and_offers_new_rule(client, admin, category, structure):
+    client.force_login(admin)
+    open_draft(client, category)
+    form = client.get(f"/reglas/{category.pk}/borrador/nueva/").content.decode()
+    assert 'value="valor_cumplimiento"' not in form
+    assert 'value="cumplimiento_completo"' in form
+    assert 'value="fecha">Fecha dd/mm/aaaa' not in form
+
+
+def test_allowed_values_show_the_plant_catalog(client, admin, category, structure):
+    from apps.structures.models import StructureColumn
+    from core.models import Plant
+
+    StructureColumn.objects.create(
+        version=structure, name="PLANTA", order=20, data_type="TEXTO", role="PLANTA"
+    )
+    Plant.objects.create(name="ABA Puembo")
+    Plant.objects.create(name="Planta cerrada", is_active=False)
+    client.force_login(admin)
+    open_draft(client, category)
+    form = client.get(f"/reglas/{category.pk}/borrador/nueva/").content.decode()
+    assert 'data-catalog-column="PLANTA"' in form
+    assert "ABA Puembo" in form and "Planta cerrada" not in form
+    add_rule(client, category, rule_type="lista_permitida", columns=["PLANTA"])
+    rule = Rule.objects.get(version__category=category)
+    assert rule.rule_type == "lista_permitida" and rule.params == {}

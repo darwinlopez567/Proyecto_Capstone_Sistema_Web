@@ -155,3 +155,4 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 .severity-option small { color: var(--muted); }
 .limit-group + .limit-group { border-top: 1px solid var(--border); }
 .rule-form .form-group[hidden], [data-kind][hidden] { display: none; }
+.catalog-lists { display: grid; gap: 12px; margin-bottom: 16px; }

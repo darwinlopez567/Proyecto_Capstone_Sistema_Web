@@ -13,6 +13,7 @@ from core.interfaces import AuditEntry, AuditLogger
 from core.models import Category
 from core.modules import Module
 
+from .catalog_lists import catalog_columns
 from .review import RuleReview, review_rules
 
 
@@ -45,6 +46,9 @@ class RuleService:
 
     def columns(self, category_id: int) -> list[str]:
         return [c.name for c in self.structures.current_columns(category_id).order_by("order")]
+
+    def catalogs(self, category_id: int) -> dict[str, dict]:
+        return catalog_columns(self.structures.current_columns(category_id))
 
     def open_draft(self, category: Category, admin) -> RuleVersion:
         draft = self.repository.draft(category.pk)
@@ -79,7 +83,11 @@ class RuleService:
     def save_rule(self, rule: Rule | None, draft: RuleVersion, admin, **fields) -> Rule:
         self._editable(draft)
         errors = validate_rule(
-            fields["rule_type"], fields["columns"], fields["params"], self.columns(draft.category_id)
+            fields["rule_type"],
+            fields["columns"],
+            fields["params"],
+            self.columns(draft.category_id),
+            self.catalogs(draft.category_id),
         )
         if errors:
             raise RuleError(" ".join(errors))
@@ -103,7 +111,7 @@ class RuleService:
 
     def review(self, version: RuleVersion) -> RuleReview:
         rules = list(self.repository.rules(version))
-        return review_rules(rules, self.columns(version.category_id))
+        return review_rules(rules, self.columns(version.category_id), self.catalogs(version.category_id))
 
     def publish(self, draft: RuleVersion, admin, notes: str = "") -> RuleVersion:
         self._editable(draft)
