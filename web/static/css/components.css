@@ -180,3 +180,6 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 .drop-zone.has-file { border-style: solid; border-color: var(--success); background: var(--success-soft); }
 .is-locked .drop-zone, .is-locked .drop-zone input { cursor: not-allowed; }
 .upload-summary { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* Histórico de cargas */
+.history-filters .form-group { min-width: 150px; }

@@ -28,6 +28,8 @@ class Load(models.Model):
     rule_version_id = models.IntegerField("versión de reglas", null=True, db_column="regla_version_id")
     status = models.CharField("estado", max_length=20, choices=Status.choices, db_column="estado")
     is_current = models.BooleanField("vigente", default=True, db_column="vigente")
+    total_rows = models.IntegerField("total de filas", null=True, db_column="total_filas")
+    valid_rows = models.IntegerField("filas válidas", null=True, db_column="filas_validas")
     created_at = models.DateTimeField("fecha de carga", default=timezone.now, db_column="creado_en")
 
     class Meta:
