@@ -4,9 +4,11 @@ from django.core.paginator import Paginator
 from django.shortcuts import render
 
 from apps.audit.forms import AuditFilterForm
+from apps.audit.models import AuditLog
 from apps.audit.repositories import AuditLogRepository
 from core.decorators import module_permission_required
 from core.modules import Module
+from core.permissions import Role
 
 PAGE_SIZE = 25
 
@@ -20,4 +22,8 @@ def log_list(request):
     query = request.GET.copy()
     query.pop("pagina", None)
     context = {"form": form, "page": page, "query": query.urlencode()}
+    if request.user.role == Role.ADMIN:
+        ids = [entry.pk for entry in page.object_list]
+        reverted = AuditLog.objects.filter(reverts_id__in=ids).values_list("reverts_id", flat=True)
+        context |= {"can_revert": True, "reverted": set(reverted)}
     return render(request, "audit/index.html", context)
