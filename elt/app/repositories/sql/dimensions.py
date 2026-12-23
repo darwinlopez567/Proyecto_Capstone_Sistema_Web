@@ -39,6 +39,7 @@ def product_id(db: Connection, cache: dict, code: str | None, description: str |
     """Busca el producto por código SAP; si no existe lo registra en config y en depurado."""
     if not code:
         return None
+    code = code[:30]
     if code not in cache:
         found = db.execute(
             text("SELECT producto_id FROM config.producto WHERE codigo_sap = :c"), {"c": code}
@@ -48,7 +49,7 @@ def product_id(db: Connection, cache: dict, code: str | None, description: str |
                 text("""
                 INSERT INTO config.producto (codigo_sap, descripcion) OUTPUT INSERTED.producto_id
                 VALUES (:c, :d)"""),
-                {"c": code[:30], "d": (description or code)[:200]},
+                {"c": code, "d": (description or code)[:200]},
             ).scalar_one()
             db.execute(
                 text("""INSERT INTO depurado.dim_producto (producto_id, codigo_sap, descripcion)

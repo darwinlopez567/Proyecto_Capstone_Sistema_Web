@@ -30,6 +30,8 @@ def clean_text(value) -> str:
 
 
 def is_blank(value) -> bool:
+    if value is not None and not isinstance(value, (str, float)):
+        return False  # números enteros y fechas
     return clean_text(value) == ""
 
 

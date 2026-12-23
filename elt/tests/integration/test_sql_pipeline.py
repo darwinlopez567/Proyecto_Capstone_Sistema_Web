@@ -120,7 +120,7 @@ def micotoxinas_file(engine) -> tuple[int, bytes]:
     return category, excel_bytes([good, bad], headers)
 
 
-def create_load(engine, category: int, content: bytes) -> int:
+def create_load(engine, category: int, content: bytes, period=("2024-05-01", "2024-05-07")) -> int:
     with SqlUnitOfWork(engine) as uow:
         file_id = uow.files.save("Micotoxinas_prueba.xlsx", content, "application/vnd.ms-excel")
         db = uow._connection
@@ -130,36 +130,85 @@ def create_load(engine, category: int, content: bytes) -> int:
         return db.execute(
             text("""
             INSERT INTO crudo.carga
-                (planta_id, categoria_id, periodo_inicio, periodo_fin, usuario_id, archivo_original_id)
-            OUTPUT INSERTED.carga_id VALUES (:p, :c, '2024-05-01', '2024-05-07', 1, :f)"""),
-            {"p": plant, "c": category, "f": file_id},
+                (planta_id, categoria_id, periodo_inicio, periodo_fin, usuario_id, archivo_original_id,
+                 vigente)
+            OUTPUT INSERTED.carga_id VALUES (:p, :c, :start, :end, 1, :f, 0)"""),
+            {"p": plant, "c": category, "f": file_id, "start": period[0], "end": period[1]},
         ).scalar_one()
 
 
-def test_procesa_una_carga_real_de_micotoxinas(engine):
-    category, content = micotoxinas_file(engine)
-    load_id = create_load(engine, category, content)
-    processor = LoadProcessor(lambda: SqlUnitOfWork(engine), ExcelReader(), ValidationEngine(registry))
-
-    result = processor.process(load_id)
-
-    assert result.status == "CON_ERRORES"
-    assert (result.total_rows, result.valid_rows, result.rejected_rows) == (2, 1, 1)
+def run(engine, load_id: int) -> None:
+    """Ejecuta la carga como lo hace el servicio: la toma por su archivo y la procesa."""
     with engine.connect() as db:
-        facts = db.execute(
+        file_id = db.execute(
+            text("SELECT archivo_original_id FROM crudo.carga WHERE carga_id = :id"), {"id": load_id}
+        ).scalar_one()
+    processor = LoadProcessor(lambda: SqlUnitOfWork(engine), ExcelReader(), ValidationEngine(registry))
+    processor.process(processor.claim(file_id))
+
+
+def state(engine, load_id: int) -> tuple:
+    with engine.connect() as db:
+        row = db.execute(
+            text("""
+            SELECT estado, vigente, total_filas, filas_validas, avance, reemplaza_carga_id
+            FROM crudo.carga WHERE carga_id = :id"""),
+            {"id": load_id},
+        ).one()
+    return tuple(row)
+
+
+def current_facts(engine, load_id: int) -> list[tuple]:
+    with engine.connect() as db:
+        rows = db.execute(
             text("""
             SELECT cumplimiento, cumplimiento_valor FROM depurado.hecho_resultado
-            WHERE carga_id = :id ORDER BY analisis_id"""),
+            WHERE carga_id = :id AND vigente = 1 ORDER BY analisis_id"""),
             {"id": load_id},
         ).all()
-        estado = db.execute(
-            text("SELECT estado FROM crudo.carga WHERE carga_id = :id"), {"id": load_id}
-        ).scalar_one()
+    return [tuple(row) for row in rows]
+
+
+def test_procesa_una_carga_real_y_la_siguiente_la_reemplaza(engine):
+    category, content = micotoxinas_file(engine)
+    first = create_load(engine, category, content)
+    run(engine, first)
+    assert state(engine, first) == ("CON_ERRORES", True, 2, 1, 100, None)
+    assert current_facts(engine, first) == [("C", 1), ("NC", 0)]
+    with engine.connect() as db:
         raw = db.execute(
-            text("SELECT COUNT(*) FROM crudo.fila WHERE carga_id = :id"), {"id": load_id}
-        ).scalar_one()
-    assert [tuple(f) for f in facts] == [("C", 1), ("NC", 0)]
-    assert estado == "CON_ERRORES" and raw == 2
+            text("SELECT COUNT(*), SUM(CAST(es_valida AS INT)) FROM crudo.fila WHERE carga_id = :id"),
+            {"id": first},
+        ).one()
+    assert tuple(raw) == (2, 1)
+
+    second = create_load(engine, category, content)
+    run(engine, second)
+    assert state(engine, second) == ("CON_ERRORES", True, 2, 1, 100, first)
+    assert state(engine, first)[1] is False
+    assert current_facts(engine, first) == []
+    assert current_facts(engine, second) == [("C", 1), ("NC", 0)]
+
+
+def test_un_rango_corto_reemplaza_solo_sus_fechas(engine):
+    category, content = micotoxinas_file(engine)
+    sheet = ExcelReader().read(content)
+    headers = [c for c in sheet.columns if c != "__fila__"]
+    values = list(sheet[headers].iloc[0])
+    day = headers.index("F. INGRESO muestreo / solicitud")
+    rows = [values[:day] + [text_day] + values[day + 1 :] for text_day in ("10/06/2024", "20/06/2024")]
+    month = create_load(engine, category, excel_bytes(rows, headers), ("2024-06-01", "2024-06-30"))
+    run(engine, month)
+    week = create_load(engine, category, excel_bytes(rows, headers), ("2024-06-17", "2024-06-23"))
+    run(engine, week)
+
+    assert state(engine, month)[1] is True and state(engine, week)[1] is True
+    assert len(current_facts(engine, month)) == 2 and len(current_facts(engine, week)) == 2
+    with engine.begin() as db:
+        # La prueba de las vistas espera solo la fila de mayo.
+        db.execute(
+            text("UPDATE crudo.carga SET vigente = 0 WHERE carga_id IN (:a, :b)"), {"a": month, "b": week}
+        )
 
 
 def test_verifica_una_carga_pendiente_sin_guardar_nada(engine):

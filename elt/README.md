@@ -1,7 +1,7 @@
 # Servicio ELT (FastAPI + pandas)
 
 Procesa las cargas en segundo plano. El sistema web guarda el archivo y crea la carga
-en `crudo.carga`; después llama a `POST /cargas/{id}/procesar` y este servicio responde
+en `crudo.carga`; después llama a `POST /archivos/{id}/procesar` y este servicio responde
 de inmediato (202) mientras procesa.
 
 ## Flujo de una carga

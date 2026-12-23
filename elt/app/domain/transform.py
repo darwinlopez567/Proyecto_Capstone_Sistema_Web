@@ -10,6 +10,9 @@ from app.domain.models import CategoryConfig, Severity, Violation
 from app.domain.rules.base import ROW_NUMBER
 from app.domain.values import COMPLIANCE_VALUE, clean_text, normalize_compliance, to_number
 
+# Fechas que cubre el calendario de depurado.dim_fecha.
+CALENDAR = (date(2015, 1, 1), date(2060, 12, 31))
+
 
 @dataclass(frozen=True)
 class CleanRecord:
@@ -33,7 +36,7 @@ class CleanRecord:
     final_verdict: str | None
 
 
-def _text(row: pd.Series, column: str | None) -> str | None:
+def _text(row: dict, column: str | None) -> str | None:
     if column is None:
         return None
     return clean_text(row.get(column)) or None
@@ -43,15 +46,18 @@ def to_long_format(data: pd.DataFrame, config: CategoryConfig) -> tuple[list[Cle
     """Convierte las filas válidas a formato largo; las filas sin fecha válida se rechazan."""
     date_column = config.column_by_role("FECHA_MUESTREO")
     records, violations = [], []
-    for _, row in data.iterrows():
+    for row in data.to_dict("records"):
         sample_date = parse_date(row.get(date_column)) if date_column else None
-        if sample_date is None:
+        in_calendar = sample_date is not None and CALENDAR[0] <= sample_date <= CALENDAR[1]
+        if not in_calendar:
             violations.append(
                 Violation(
                     int(row[ROW_NUMBER]),
                     date_column,
                     Severity.ERROR,
-                    "La fecha de muestreo no es una fecha válida",
+                    "La fecha de muestreo no es una fecha válida"
+                    if sample_date is None
+                    else f"El año {sample_date.year} de la fecha de muestreo no es válido",
                     _text(row, date_column),
                     "Use el formato dd/mm/aaaa",
                 )
@@ -61,7 +67,7 @@ def to_long_format(data: pd.DataFrame, config: CategoryConfig) -> tuple[list[Cle
     return records, violations
 
 
-def _row_records(row: pd.Series, config: CategoryConfig, sample_date: date) -> list[CleanRecord]:
+def _row_records(row: dict, config: CategoryConfig, sample_date: date) -> list[CleanRecord]:
     role = config.column_by_role
     verdict = normalize_compliance(row.get(role("DICTAMEN_FINAL"))) if role("DICTAMEN_FINAL") else None
     analysis_date = parse_date(row.get(role("FECHA_ANALISIS"))) if role("FECHA_ANALISIS") else None

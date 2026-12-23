@@ -1,18 +1,18 @@
-from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.domain.transform import CleanRecord
 from app.repositories.interfaces import CleanRepository, LoadInfo
+from app.repositories.sql.bulk import insert_many
 from app.repositories.sql.dimensions import name_lookup, product_id, sync_dimensions
 
-INSERT = text("""
+INSERT = """
     INSERT INTO depurado.hecho_resultado
         (carga_id, numero_fila, fecha_id, negocio_id, planta_id, linea_id, categoria_id, producto_id,
          clase_muestra_id, analisis_id, codigo_muestra, lote, fecha_analisis, resultado_texto,
          resultado_numero, cumplimiento, cumplimiento_valor, dictamen_final)
     VALUES (:load, :row, :date, :business, :plant, :line, :category, :product, :sample_class,
             :analysis, :sample_code, :lot, :analysis_date, :text, :number, :compliance,
-            :value, :verdict)""")
+            :value, :verdict)"""
 
 
 class SqlCleanRepository(CleanRepository):
@@ -33,9 +33,10 @@ class SqlCleanRepository(CleanRepository):
         def find(lookup, value):
             return lookup.get(value.casefold()) if value else None
 
-        self._db.execute(
+        insert_many(
+            self._db,
             INSERT,
-            [
+            (
                 {
                     "load": load.load_id,
                     "row": r.row,
@@ -47,15 +48,19 @@ class SqlCleanRepository(CleanRepository):
                     "product": product_id(self._db, products, r.product_code, r.product_description),
                     "sample_class": find(classes, r.sample_class),
                     "analysis": r.analysis_id,
-                    "sample_code": r.sample_code,
-                    "lot": r.lot,
+                    "sample_code": _short(r.sample_code, 60),
+                    "lot": _short(r.lot, 60),
                     "analysis_date": r.analysis_date,
-                    "text": (r.result_text or "")[:100] or None,
+                    "text": _short(r.result_text, 100),
                     "number": r.result_number,
                     "compliance": r.compliance,
                     "value": r.compliance_value,
                     "verdict": r.final_verdict,
                 }
                 for r in records
-            ],
+            ),
         )
+
+
+def _short(value: str | None, length: int) -> str | None:
+    return value[:length] if value else None

@@ -63,6 +63,15 @@ class FileCheck:
         return not self.errors
 
 
+@dataclass
+class FileInspection:
+    """Lo que se sabe del archivo después de leerlo: su verificación y qué fila va a cada carga."""
+
+    check: FileCheck
+    data: pd.DataFrame | None = None
+    selection: Selection | None = None
+
+
 class FileChecker:
     def __init__(self, uow_factory: Callable[[], UnitOfWork], reader: ExcelReader):
         self._uow_factory = uow_factory
@@ -75,53 +84,59 @@ class FileChecker:
                 raise PendingFileNotFoundError(file_id)
             config = uow.config.category_config(loads[0].category_id)
             _, content = uow.files.get(file_id)
-        try:
-            data = self._reader.read(content, config.sheet_name, config.header_row)
-        except ExcelReadError as error:
-            return FileCheck(errors=[Notice("No se pudo leer el archivo", str(error))])
-        return self._check_data(data, config, loads)
-
-    def _check_data(self, data: pd.DataFrame, config: CategoryConfig, loads: list[LoadInfo]) -> FileCheck:
-        result = FileCheck(total_rows=len(data))
-        undefined = [label for role, label in KEY_ROLES.items() if config.column_by_role(role) is None]
-        if undefined:
-            result.errors.append(
-                Notice(
-                    "La estructura de la categoría está incompleta",
-                    "Pida al administrador que indique en Estructuras qué columna es la de:",
-                    undefined,
-                )
-            )
-            return result
-
-        headers = [c for c in data.columns if c != ROW_NUMBER]
-        structure = check_structure(headers, config)
-        _add_structure_notices(result, structure)
-        if data.empty:
-            result.errors.append(
-                Notice("El archivo no tiene filas", "Solo trae los nombres de las columnas.")
-            )
-        if result.errors:
-            return result
-
-        data = data.rename(columns=canonical_headers(headers, config))
-        scopes = [LoadScope(x.load_id, x.plant_name, x.period_start, x.period_end) for x in loads]
-        selection = select_rows(without_no_data(data), config, scopes, config.catalogs.get("PLANTA", []))
-        _add_selection_notices(result, selection, scopes)
-        result.total_rows -= selection.blank
-        result.selected_rows = selection.selected
-        result.out_of_range_rows = selection.out_of_range
-        result.other_plant_rows = selection.other_plants.total()
-        result.first_date, result.last_date = selection.first_date, selection.last_date
-        result.loads = [
-            LoadCount(s.load_id, s.plant, s.start, s.end, len(selection.rows[s.load_id])) for s in scopes
-        ]
-        if result.can_run:
-            _add_preview(result, data, config, selection)
-        return result
+        inspection = inspect(self._reader, content, config, loads)
+        if inspection.check.can_run:
+            _add_preview(inspection.check, inspection.data, config, inspection.selection)
+        return inspection.check
 
 
 KEY_ROLES = {"FECHA_MUESTREO": "Fecha de muestreo", "PLANTA": "Planta"}
+
+
+def inspect(
+    reader: ExcelReader, content: bytes, config: CategoryConfig, loads: list[LoadInfo]
+) -> FileInspection:
+    """Lee el archivo y comprueba columnas, planta y fechas; la ejecución repite estos controles."""
+    try:
+        data = reader.read(content, config.sheet_name, config.header_row)
+    except ExcelReadError as error:
+        return FileInspection(FileCheck(errors=[Notice("No se pudo leer el archivo", str(error))]))
+    check = _check_columns(data, config)
+    if check.errors:
+        return FileInspection(check)
+    headers = [c for c in data.columns if c != ROW_NUMBER]
+    data = data.rename(columns=canonical_headers(headers, config))
+    scopes = [LoadScope(x.load_id, x.plant_name, x.period_start, x.period_end) for x in loads]
+    selection = select_rows(without_no_data(data), config, scopes, config.catalogs.get("PLANTA", []))
+    _add_selection_notices(check, selection, scopes)
+    check.total_rows -= selection.blank
+    check.selected_rows = selection.selected
+    check.out_of_range_rows = selection.out_of_range
+    check.other_plant_rows = selection.other_plants.total()
+    check.first_date, check.last_date = selection.first_date, selection.last_date
+    check.loads = [
+        LoadCount(s.load_id, s.plant, s.start, s.end, len(selection.rows[s.load_id])) for s in scopes
+    ]
+    return FileInspection(check, data, selection)
+
+
+def _check_columns(data: pd.DataFrame, config: CategoryConfig) -> FileCheck:
+    check = FileCheck(total_rows=len(data))
+    undefined = [label for role, label in KEY_ROLES.items() if config.column_by_role(role) is None]
+    if undefined:
+        check.errors.append(
+            Notice(
+                "La estructura de la categoría está incompleta",
+                "Pida al administrador que indique en Estructuras qué columna es la de:",
+                undefined,
+            )
+        )
+        return check
+    headers = [c for c in data.columns if c != ROW_NUMBER]
+    _add_structure_notices(check, check_structure(headers, config))
+    if data.empty:
+        check.errors.append(Notice("El archivo no tiene filas", "Solo trae los encabezados."))
+    return check
 
 
 def _add_structure_notices(result: FileCheck, structure: StructureResult) -> None:
