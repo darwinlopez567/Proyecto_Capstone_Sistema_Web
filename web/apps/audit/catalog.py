@@ -23,6 +23,7 @@ ACTIONS = {
     "descartar_carga": ("Descartó carga pendiente", "red"),
     "ejecutar_carga": ("Mandó a ejecutar una carga", "blue"),
     "procesar_carga": ("Procesó carga", "green"),
+    "descargar_original": ("Descargó archivo original", "blue"),
     "crear_catalogo": ("Creó elemento de catálogo", "amber"),
     "editar_catalogo": ("Editó elemento de catálogo", "blue"),
     "desactivar_catalogo": ("Desactivó elemento de catálogo", "red"),

@@ -158,6 +158,35 @@ jobs:
               assert not FileRecord.objects.filter(pk=file_id).exists()
           print('Carga pendiente correcta')
           "
+      - name: Histórico de cargas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.history.repositories import LoadHistoryRepository
+          from apps.history.services.factory import history_service
+          from apps.uploads.models import Load
+          from apps.uploads.services import NewUpload
+          from apps.uploads.services.factory import upload_service
+          from apps.users.models import User
+          from core.models import Category, Plant
+          from core.permissions import Role
+          user = User(pk=1, role=Role.ADMIN)
+          plants, category = list(Plant.objects.all()[:1]), Category.objects.first()
+          data = NewUpload(plants, category, [(date(2026, 1, 1), date(2026, 1, 31))], False, 'historico.xlsx', b'original')
+          file_id = upload_service().register(data, user)
+          loads = Load.objects.filter(original_file_id=file_id)
+          loads.update(status='VALIDADA')
+          found = list(LoadHistoryRepository().search(user, text='historico', validity='reemplazada', date_from=date(2020, 1, 1)))
+          assert [row.validity[0] for row in history_service().describe(user, found)] == ['Reemplazada']
+          assert history_service().original(user, found[0].pk).content == b'original'
+          assert LoadHistoryRepository().files_with_hidden_loads(user, {file_id}) == set()
+          loads.update(status='PENDIENTE')
+          upload_service().discard(upload_service().find_pending(user, file_id), user)
+          print('Histórico correcto')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:

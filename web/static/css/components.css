@@ -232,3 +232,6 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 .progress::-moz-progress-bar { background: var(--purple); }
 .progress + p { margin: 12px 0 0; }
 .upload-table .cell-main { overflow-wrap: anywhere; }
+
+/* Histórico de cargas */
+.history-filters .form-group { min-width: 150px; }
