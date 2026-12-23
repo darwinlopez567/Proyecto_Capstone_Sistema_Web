@@ -1,0 +1,11 @@
+{% autoescape off %}Hola {{ user.first_name }}:
+
+Su carga "{{ original_name }}" tuvo filas con errores y el archivo no se descargó en las últimas {{ hours }} horas. Se lo enviamos adjunto.
+{% for file in files %}
+Planta: {{ file.plant }}
+Categoría: {{ file.category }}
+Periodo: {{ file.load.period_text }}
+Filas con error: {{ file.load.rejected_rows }} de {{ file.load.total_rows }}
+Adjunto: {{ file.name }}
+{% endfor %}
+Cada fila indica la columna, el motivo y cómo corregirlo. Corrija su Excel original y suba el archivo completo otra vez.{% endautoescape %}

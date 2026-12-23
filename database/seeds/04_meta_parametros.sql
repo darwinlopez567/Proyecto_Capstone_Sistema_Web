@@ -14,6 +14,7 @@ USING (VALUES
     ('rangos_max_carga',          N'3',   N'Rangos de fechas que se pueden ejecutar en una misma carga'),
     ('dias_gracia_entrega',       N'2',   N'Días de gracia después de la fecha límite de entrega'),
     ('horas_envio_errores',       N'24',  N'Horas sin descargar el archivo de errores antes de enviarlo por correo'),
+    ('minutos_revision_errores',  N'10',  N'Cada cuántos minutos se buscan archivos de errores sin descargar'),
     ('intentos_fallidos_bloqueo', N'3',   N'Intentos fallidos de inicio de sesión antes de bloquear la cuenta'),
     ('power_bi_url',              N'',    N'Enlace al tablero de Power BI de la empresa'),
     ('intervalo_envio_correos_segundos', N'30', N'Cada cuántos segundos se envían los correos pendientes'),

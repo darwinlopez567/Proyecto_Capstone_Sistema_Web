@@ -3,7 +3,7 @@
 from django import forms
 
 from apps.uploads.models import LoadError
-from apps.uploads.repositories import CORRECTED, DOWNLOADED, PENDING
+from apps.uploads.repositories import CORRECTED, DOWNLOADED, EMAILED, PENDING
 from core.forms import StyledFormMixin
 from core.models import Category, Plant
 from core.permissions import Role
@@ -23,6 +23,7 @@ class ErrorFileFilterForm(StyledFormMixin, forms.Form):
             ("", "Todos"),
             (PENDING, "Sin descargar"),
             (DOWNLOADED, "Descargado"),
+            (EMAILED, "Enviado por correo"),
             (CORRECTED, "Corregido y recargado"),
         ],
         required=False,

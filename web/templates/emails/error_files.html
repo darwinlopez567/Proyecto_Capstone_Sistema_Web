@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p style="margin:0 0 6px;font-size:18px;font-weight:700;color:#6A2453;">Archivo de errores de su carga</p>
+<p style="margin:0 0 18px;">Hola {{ user.first_name }}, su carga <strong>{{ original_name }}</strong> tuvo filas con errores y el archivo no se descargó en las últimas {{ hours }} horas. Se lo enviamos adjunto.</p>
+{% for file in files %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 16px;border-top:1px solid #EFEDF2;">
+  <tr><td style="padding:8px 0;color:#6B6573;width:130px;">Planta</td><td style="padding:8px 0;font-weight:600;">{{ file.plant }}</td></tr>
+  <tr><td style="padding:8px 0;color:#6B6573;">Categoría</td><td style="padding:8px 0;">{{ file.category }}</td></tr>
+  <tr><td style="padding:8px 0;color:#6B6573;">Periodo</td><td style="padding:8px 0;">{{ file.load.period_text }}</td></tr>
+  <tr><td style="padding:8px 0;color:#6B6573;">Filas con error</td><td style="padding:8px 0;font-weight:600;color:#D63B3B;">{{ file.load.rejected_rows }} de {{ file.load.total_rows }}</td></tr>
+  <tr><td style="padding:8px 0;color:#6B6573;">Adjunto</td><td style="padding:8px 0;word-break:break-word;">{{ file.name }}</td></tr>
+</table>
+{% endfor %}
+<p style="margin:0;">Cada fila indica la columna, el motivo y cómo corregirlo. Corrija su Excel original y suba el archivo completo otra vez.</p>
+{% endblock %}
