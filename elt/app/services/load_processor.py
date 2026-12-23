@@ -11,6 +11,7 @@ from app.domain.rules.base import ROW_NUMBER
 from app.domain.structure import canonical_headers, check_structure
 from app.domain.transform import to_long_format
 from app.domain.validation import ValidationEngine
+from app.domain.values import without_no_data
 from app.repositories.interfaces import LoadInfo, LoadResult, UnitOfWork
 from app.services.error_report import build_error_report
 from app.services.excel_reader import ExcelReader
@@ -58,7 +59,7 @@ class LoadProcessor:
                 status="NO_EJECUTADA", total_rows=len(data), message=structure.summary(), **versions
             )
 
-        data = data.rename(columns=canonical_headers(headers, config))
+        data = without_no_data(data.rename(columns=canonical_headers(headers, config)))
         report = self._engine.validate(data, config)
         valid = data[~data[ROW_NUMBER].isin(report.rows_with_errors())]
         records, transform_errors = to_long_format(valid, config)

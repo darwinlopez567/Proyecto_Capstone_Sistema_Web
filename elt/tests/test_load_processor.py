@@ -40,10 +40,10 @@ def test_fila_con_error_se_rechaza_y_se_genera_archivo_de_errores():
 
 
 def test_estructura_distinta_no_se_ejecuta_pero_conserva_el_crudo():
-    headers = [h for h in HEADERS if h != "FUMONISINA C/NC"]
-    result, store = run([VALID_ROW[:7] + ["C"]], headers)
+    headers = [h for h in HEADERS if h != "PLANTA"]
+    result, store = run([VALID_ROW[:2] + VALID_ROW[3:]], headers)
     assert result.status == "NO_EJECUTADA"
-    assert "FUMONISINA C/NC" in result.message
+    assert "PLANTA" in result.message
     assert store.records == [] and len(store.rows) == 1
 
 

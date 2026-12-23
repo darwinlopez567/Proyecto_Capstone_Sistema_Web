@@ -1,15 +1,16 @@
-# Formulario de carga (HU-15): deja el archivo guardado y la carga pendiente.
+# Carga de archivos: formulario (HU-15) y verificación previa de la carga pendiente (HU-16).
 
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.uploads.forms import UploadForm
 from apps.uploads.services import NewUpload, period_options, upload_limits, upload_scope
-from apps.uploads.services.factory import upload_service
+from apps.uploads.services.factory import upload_service, verification_service
 from core.decorators import module_permission_required
+from core.infrastructure import EltUnavailableError
 from core.module_permissions import Action
 from core.modules import Module
 
@@ -88,6 +89,18 @@ def upload_pending(request, file_id: int):
         "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
     }
     return render(request, "uploads/pending.html", context)
+
+
+@require_GET
+@module_permission_required(Module.UPLOADS)
+def upload_verification(request, file_id: int):
+    """Fragmento que la pantalla de la carga pendiente pide al abrirse."""
+    upload = _pending_or_404(request, file_id)
+    try:
+        result = verification_service().verify(file_id)
+    except EltUnavailableError:
+        return render(request, "uploads/_verification_failed.html", status=503)
+    return render(request, "uploads/_verification.html", {"upload": upload, "result": result})
 
 
 @require_POST

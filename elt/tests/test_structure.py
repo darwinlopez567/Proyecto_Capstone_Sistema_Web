@@ -12,7 +12,7 @@ def test_estructura_correcta_ignora_mayusculas_y_espacios():
 def test_columna_faltante_sugiere_el_nombre_parecido():
     headers = [h if h != "AFLATOXINA C/NC" else "AFLATOXlNA C/NC" for h in HEADERS]
     result = check_structure(headers, mycotoxin_config())
-    assert not result.ok
-    assert result.missing == ["AFLATOXINA C/NC"]
-    assert "AFLATOXlNA C/NC" in result.summary()
+    assert result.ok
+    assert result.missing_optional == ["AFLATOXINA C/NC"]
+    assert result.suggestions == {"AFLATOXINA C/NC": "AFLATOXlNA C/NC"}
     assert result.unexpected == ["AFLATOXlNA C/NC"]

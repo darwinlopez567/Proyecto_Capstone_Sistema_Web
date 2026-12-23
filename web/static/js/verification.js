@@ -1,0 +1,36 @@
+// Pide la verificación del archivo al abrir la carga pendiente y muestra el resultado.
+(function () {
+  var box = document.querySelector("[data-verification]");
+  if (!box) return;
+  var wait = box.querySelector("[data-verification-wait]");
+  var result = box.querySelector("[data-verification-result]");
+
+  function verify() {
+    wait.hidden = false;
+    result.replaceChildren();
+    fetch(box.dataset.verification, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (response) {
+        // La sesión venció o la carga ya no está pendiente: la página muestra el motivo.
+        if (response.redirected || response.status === 404) {
+          window.location.reload();
+          return "";
+        }
+        return response.text();
+      })
+      .then(function (html) {
+        wait.hidden = Boolean(html);
+        result.innerHTML = html;
+      })
+      .catch(function () {
+        wait.hidden = true;
+        result.innerHTML =
+          '<div class="alert alert-warning" role="alert"><p>No hay conexión con el sistema.</p>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-verification-retry>Reintentar</button></div>';
+      });
+  }
+
+  result.addEventListener("click", function (event) {
+    if (event.target.closest("[data-verification-retry]")) verify();
+  });
+  verify();
+})();

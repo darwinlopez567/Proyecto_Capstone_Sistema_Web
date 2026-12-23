@@ -1,0 +1,76 @@
+{% if result.can_run %}
+  <div class="alert alert-success" role="status">
+    {% include "partials/icon.html" with name="check-circle" size=18 %}
+    <p><strong>El archivo pasó la verificación.</strong> Se {{ result.selected_rows|pluralize:"cargará,cargarán" }} {{ result.selected_rows }} de {{ result.total_rows }} fila{{ result.total_rows|pluralize }}.</p>
+  </div>
+{% else %}
+  <section class="card card-body notice-card is-error" role="alert">
+    <h2 class="card-title">{% include "partials/icon.html" with name="alert-circle" size=18 %}No ejecutado: hay que corregir el archivo</h2>
+    <ul class="notice-list">
+      {% for notice in result.errors %}{% include "uploads/_notice.html" %}{% endfor %}
+    </ul>
+    <p class="notice-foot">No se cargó ningún dato. Descarte esta carga y suba el archivo corregido.</p>
+  </section>
+{% endif %}
+
+{% if result.loads %}
+  <div class="stats">
+    <div class="card stat"><strong>{{ result.total_rows }}</strong><span>Filas del archivo</span></div>
+    <div class="card stat tone-green"><strong>{{ result.selected_rows }}</strong><span>Se cargarán</span></div>
+    <div class="card stat"><strong>{{ result.out_of_range_rows }}</strong><span>De otras fechas</span></div>
+    <div class="card stat"><strong>{{ result.other_plant_rows }}</strong><span>De otras plantas</span></div>
+  </div>
+{% endif %}
+
+{% if result.warnings %}
+  <section class="card card-body notice-card is-warning">
+    <h2 class="card-title">{% include "partials/icon.html" with name="alert" size=18 %}Revise antes de ejecutar</h2>
+    <ul class="notice-list">
+      {% for notice in result.warnings %}{% include "uploads/_notice.html" %}{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+{% if result.can_run and result.loads|length > 1 %}
+  <section class="card table-card">
+    <div class="card-head"><div><h2 class="card-title">Filas por planta y fechas</h2></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Planta</th><th>Fechas</th><th>Filas</th></tr></thead>
+        <tbody>
+          {% for load in result.loads %}
+            <tr{% if not load.rows %} class="is-muted"{% endif %}>
+              <td>{{ load.plant }}</td>
+              <td class="nowrap">{% if load.start %}{{ load.start|date:"d/m/Y" }} al {{ load.end|date:"d/m/Y" }}{% else %}Todo el archivo{% endif %}</td>
+              <td>{{ load.rows|default:"Sin datos" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+
+{% if result.preview %}
+  <section class="card table-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Vista previa</h2>
+        <p class="muted">{% if result.preview|length < result.selected_rows %}Primeras {{ result.preview|length }} de {{ result.selected_rows }} filas que se cargarán{% else %}Filas que se cargarán{% endif %}. El archivo tiene fechas del {{ result.first_date|date:"d/m/Y" }} al {{ result.last_date|date:"d/m/Y" }}.</p>
+      </div>
+    </div>
+    <div class="table-wrap preview-wrap" tabindex="0" role="region" aria-label="Vista previa de las filas">
+      <table class="table preview-table">
+        <thead><tr><th>Fila</th>{% for column in result.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in result.preview %}
+            <tr{% if row.review %} class="needs-review" title="Revise la planta o la fecha de muestreo"{% endif %}>
+              <td>{{ row.number }}</td>
+              {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}

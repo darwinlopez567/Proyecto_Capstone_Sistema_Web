@@ -10,6 +10,15 @@ NOT_APPLICABLE = {"", "NA", "N/A", "NO APLICA", "-"}
 INVISIBLE = {" ": " ", "​": "", "﻿": ""}
 
 
+# Textos que en los Excel de las plantas significan "sin dato".
+NO_DATA = {"N/A", "NA", "NULL", "NAN", "NONE"}
+
+
+def without_no_data(data):
+    """Copia de la tabla con las celdas "N/A" y similares vacías, para validarlas como sin dato."""
+    return data.map(lambda value: None if isinstance(value, str) and value.upper() in NO_DATA else value)
+
+
 def clean_text(value) -> str:
     """Convierte el valor a texto sin espacios invisibles ni espacios extremos."""
     if value is None or (isinstance(value, float) and math.isnan(value)):

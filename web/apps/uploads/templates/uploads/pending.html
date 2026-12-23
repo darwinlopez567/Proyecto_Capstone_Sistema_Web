@@ -22,8 +22,20 @@
     <div>{% include "partials/icon.html" with name="history" size=18 %}<span><dt>Subido</dt><dd>{{ upload.load.created_at|date:"d/m/Y H:i" }}</dd></span></div>
   </dl>
 </section>
+
+<div class="verification" data-verification="{% url 'uploads:verification' upload.file.pk %}" aria-live="polite">
+  <div class="card card-body verification-wait" data-verification-wait>
+    <span class="spinner spinner-dark" aria-hidden="true"></span>
+    <div>
+      <strong>Verificando el archivo…</strong>
+      <p class="muted">Se revisan las columnas, la planta y las fechas. Un archivo grande puede tardar un poco.</p>
+    </div>
+  </div>
+  <div data-verification-result></div>
+</div>
+
 <div class="card card-body form-footer">
-  <p class="muted">El archivo está guardado y pendiente. Todavía no se ha verificado ni procesado.</p>
+  <p class="muted">El archivo está guardado y pendiente. Todavía no se ha cargado ningún dato.</p>
   {% if can_execute %}
     <form method="post" action="{% url 'uploads:discard' upload.file.pk %}" data-confirm="Se borrará el archivo {{ upload.file.name }} y su carga pendiente.">
       {% csrf_token %}
@@ -32,3 +44,4 @@
   {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/verification.js' %}" defer></script>{% endblock %}

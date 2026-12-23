@@ -1,6 +1,6 @@
 import pandas as pd
 
-from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, Rule
+from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, MissingColumns, Rule
 from app.domain.rules.registry import registry
 from app.domain.values import is_blank, normalize_compliance
 
@@ -11,6 +11,7 @@ class FinalVerdictRule(Rule):
 
     code = "coherencia_dictamen"
     description = "Coherencia del dictamen final con los C/NC de la fila"
+    missing_columns = MissingColumns.HANDLED
     stage = CROSS_COLUMN
     parameters = {"columna_dictamen": "columna del dictamen (por defecto la del rol DICTAMEN_FINAL)"}
     min_columns = 0

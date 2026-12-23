@@ -2,6 +2,8 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
+from dataclasses import replace
+from enum import Enum, auto
 
 import pandas as pd
 
@@ -15,6 +17,14 @@ ROW_NUMBER = "__fila__"
 # Etapas de ejecución. El orden es fijo: estructura, una columna, entre columnas.
 SINGLE_COLUMN = 1
 CROSS_COLUMN = 2
+
+
+class MissingColumns(Enum):
+    """Qué hace una regla si el Excel no trae alguna de sus columnas."""
+
+    USE_PRESENT = auto()  # revisa las que sí vinieron
+    SKIP_RULE = auto()  # necesita todas: no se aplica
+    HANDLED = auto()  # la regla lo resuelve sola
 
 
 class InvalidRuleConfigError(ValueError):
@@ -32,11 +42,24 @@ class Rule(ABC):
     required_parameters: tuple[str, ...] = ()
     min_columns: int = 1
     max_columns: int | None = None
+    missing_columns: MissingColumns = MissingColumns.USE_PRESENT
 
     def __init__(self, config: RuleConfig, context: RuleContext | None = None):
         self.config = config
         self.context = context or RuleContext()
         self.check_config()
+
+    @classmethod
+    def for_file(cls, config: RuleConfig, present: set[str]) -> RuleConfig | None:
+        """Configuración ajustada a las columnas del archivo; None si la regla no se aplica."""
+        if cls.missing_columns is MissingColumns.HANDLED:
+            return config
+        columns = [column for column in config.columns if column in present]
+        if len(columns) == len(config.columns):
+            return config
+        if cls.missing_columns is MissingColumns.SKIP_RULE or not columns:
+            return None
+        return replace(config, columns=columns)
 
     @property
     def params(self) -> dict:

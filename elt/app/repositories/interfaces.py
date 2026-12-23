@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from datetime import date
 
 from app.domain.models import CategoryConfig, Violation
 from app.domain.transform import CleanRecord
@@ -14,6 +15,9 @@ class LoadInfo:
     category_id: int
     file_id: int
     user_id: int
+    plant_name: str = ""
+    period_start: date | None = None
+    period_end: date | None = None
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,9 @@ class LoadResult:
 class LoadRepository(ABC):
     @abstractmethod
     def get(self, load_id: int) -> LoadInfo: ...
+
+    @abstractmethod
+    def pending_by_file(self, file_id: int) -> list[LoadInfo]: ...
 
     @abstractmethod
     def set_status(self, load_id: int, status: str, message: str | None = None) -> None: ...

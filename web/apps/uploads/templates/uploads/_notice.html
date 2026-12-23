@@ -1,0 +1,12 @@
+<li>
+  <strong>{{ notice.title }}</strong>
+  {% if notice.detail %}<p>{{ notice.detail }}</p>{% endif %}
+  {% if notice.items|length > 6 %}
+    <details>
+      <summary>Ver las {{ notice.items|length }}</summary>
+      <ul>{% for item in notice.items %}<li>{{ item }}</li>{% endfor %}</ul>
+    </details>
+  {% elif notice.items %}
+    <ul>{% for item in notice.items %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+</li>

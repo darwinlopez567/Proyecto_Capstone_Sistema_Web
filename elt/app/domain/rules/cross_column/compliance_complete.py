@@ -1,7 +1,7 @@
 import pandas as pd
 
 from app.domain.models import AnalysisSpec
-from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, Rule
+from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, MissingColumns, Rule
 from app.domain.rules.registry import registry
 from app.domain.values import is_blank, normalize_compliance
 
@@ -12,6 +12,7 @@ class ComplianceCompleteRule(Rule):
 
     code = "cumplimiento_completo"
     description = "Resultado y C/NC completos"
+    missing_columns = MissingColumns.HANDLED
     stage = CROSS_COLUMN
     min_columns = 0
 
