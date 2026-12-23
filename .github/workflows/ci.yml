@@ -133,6 +133,31 @@ jobs:
           except DatabaseError:
               print('Bitácora correcta: inserta y no permite borrar')
           "
+      - name: Registro de una carga pendiente en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from types import SimpleNamespace
+          from apps.uploads.models import Load
+          from apps.uploads.services import NewUpload
+          from apps.uploads.services.factory import upload_service
+          from core.models import Category, FileRecord, Plant
+          user = SimpleNamespace(pk=1)
+          plants, category = list(Plant.objects.all()[:2]), Category.objects.first()
+          january = (date(2026, 1, 1), date(2026, 3, 31))
+          august = (date(2026, 8, 1), date(2026, 10, 31))
+          for ranges, historic, total in [([january, august], False, 4), ([], True, 2)]:
+              data = NewUpload(plants, category, ranges, historic, 'prueba.xlsx', b'contenido')
+              file_id = upload_service().register(data, user)
+              assert Load.objects.filter(original_file_id=file_id, is_current=False).count() == total
+              assert bytes(FileRecord.objects.get(pk=file_id).content) == b'contenido'
+              upload_service().discard(upload_service().find_pending(user, file_id), user)
+              assert not FileRecord.objects.filter(pk=file_id).exists()
+          print('Carga pendiente correcta')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:

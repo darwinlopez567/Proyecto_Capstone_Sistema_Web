@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Carga pendiente{% endblock %}
+{% block page_title %}Carga y ejecución ELT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'uploads:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a cargas</a>
+    <h1>{{ upload.category }}</h1>
+    <p>{{ upload.file.name }}</p>
+  </div>
+  <span class="badge badge-amber">{{ upload.load.get_status_display }}</span>
+</div>
+
+<section class="card card-body">
+  <h2 class="card-title">Datos de la carga</h2>
+  <dl class="info-list upload-summary">
+    <div>{% include "partials/icon.html" with name="building" size=18 %}<span><dt>Planta</dt><dd>{{ upload.plants }}</dd></span></div>
+    <div>{% include "partials/icon.html" with name="columns" size=18 %}<span><dt>Categoría</dt><dd>{{ upload.category }}</dd></span></div>
+    <div>{% include "partials/icon.html" with name="clock" size=18 %}<span><dt>Datos a ejecutar</dt><dd>{{ upload.period_text }}</dd></span></div>
+    <div>{% include "partials/icon.html" with name="upload" size=18 %}<span><dt>Archivo original</dt><dd>{{ upload.file.name }} ({{ upload.file.size|filesizeformat }})</dd></span></div>
+    <div>{% include "partials/icon.html" with name="history" size=18 %}<span><dt>Subido</dt><dd>{{ upload.load.created_at|date:"d/m/Y H:i" }}</dd></span></div>
+  </dl>
+</section>
+<div class="card card-body form-footer">
+  <p class="muted">El archivo está guardado y pendiente. Todavía no se ha verificado ni procesado.</p>
+  {% if can_execute %}
+    <form method="post" action="{% url 'uploads:discard' upload.file.pk %}" data-confirm="Se borrará el archivo {{ upload.file.name }} y su carga pendiente.">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline btn-danger">Descartar carga</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

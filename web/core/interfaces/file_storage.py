@@ -20,3 +20,7 @@ class FileStorage(ABC):
     @abstractmethod
     def get(self, file_id: int) -> StoredFile:
         """Devuelve el archivo guardado."""
+
+    @abstractmethod
+    def delete(self, file_id: int) -> None:
+        """Borra el archivo guardado."""

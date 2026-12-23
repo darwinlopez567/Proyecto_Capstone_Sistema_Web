@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Carga y ejecución ELT{% endblock %}
+{% block page_title %}Carga y ejecución ELT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Carga de archivos</h1>
+    <p>Suba el Excel de una categoría y elija qué datos se van a ejecutar.</p>
+  </div>
+  {% if can_execute %}
+    <a class="btn btn-primary" href="{% url 'uploads:create' %}">{% include "partials/icon.html" with name="upload" size=18 %}Nueva carga</a>
+  {% endif %}
+</div>
+
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Mis cargas pendientes</h2>
+      <p class="muted">Archivos guardados que todavía no se han procesado.</p>
+    </div>
+  </div>
+  {% if uploads %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Archivo</th><th>Categoría</th><th>Planta</th><th>Datos a ejecutar</th><th>Subido</th><th></th></tr></thead>
+        <tbody>
+          {% for upload in uploads %}
+            <tr>
+              <td><span class="cell-main">{{ upload.file.name }}</span><span class="cell-sub">{{ upload.file.size|filesizeformat }}</span></td>
+              <td>{{ upload.category }}</td>
+              <td>{{ upload.plants }}</td>
+              <td>{{ upload.period_text }}</td>
+              <td class="nowrap">{{ upload.load.created_at|date:"d/m/Y H:i" }}</td>
+              <td><div class="actions"><a href="{% url 'uploads:pending' upload.file.pk %}">Ver carga</a></div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><p>No tiene cargas pendientes.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

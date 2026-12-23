@@ -47,6 +47,24 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_carga_planta_categoria')
     CREATE INDEX IX_carga_planta_categoria ON crudo.carga(planta_id, categoria_id, periodo_inicio);
 GO
+-- Carga histórica: ejecuta todo el archivo, por eso el periodo queda vacío
+-- hasta conocer la primera y la última fecha del Excel.
+IF COL_LENGTH(N'crudo.carga', N'historico') IS NULL
+    ALTER TABLE crudo.carga ADD historico BIT NOT NULL CONSTRAINT DF_carga_historico DEFAULT 0;
+GO
+IF COLUMNPROPERTY(OBJECT_ID(N'crudo.carga'), N'periodo_inicio', 'AllowsNull') = 0
+BEGIN
+    DROP INDEX IX_carga_planta_categoria ON crudo.carga;
+    ALTER TABLE crudo.carga DROP CONSTRAINT CK_carga_periodo;
+    ALTER TABLE crudo.carga ALTER COLUMN periodo_inicio DATE NULL;
+    ALTER TABLE crudo.carga ALTER COLUMN periodo_fin DATE NULL;
+    ALTER TABLE crudo.carga ADD CONSTRAINT CK_carga_periodo CHECK (
+        periodo_inicio <= periodo_fin
+        AND (historico = 1 OR (periodo_inicio IS NOT NULL AND periodo_fin IS NOT NULL))
+    );
+    CREATE INDEX IX_carga_planta_categoria ON crudo.carga(planta_id, categoria_id, periodo_inicio);
+END;
+GO
 IF OBJECT_ID(N'crudo.fila', N'U') IS NULL
 CREATE TABLE crudo.fila (
     fila_id      BIGINT IDENTITY(1,1) CONSTRAINT PK_fila PRIMARY KEY,

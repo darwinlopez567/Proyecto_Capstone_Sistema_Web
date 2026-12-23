@@ -1,0 +1,107 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Nueva carga{% endblock %}
+{% block page_title %}Carga y ejecución ELT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'uploads:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a cargas</a>
+    <h1>Nueva carga</h1>
+    <p>Complete los pasos en orden. El archivo se guarda, pero no se procesa todavía.</p>
+  </div>
+</div>
+
+{% if not scope.categories %}
+  <section class="card empty-state">
+    <p>No tiene plantas o categorías asignadas para cargar. Pida al administrador que las asigne a su usuario.</p>
+  </section>
+{% else %}
+<form method="post" enctype="multipart/form-data" novalidate data-loading-form data-upload-form data-max-mb="{{ form.max_mb }}" data-max-months="{{ form.limits.max_months|default:"" }}">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="card card-body">
+    <fieldset class="rule-step" data-step="plant">
+      <legend><span class="step-number">1</span>Planta</legend>
+      {% if scope.chooses_plant %}
+        {% include "partials/form_field.html" with field=form.plant %}
+      {% else %}
+        <ul class="tag-list" data-own-plants>
+          {% for plant in scope.plants %}<li class="badge badge-purple" data-plant="{{ plant.pk }}">{{ plant.name }}</li>{% endfor %}
+        </ul>
+        {% if scope.plants|length > 1 %}<p class="field-help">El archivo se registra para todas sus plantas que entregan la categoría elegida.</p>{% endif %}
+      {% endif %}
+    </fieldset>
+
+    <fieldset class="rule-step" data-step="category">
+      <legend><span class="step-number">2</span>Categoría</legend>
+      {% include "partials/form_field.html" with field=form.category %}
+      <p class="field-help" data-frequency hidden></p>
+      <div class="alert alert-warning" data-not-ready hidden>
+        {% include "partials/icon.html" with name="alert" size=18 %}
+        <span>Esta categoría no tiene una estructura publicada. Pida al administrador que la publique para poder cargar.</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="rule-step" data-step="period">
+      <legend><span class="step-number">3</span>Periodo y fechas</legend>
+      <div class="severity-options upload-modes">
+        <label class="severity-option">
+          <input type="radio" name="mode" value="rango"{% if form.mode.value != "rangos" and form.mode.value != "historico" %} checked{% endif %}>
+          <span><strong>Un rango de fechas</strong><small>Solo se ejecutan las filas con fecha de muestreo en el rango.</small></span>
+        </label>
+        {% if form.limits.max_ranges > 1 %}
+          <label class="severity-option">
+            <input type="radio" name="mode" value="rangos"{% if form.mode.value == "rangos" %} checked{% endif %}>
+            <span><strong>Varios rangos de fechas</strong><small>Hasta {{ form.limits.max_ranges }} rangos separados, por ejemplo enero a marzo y agosto a octubre.</small></span>
+          </label>
+        {% endif %}
+        <label class="severity-option" data-historic-option>
+          <input type="radio" name="mode" value="historico"{% if form.mode.value == "historico" %} checked{% endif %}>
+          <span><strong>Todo el archivo (histórico)</strong><small>Se ejecutan todas las filas del Excel, sin escribir fechas.</small><small data-historic-left hidden></small></span>
+        </label>
+      </div>
+      {% for error in form.mode.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      <div data-ranges>
+        {{ form.ranges.management_form }}
+        {% for range in form.ranges %}
+          <div class="range-row" data-range-row>
+            <div class="range-head" data-range-head hidden>
+              <p class="form-label">Rango {{ forloop.counter }}</p>
+              {% if forloop.counter > 2 %}<button type="button" class="btn btn-link" data-range-remove>Quitar</button>{% endif %}
+            </div>
+            <div class="range-fields">
+              <div class="form-group" data-period-group>
+                <label class="form-label" for="period-{{ forloop.counter0 }}">Periodo</label>
+                <select class="form-control" id="period-{{ forloop.counter0 }}" data-period-select></select>
+              </div>
+              {% include "partials/form_field.html" with field=range.start %}
+              {% include "partials/form_field.html" with field=range.end %}
+            </div>
+            <p class="field-error" data-range-error hidden></p>
+          </div>
+        {% endfor %}
+        <button type="button" class="btn btn-outline btn-sm" data-range-add hidden>{% include "partials/icon.html" with name="plus" size=16 %}Agregar otro rango</button>
+        <p class="field-help">Al elegir un periodo las fechas se llenan solas, y puede cambiarlas.{% if form.limits.max_months %} Cada rango puede abarcar hasta {{ form.limits.max_months }} meses.{% endif %}</p>
+      </div>
+    </fieldset>
+
+    <fieldset class="rule-step" data-step="file">
+      <legend><span class="step-number">4</span>Archivo</legend>
+      <label class="drop-zone" data-drop-zone>
+        {% include "partials/icon.html" with name="upload" size=26 %}
+        <strong data-file-name>Seleccione el Excel o arrástrelo aquí</strong>
+        <span data-file-help>.xlsx o .xlsm de hasta {{ form.max_mb }} MB. Puede subir el archivo completo.</span>
+        {{ form.file }}
+      </label>
+      <p class="field-error" data-file-error{% if not form.file.errors %} hidden{% endif %}>{{ form.file.errors.0 }}</p>
+    </fieldset>
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">Al continuar se guarda el archivo original. Ningún dato se procesa todavía.</p>
+    <button type="submit" class="btn btn-secondary" data-submit><span class="spinner" aria-hidden="true"></span><span>Guardar y continuar</span></button>
+  </div>
+</form>
+{{ form_data|json_script:"upload-data" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/upload-form.js' %}" defer></script>{% endblock %}
