@@ -65,7 +65,7 @@ def elt(monkeypatch):
     class Elt:
         body, calls = READY, []
 
-        def get(self, address, timeout):
+        def request(self, method, address, timeout):
             self.calls.append(address)
             if self.body is None:
                 raise requests.ConnectionError("sin servicio")
@@ -76,7 +76,7 @@ def elt(monkeypatch):
 
     fake = Elt()
     fake.calls = []
-    monkeypatch.setattr(elt_client.requests, "get", fake.get)
+    monkeypatch.setattr(elt_client.requests, "request", fake.request)
     return fake
 
 

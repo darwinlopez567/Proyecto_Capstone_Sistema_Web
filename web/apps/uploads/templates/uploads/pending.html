@@ -12,16 +12,7 @@
   <span class="badge badge-amber">{{ upload.load.get_status_display }}</span>
 </div>
 
-<section class="card card-body">
-  <h2 class="card-title">Datos de la carga</h2>
-  <dl class="info-list upload-summary">
-    <div>{% include "partials/icon.html" with name="building" size=18 %}<span><dt>Planta</dt><dd>{{ upload.plants }}</dd></span></div>
-    <div>{% include "partials/icon.html" with name="columns" size=18 %}<span><dt>Categoría</dt><dd>{{ upload.category }}</dd></span></div>
-    <div>{% include "partials/icon.html" with name="clock" size=18 %}<span><dt>Datos a ejecutar</dt><dd>{{ upload.period_text }}</dd></span></div>
-    <div>{% include "partials/icon.html" with name="upload" size=18 %}<span><dt>Archivo original</dt><dd>{{ upload.file.name }} ({{ upload.file.size|filesizeformat }})</dd></span></div>
-    <div>{% include "partials/icon.html" with name="history" size=18 %}<span><dt>Subido</dt><dd>{{ upload.load.created_at|date:"d/m/Y H:i" }}</dd></span></div>
-  </dl>
-</section>
+{% include "uploads/_summary.html" %}
 
 <div class="verification" data-verification="{% url 'uploads:verification' upload.file.pk %}" aria-live="polite">
   <div class="card card-body verification-wait" data-verification-wait>
@@ -35,13 +26,19 @@
 </div>
 
 <div class="card card-body form-footer">
-  <p class="muted">El archivo está guardado y pendiente. Todavía no se ha cargado ningún dato.</p>
+  <p class="muted">Todavía no se ha cargado ningún dato. Al ejecutar, estos datos reemplazan a los que ya existan de la misma planta, categoría y fechas.</p>
   {% if can_execute %}
-    <form method="post" action="{% url 'uploads:discard' upload.file.pk %}" data-confirm="Se borrará el archivo {{ upload.file.name }} y su carga pendiente.">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-outline btn-danger">Descartar carga</button>
-    </form>
+    <div class="footer-actions">
+      <form method="post" action="{% url 'uploads:discard' upload.file.pk %}" data-confirm="Se borrará el archivo {{ upload.file.name }} y su carga pendiente.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline btn-danger">Descartar carga</button>
+      </form>
+      <form method="post" action="{% url 'uploads:execute' upload.file.pk %}" data-loading-form>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" data-execute disabled><span class="spinner" aria-hidden="true"></span>Ejecutar</button>
+      </form>
+    </div>
   {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/verification.js' %}" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/verification.js' %}" defer></script>{% endblock %}

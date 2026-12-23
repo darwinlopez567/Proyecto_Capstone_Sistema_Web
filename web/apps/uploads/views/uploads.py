@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.uploads.forms import UploadForm
 from apps.uploads.services import NewUpload, period_options, upload_limits, upload_scope
-from apps.uploads.services.factory import upload_service, verification_service
+from apps.uploads.services.factory import execution_service, upload_service, verification_service
 from core.decorators import module_permission_required
 from core.infrastructure import EltUnavailableError
 from core.module_permissions import Action
@@ -39,12 +39,12 @@ def _form_data(scope, limits) -> dict:
 
 @module_permission_required(Module.UPLOADS)
 def upload_list(request):
-    can_execute = request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE)
-    return render(
-        request,
-        "uploads/index.html",
-        {"uploads": upload_service().pending(request.user), "can_execute": can_execute},
-    )
+    context = {
+        "uploads": upload_service().pending(request.user),
+        "executions": execution_service().recent(request.user),
+        "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
+    }
+    return render(request, "uploads/index.html", context)
 
 
 @module_permission_required(Module.UPLOADS, Action.EXECUTE)
@@ -84,6 +84,8 @@ def _pending_or_404(request, file_id: int):
 
 @module_permission_required(Module.UPLOADS)
 def upload_pending(request, file_id: int):
+    if execution_service().find(request.user, file_id):
+        return redirect("uploads:execution", file_id=file_id)
     context = {
         "upload": _pending_or_404(request, file_id),
         "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),

@@ -1,5 +1,5 @@
 {% if result.can_run %}
-  <div class="alert alert-success" role="status">
+  <div class="alert alert-success" role="status" data-can-run>
     {% include "partials/icon.html" with name="check-circle" size=18 %}
     <p><strong>El archivo pasó la verificación.</strong> Se {{ result.selected_rows|pluralize:"cargará,cargarán" }} {{ result.selected_rows }} de {{ result.total_rows }} fila{{ result.total_rows|pluralize }}.</p>
   </div>

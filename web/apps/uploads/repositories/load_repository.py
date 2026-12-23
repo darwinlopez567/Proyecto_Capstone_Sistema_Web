@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Max
 
 from apps.uploads.models import Load
 from core.models import FileRecord
@@ -47,6 +47,17 @@ class LoadRepository:
 
     def pending_by_file(self, user_id: int, file_id: int) -> list[Load]:
         return list(self.pending(user_id).filter(original_file_id=file_id))
+
+    def executed(self, user_id: int, file_ids: list[int]) -> list[Load]:
+        """Cargas de esos archivos que ya se mandaron a ejecutar."""
+        loads = Load.objects.filter(user_id=user_id, original_file_id__in=file_ids)
+        return list(loads.exclude(status=Load.Status.PENDING).order_by("-original_file_id", "id"))
+
+    def recent_executed_files(self, user_id: int, limit: int) -> list[int]:
+        loads = Load.objects.filter(user_id=user_id, original_file_id__isnull=False)
+        groups = loads.exclude(status=Load.Status.PENDING).order_by().values("original_file_id")
+        latest = groups.annotate(last=Max("id")).order_by("-last")[:limit]
+        return [row["original_file_id"] for row in latest]
 
     def files(self, file_ids: set[int]) -> dict[int, FileRecord]:
         """Datos de los archivos sin traer su contenido."""

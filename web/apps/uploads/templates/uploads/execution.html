@@ -1,0 +1,19 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Ejecución de la carga{% endblock %}
+{% block page_title %}Carga y ejecución ELT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'uploads:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a cargas</a>
+    <h1>{{ upload.category }}</h1>
+    <p>{{ upload.file.name }}</p>
+  </div>
+</div>
+
+<div class="verification" data-execution="{% url 'uploads:execution_status' upload.file.pk %}" aria-live="polite">
+  {% include "uploads/_execution.html" %}
+</div>
+<div class="execution-data">{% include "uploads/_summary.html" %}</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/execution.js' %}" defer></script>{% endblock %}
