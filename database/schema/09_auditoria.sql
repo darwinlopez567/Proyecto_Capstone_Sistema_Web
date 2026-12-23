@@ -17,6 +17,16 @@ CREATE TABLE auditoria.bitacora (
     direccion_ip   VARCHAR(45) NULL
 );
 GO
+-- Datos para revertir el cambio y, en una reversión, el registro que deshace.
+IF COL_LENGTH(N'auditoria.bitacora', N'datos_revertir') IS NULL
+    ALTER TABLE auditoria.bitacora ADD datos_revertir NVARCHAR(MAX) NULL;
+GO
+IF COL_LENGTH(N'auditoria.bitacora', N'revierte_id') IS NULL
+    ALTER TABLE auditoria.bitacora ADD revierte_id BIGINT NULL;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_bitacora_revierte')
+    CREATE INDEX IX_bitacora_revierte ON auditoria.bitacora(revierte_id) WHERE revierte_id IS NOT NULL;
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_bitacora_fecha')
     CREATE INDEX IX_bitacora_fecha ON auditoria.bitacora(fecha, modulo);
 GO

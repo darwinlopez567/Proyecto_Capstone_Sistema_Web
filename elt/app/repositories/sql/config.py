@@ -43,6 +43,7 @@ class SqlConfigRepository(ConfigRepository):
             rule_version_id=rule_version_id,
             sheet_name=version[1],
             header_row=version[2],
+            catalogs=self._catalogs(),
         )
 
     def _columns(self, version_id: int) -> list[ColumnSpec]:
@@ -82,3 +83,20 @@ class SqlConfigRepository(ConfigRepository):
             RuleConfig(r[1], json.loads(r[2]), json.loads(r[3]), Severity(r[4]), r[5], r[0]) for r in rows
         ]
         return version_id, rules
+
+    def _catalogs(self) -> dict[str, list[str]]:
+        tables = {
+            "NEGOCIO": "config.negocio",
+            "PLANTA": "config.planta",
+            "LINEA": "config.linea",
+            "CLASE_MUESTRA": "config.clase_muestra",
+        }
+        return {
+            role: [
+                r[0]
+                for r in self._db.execute(
+                    text(f"SELECT nombre FROM {table} WHERE activo = 1 ORDER BY nombre")
+                )
+            ]
+            for role, table in tables.items()
+        }

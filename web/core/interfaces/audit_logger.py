@@ -13,6 +13,9 @@ class AuditEntry:
     entity_id: str | None = None
     old_value: str | None = None
     new_value: str | None = None
+    # Lo que hace falta para revertir el cambio (ver core.revert) y el registro que se deshace.
+    revert: dict | None = None
+    reverts_id: int | None = None
 
 
 class AuditLogger(ABC):

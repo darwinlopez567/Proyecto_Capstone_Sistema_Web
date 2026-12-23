@@ -12,7 +12,9 @@ from apps.structures.repositories import StructureRepository
 from core.interfaces import AuditEntry, AuditLogger
 from core.models import Category
 from core.modules import Module
+from core.revert import payload, snapshot
 
+from .catalog_lists import catalog_columns
 from .review import RuleReview, review_rules
 
 
@@ -45,6 +47,9 @@ class RuleService:
 
     def columns(self, category_id: int) -> list[str]:
         return [c.name for c in self.structures.current_columns(category_id).order_by("order")]
+
+    def catalogs(self, category_id: int) -> dict[str, dict]:
+        return catalog_columns(self.structures.current_columns(category_id))
 
     def open_draft(self, category: Category, admin) -> RuleVersion:
         draft = self.repository.draft(category.pk)
@@ -79,7 +84,11 @@ class RuleService:
     def save_rule(self, rule: Rule | None, draft: RuleVersion, admin, **fields) -> Rule:
         self._editable(draft)
         errors = validate_rule(
-            fields["rule_type"], fields["columns"], fields["params"], self.columns(draft.category_id)
+            fields["rule_type"],
+            fields["columns"],
+            fields["params"],
+            self.columns(draft.category_id),
+            self.catalogs(draft.category_id),
         )
         if errors:
             raise RuleError(" ".join(errors))
@@ -103,7 +112,7 @@ class RuleService:
 
     def review(self, version: RuleVersion) -> RuleReview:
         rules = list(self.repository.rules(version))
-        return review_rules(rules, self.columns(version.category_id))
+        return review_rules(rules, self.columns(version.category_id), self.catalogs(version.category_id))
 
     def publish(self, draft: RuleVersion, admin, notes: str = "") -> RuleVersion:
         self._editable(draft)
@@ -111,6 +120,7 @@ class RuleService:
             raise RuleError("Corrija los problemas de las reglas antes de publicarlas.")
         if notes:
             self.repository.save_notes(draft, notes)
+        before = snapshot("reglas", draft.category_id)
         previous = self.repository.publish(draft, admin.pk, timezone.now())
         rules = [r for r in self.repository.rules(draft) if r.is_active]
         summary = {
@@ -120,7 +130,8 @@ class RuleService:
             "De error": sum(1 for r in rules if r.severity == "ERROR"),
             "De advertencia": sum(1 for r in rules if r.severity != "ERROR"),
         }
-        self._log(admin, "publicar_reglas", draft, new=summary)
+        revert = payload("reglas", draft.category_id, before)
+        self._log(admin, "publicar_reglas", draft, new=summary, revert=revert)
         return draft
 
     def activate(self, version: RuleVersion, admin) -> RuleVersion | None:
@@ -133,9 +144,11 @@ class RuleService:
             raise RuleError(
                 f"La versión {version.number} no sirve con la estructura actual: {review.problems[0]}"
             )
+        before = snapshot("reglas", version.category_id)
         previous = self.repository.activate(version)
         new = {"Versión": version.number, "Reemplaza a": previous.number if previous else "—"}
-        self._log(admin, "activar_reglas", version, new=new)
+        revert = payload("reglas", version.category_id, before)
+        self._log(admin, "activar_reglas", version, new=new, revert=revert)
         return previous
 
     def discard(self, draft: RuleVersion, admin) -> None:
@@ -145,7 +158,7 @@ class RuleService:
         draft.pk = entry_id
         self._log(admin, "descartar_borrador_reglas", draft, old={"Versión": number})
 
-    def _log(self, admin, action, version, old=None, new=None) -> None:
+    def _log(self, admin, action, version, old=None, new=None, revert=None) -> None:
         entry = AuditEntry(
             admin.pk,
             Module.RULES,
@@ -154,5 +167,6 @@ class RuleService:
             str(version.pk),
             json.dumps(old, ensure_ascii=False) if old else None,
             json.dumps(new, ensure_ascii=False) if new else None,
+            revert=revert,
         )
         self.audit.log(entry)

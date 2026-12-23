@@ -8,6 +8,7 @@ from apps.structures.repositories import CatalogAdminRepository
 from core.interfaces import AuditEntry, AuditLogger
 from core.models import Plant
 from core.modules import Module
+from core.revert import payload, snapshot
 
 USAGE_LABELS = {
     "active_users": "usuarios activos",
@@ -23,9 +24,10 @@ class CatalogService:
 
     def save(self, catalog: CatalogType, item, values: dict, admin):
         old = self._snapshot(item) if item else None
+        before = snapshot(catalog.entity, item.pk) if item else None
         item = self.repository.save(catalog.model, item, values)
         action = "editar_catalogo" if old else "crear_catalogo"
-        self._log(admin, action, catalog, item, old, self._snapshot(item))
+        self._log(admin, action, catalog, item, old, self._snapshot(item), before)
         return item
 
     def usage_warnings(self, item) -> list[str]:
@@ -36,11 +38,11 @@ class CatalogService:
     def set_active(self, catalog: CatalogType, item, active: bool, admin) -> None:
         if item.is_active == active:
             return
+        before = snapshot(catalog.entity, item.pk)
         self.repository.set_active(item, active)
         action = "activar_catalogo" if active else "desactivar_catalogo"
-        self._log(
-            admin, action, catalog, item, None, {"Nombre": item.name, "Activo": "Sí" if active else "No"}
-        )
+        new = {"Nombre": item.name, "Activo": "Sí" if active else "No"}
+        self._log(admin, action, catalog, item, None, new, before)
 
     def _snapshot(self, item) -> dict:
         data = {"Nombre": item.name}
@@ -54,7 +56,7 @@ class CatalogService:
             data["Categorías"] = ", ".join(self.repository.plant_category_names(item)) or "Ninguna"
         return data
 
-    def _log(self, admin, action, catalog, item, old, new) -> None:
+    def _log(self, admin, action, catalog, item, old, new, before) -> None:
         entry = AuditEntry(
             admin.pk,
             Module.STRUCTURES,
@@ -63,5 +65,6 @@ class CatalogService:
             str(item.pk),
             json.dumps(old, ensure_ascii=False) if old else None,
             json.dumps(new, ensure_ascii=False) if new else None,
+            revert=payload(catalog.entity, item.pk, before),
         )
         self.audit.log(entry)

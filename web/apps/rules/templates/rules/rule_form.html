@@ -41,6 +41,16 @@
   {% for rule_type, fields in form.param_groups %}
   <fieldset class="rule-step" data-params="{{ rule_type.code }}">
     <legend><span class="step-number">3</span>Parámetros</legend>
+    {% if rule_type.code == "lista_permitida" and catalogs %}
+    <div class="catalog-lists">
+      {% for column, catalog in catalogs.items %}
+      <div class="catalog-list" data-catalog-column="{{ column }}" hidden>
+        <p class="field-help"><strong>{{ column }}</strong> se revisa con el catálogo de {{ catalog.label|lower }} ({{ catalog.values|length }}). Para cambiar la lista, edítela en Catálogos.</p>
+        <ul class="tag-list">{% for value in catalog.values %}<li class="badge badge-blue">{{ value }}</li>{% empty %}<li class="field-help">El catálogo no tiene valores activos.</li>{% endfor %}</ul>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
     <div class="form-grid">
       {% for field in fields %}
         {% if field.widget_type == "checkbox" %}
