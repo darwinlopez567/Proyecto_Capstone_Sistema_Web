@@ -3,10 +3,12 @@
   var box = document.querySelector("[data-verification]");
   if (!box) return;
   var wait = box.querySelector("[data-verification-wait]");
+  var execute = document.querySelector("[data-execute]");
   var result = box.querySelector("[data-verification-result]");
 
   function verify() {
     wait.hidden = false;
+    if (execute) execute.disabled = true;
     result.replaceChildren();
     fetch(box.dataset.verification, { headers: { "X-Requested-With": "XMLHttpRequest" } })
       .then(function (response) {
@@ -20,6 +22,7 @@
       .then(function (html) {
         wait.hidden = Boolean(html);
         result.innerHTML = html;
+        if (execute) execute.disabled = !result.querySelector("[data-can-run]");
       })
       .catch(function () {
         wait.hidden = true;

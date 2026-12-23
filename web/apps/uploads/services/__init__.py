@@ -1,11 +1,16 @@
+from .execution import Execution, ExecutionNotAllowedError, ExecutionService
+from .groups import UploadGroup
 from .limits import UploadLimits, last_allowed_day, upload_limits
 from .periods import period_options
 from .scope import UploadScope, upload_scope
-from .uploads import NewUpload, PendingUpload, UploadService
+from .uploads import NewUpload, UploadService
 
 __all__ = [
+    "Execution",
+    "ExecutionNotAllowedError",
+    "ExecutionService",
     "NewUpload",
-    "PendingUpload",
+    "UploadGroup",
     "UploadLimits",
     "UploadScope",
     "UploadService",

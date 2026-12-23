@@ -1,0 +1,64 @@
+{% if upload.is_running %}
+  <section class="card card-body" data-running>
+    <div class="progress-head">
+      <h2 class="card-title">Ejecutando la carga</h2>
+      <strong>{{ upload.progress }} %</strong>
+    </div>
+    <progress class="progress" max="100" value="{{ upload.progress }}" aria-label="Avance de la ejecución"></progress>
+    <p class="muted">{{ upload.step }}. Puede salir de esta pantalla: la carga sigue y el resultado queda aquí.</p>
+  </section>
+{% else %}
+  {% if upload.status == "VALIDADA" %}
+    <div class="alert alert-success" role="status">
+      {% include "partials/icon.html" with name="check-circle" size=18 %}
+      <p><strong>Carga terminada sin errores.</strong> Se {{ upload.saved_rows|pluralize:"guardó,guardaron" }} {{ upload.saved_rows }} fila{{ upload.saved_rows|pluralize }} y ya {{ upload.saved_rows|pluralize:"es la vigente,son las vigentes" }}.</p>
+    </div>
+  {% elif upload.status == "CON_ERRORES" %}
+    <div class="alert alert-warning" role="status">
+      {% include "partials/icon.html" with name="alert" size=18 %}
+      <p><strong>{{ upload.total_rows }} fila{{ upload.total_rows|pluralize }}: {{ upload.saved_rows }} guardada{{ upload.saved_rows|pluralize }} y {{ upload.error_rows }} con errores.</strong> Las filas con errores no se guardaron. Corríjalas en el Excel y suba el archivo completo otra vez: la nueva carga reemplaza a esta.</p>
+    </div>
+  {% elif upload.status == "FALLIDA" %}
+    <div class="alert alert-error" role="alert">
+      {% include "partials/icon.html" with name="alert-circle" size=18 %}
+      <p><strong>La carga no terminó.</strong> {% if upload.loads|length == 1 %}{{ upload.load.message }}{% else %}Abajo se indica qué parte falló; lo demás no cambia.{% endif %}</p>
+      {% if can_execute and upload.can_retry %}
+        <form method="post" action="{% url 'uploads:retry' upload.file.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline btn-sm">Reintentar</button></form>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="alert alert-error" role="alert">
+      {% include "partials/icon.html" with name="alert-circle" size=18 %}
+      <p><strong>No ejecutado: no se cargó ningún dato.</strong> {{ upload.load.message|default:"" }}</p>
+    </div>
+  {% endif %}
+
+  {% if upload.total_rows %}
+    <div class="stats">
+      <div class="card stat"><strong>{{ upload.total_rows }}</strong><span>Filas revisadas</span></div>
+      <div class="card stat tone-green"><strong>{{ upload.saved_rows }}</strong><span>Guardadas</span></div>
+      <div class="card stat{% if upload.error_rows %} tone-red{% endif %}"><strong>{{ upload.error_rows }}</strong><span>Con errores</span></div>
+      <div class="card stat{% if upload.warning_rows %} tone-amber{% endif %}"><strong>{{ upload.warning_rows }}</strong><span>Guardadas con advertencia</span></div>
+    </div>
+  {% endif %}
+{% endif %}
+
+{% if upload.loads|length > 1 %}
+  <section class="card table-card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Planta</th><th>Fechas</th><th>Guardadas / revisadas</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for item in upload.outcomes %}
+            <tr>
+              <td>{{ item.plant }}</td>
+              <td class="nowrap">{{ item.load.period_text }}</td>
+              <td>{% if item.load.total_rows %}{{ item.load.valid_rows }} / {{ item.load.total_rows }}{% else %}—{% endif %}</td>
+              <td><span class="badge badge-{{ item.tone }}">{{ item.load.get_status_display }}</span>{% if item.load.message %}<span class="cell-sub">{{ item.load.message }}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}

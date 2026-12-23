@@ -27,7 +27,7 @@ class FinalVerdictRule(Rule):
         if not verdict_column or verdict_column not in data or not columns:
             return []
         violations = []
-        for _, record in data.iterrows():
+        for record in data.to_dict("records"):
             values = {normalize_compliance(record[c]) for c in columns}
             expected = "NC" if "NC" in values else "C" if "C" in values else None
             written = normalize_compliance(record[verdict_column])

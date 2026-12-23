@@ -6,11 +6,12 @@ from datetime import date
 
 from django.db import transaction
 
-from apps.uploads.models import Load
 from apps.uploads.repositories import LoadRepository
 from core.interfaces import AuditEntry, AuditLogger, FileStorage
-from core.models import Category, FileRecord, Plant
+from core.models import Category, Plant
 from core.modules import Module
+
+from .groups import UploadGroup, group_uploads
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 XLSM = "application/vnd.ms-excel.sheet.macroEnabled.12"
@@ -24,23 +25,6 @@ class NewUpload:
     is_historic: bool
     file_name: str
     content: bytes
-
-
-@dataclass(frozen=True)
-class PendingUpload:
-    file: FileRecord
-    loads: list[Load]
-    plants: str
-    category: str
-
-    @property
-    def load(self) -> Load:
-        return self.loads[0]
-
-    @property
-    def period_text(self) -> str:
-        loads = sorted(self.loads, key=lambda load: load.period_start or date.min)
-        return ", ".join(dict.fromkeys(load.period_text for load in loads))
 
 
 class UploadService:
@@ -65,38 +49,21 @@ class UploadService:
         self._log(user, "registrar_carga", self.find_pending(user, file_id))
         return file_id
 
-    def pending(self, user) -> list[PendingUpload]:
+    def pending(self, user) -> list[UploadGroup]:
         """Cargas pendientes del usuario, agrupadas por archivo."""
-        groups: dict[int, list[Load]] = {}
-        for load in self.loads.pending(user.pk):
-            groups.setdefault(load.original_file_id, []).append(load)
-        return self._describe(groups)
+        return group_uploads(self.loads, self.loads.pending(user.pk))
 
-    def find_pending(self, user, file_id: int) -> PendingUpload | None:
-        loads = self.loads.pending_by_file(user.pk, file_id)
-        return self._describe({file_id: loads})[0] if loads else None
+    def find_pending(self, user, file_id: int) -> UploadGroup | None:
+        found = group_uploads(self.loads, self.loads.pending_by_file(user.pk, file_id))
+        return found[0] if found else None
 
     @transaction.atomic
-    def discard(self, upload: PendingUpload, user) -> None:
+    def discard(self, upload: UploadGroup, user) -> None:
         self._log(user, "descartar_carga", upload)
         self.loads.delete(upload.loads)
         self.storage.delete(upload.file.pk)
 
-    def _describe(self, groups: dict[int, list[Load]]) -> list[PendingUpload]:
-        files = self.loads.files(set(groups))
-        plants = dict(Plant.objects.values_list("pk", "name"))
-        categories = dict(Category.objects.values_list("pk", "name"))
-        return [
-            PendingUpload(
-                file=files[file_id],
-                loads=loads,
-                plants=", ".join(sorted({plants[load.plant_id] for load in loads})),
-                category=categories[loads[0].category_id],
-            )
-            for file_id, loads in groups.items()
-        ]
-
-    def _log(self, user, action: str, upload: PendingUpload) -> None:
+    def _log(self, user, action: str, upload: UploadGroup) -> None:
         details = {
             "Archivo": upload.file.name,
             "Plantas": upload.plants,
@@ -108,7 +75,7 @@ class UploadService:
             Module.UPLOADS,
             action,
             "carga",
-            ", ".join(str(load.pk) for load in upload.loads)[:50],
+            upload.load_ids,
             new_value=json.dumps(details, ensure_ascii=False),
         )
         self.audit.log(entry)

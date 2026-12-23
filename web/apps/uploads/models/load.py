@@ -28,7 +28,14 @@ class Load(models.Model):
     rule_version_id = models.IntegerField("versión de reglas", null=True, db_column="regla_version_id")
     status = models.CharField("estado", max_length=20, choices=Status.choices, db_column="estado")
     is_current = models.BooleanField("vigente", default=True, db_column="vigente")
+    total_rows = models.IntegerField("total de filas", null=True, db_column="total_filas")
+    valid_rows = models.IntegerField("filas válidas", null=True, db_column="filas_validas")
     created_at = models.DateTimeField("fecha de carga", default=timezone.now, db_column="creado_en")
+    rejected_rows = models.IntegerField("filas con errores", null=True, db_column="filas_rechazadas")
+    warning_rows = models.IntegerField("filas con advertencia", null=True, db_column="filas_con_advertencia")
+    progress = models.PositiveSmallIntegerField("avance", default=0, db_column="avance")
+    message = models.CharField("mensaje", max_length=1000, null=True, db_column="mensaje")
+    processed_at = models.DateTimeField("fecha de ejecución", null=True, db_column="procesado_en")
 
     class Meta:
         managed = False
@@ -38,6 +45,11 @@ class Load(models.Model):
 
     def __str__(self):
         return f"Carga {self.pk}"
+
+    @property
+    def is_processed(self) -> bool:
+        """Terminó y sus filas válidas quedaron guardadas."""
+        return self.status in (self.Status.VALID, self.Status.WITH_ERRORS)
 
     @property
     def period_text(self) -> str:

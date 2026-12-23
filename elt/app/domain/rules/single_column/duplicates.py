@@ -17,7 +17,7 @@ class DuplicatesRule(Rule):
         columns = self.config.columns
         seen: dict[tuple, int] = {}
         violations = []
-        for _, record in data.iterrows():
+        for record in data.to_dict("records"):
             key = tuple(clean_text(record[c]).casefold() for c in columns)
             if not any(key):
                 continue

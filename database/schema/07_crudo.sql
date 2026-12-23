@@ -75,6 +75,17 @@ CREATE TABLE crudo.fila (
     CONSTRAINT UQ_fila_carga_numero UNIQUE (carga_id, numero_fila)
 );
 GO
+-- fecha_muestreo y vigente permiten que una carga nueva reemplace solo los días que cubre.
+IF COL_LENGTH(N'crudo.fila', N'fecha_muestreo') IS NULL
+    ALTER TABLE crudo.fila ADD fecha_muestreo DATE NULL;
+GO
+IF COL_LENGTH(N'crudo.fila', N'vigente') IS NULL
+    ALTER TABLE crudo.fila ADD vigente BIT NOT NULL CONSTRAINT DF_fila_vigente DEFAULT 1;
+GO
+-- Avance de la ejecución, de 0 a 100.
+IF COL_LENGTH(N'crudo.carga', N'avance') IS NULL
+    ALTER TABLE crudo.carga ADD avance TINYINT NOT NULL CONSTRAINT DF_carga_avance DEFAULT 0;
+GO
 IF OBJECT_ID(N'crudo.error_validacion', N'U') IS NULL
 CREATE TABLE crudo.error_validacion (
     error_id      BIGINT IDENTITY(1,1) CONSTRAINT PK_error_validacion PRIMARY KEY,

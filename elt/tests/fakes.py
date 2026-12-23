@@ -9,14 +9,18 @@ from app.repositories.interfaces import (
     UnitOfWork,
 )
 
+WRITTEN = ("rows", "violations", "records", "replaced", "audit")
+
 
 class MemoryStore:
     def __init__(self, config, file_content: bytes):
         self.config = config
         self.files = {1: ("Micotoxinas.xlsx", file_content)}
-        self.loads = {10: LoadInfo(10, plant_id=22, category_id=4, file_id=1, user_id=7)}
+        self.loads = {
+            10: LoadInfo(10, plant_id=22, category_id=4, file_id=1, user_id=7, plant_name="ABA Puembo")
+        }
         self.status, self.result, self.rows, self.violations = {}, {}, [], []
-        self.valid_rows, self.records, self.audit = set(), [], []
+        self.records, self.audit, self.progress, self.replaced = [], [], [], []
         self.fail_on_clean = False
 
 
@@ -24,14 +28,24 @@ class FakeLoads(LoadRepository):
     def __init__(self, store):
         self.s = store
 
-    def get(self, load_id):
-        return self.s.loads[load_id]
-
     def pending_by_file(self, file_id):
         return [load for load in self.s.loads.values() if load.file_id == file_id]
 
-    def set_status(self, load_id, status, message=None):
-        self.s.status[load_id] = (status, message)
+    def claim(self, file_id):
+        return [load for load in self.pending_by_file(file_id) if load.load_id not in self.s.status]
+
+    def set_progress(self, load_ids, percent, message):
+        self.s.progress.append((tuple(load_ids), percent))
+
+    def fail_processing(self, message):
+        self.s.status.update({key: ("FALLIDA", message) for key, value in self.s.status.items() if not value})
+
+    def wait_turn(self):
+        pass
+
+    def replace_previous(self, load, start, end):
+        self.s.replaced.append((load.load_id, start, end))
+        return 5
 
     def finish(self, load_id, result):
         self.s.status[load_id] = (result.status, result.message)
@@ -66,9 +80,6 @@ class FakeRaw(RawRepository):
     def save_rows(self, load_id, rows):
         self.s.rows.extend(rows)
 
-    def mark_valid_rows(self, load_id, valid_rows):
-        self.s.valid_rows = set(valid_rows)
-
     def save_violations(self, load_id, violations):
         self.s.violations.extend(violations)
 
@@ -100,9 +111,10 @@ class FakeUnitOfWork(UnitOfWork):
         self.raw, self.clean, self.audit = FakeRaw(store), FakeClean(store), FakeAudit(store)
 
     def __enter__(self):
-        self._snapshot = (list(self.store.rows), list(self.store.violations), list(self.store.records))
+        self._snapshot = [list(getattr(self.store, name)) for name in WRITTEN]
         return self
 
     def __exit__(self, exc_type, exc, tb):
         if exc_type is not None:
-            self.store.rows, self.store.violations, self.store.records = self._snapshot
+            for name, value in zip(WRITTEN, self._snapshot, strict=True):
+                setattr(self.store, name, value)

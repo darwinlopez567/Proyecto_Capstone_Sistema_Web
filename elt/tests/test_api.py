@@ -2,26 +2,40 @@ from fastapi.testclient import TestClient
 from main import app
 
 from app.dependencies import get_processor
+from app.repositories.interfaces import LoadInfo
 
 
 class SpyProcessor:
-    def __init__(self):
-        self.calls = []
+    def __init__(self, loads):
+        self.loads, self.processed = loads, []
 
-    def process(self, load_id):
-        self.calls.append(load_id)
+    def claim(self, file_id):
+        return self.loads
+
+    def process(self, loads):
+        self.processed.append(loads)
 
 
-def test_procesar_responde_202_y_procesa_en_segundo_plano():
-    spy = SpyProcessor()
+def process(spy):
     app.dependency_overrides[get_processor] = lambda: spy
     try:
-        response = TestClient(app).post("/cargas/15/procesar")
+        return TestClient(app).post("/archivos/3/procesar")
     finally:
         app.dependency_overrides.clear()
+
+
+def test_procesar_responde_202_y_ejecuta_en_segundo_plano():
+    spy = SpyProcessor([LoadInfo(15, 1, 4, 3, 7)])
+    response = process(spy)
     assert response.status_code == 202
-    assert response.json() == {"carga_id": 15, "estado": "PROCESANDO"}
-    assert spy.calls == [15]
+    assert response.json() == {"archivo_id": 3, "cargas": [15]}
+    assert spy.processed == [spy.loads]
+
+
+def test_procesar_dos_veces_no_repite_la_ejecucion():
+    spy = SpyProcessor([])
+    assert process(spy).status_code == 409
+    assert spy.processed == []
 
 
 def test_lista_los_tipos_de_regla():

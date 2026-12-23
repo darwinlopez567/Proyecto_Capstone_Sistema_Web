@@ -21,6 +21,16 @@ class LoadInfo:
 
 
 @dataclass(frozen=True)
+class RawRow:
+    """Fila del Excel tal como llegó, con su fecha de muestreo y si pasó la validación."""
+
+    number: int
+    data: dict
+    sample_date: date | None
+    is_valid: bool
+
+
+@dataclass
 class LoadResult:
     status: str
     total_rows: int = 0
@@ -31,17 +41,37 @@ class LoadResult:
     message: str | None = None
     structure_version_id: int | None = None
     rule_version_id: int | None = None
+    is_current: bool = False
+    period_start: date | None = None
+    period_end: date | None = None
+    replaced_load_id: int | None = None
 
 
 class LoadRepository(ABC):
     @abstractmethod
-    def get(self, load_id: int) -> LoadInfo: ...
-
-    @abstractmethod
     def pending_by_file(self, file_id: int) -> list[LoadInfo]: ...
 
     @abstractmethod
-    def set_status(self, load_id: int, status: str, message: str | None = None) -> None: ...
+    def claim(self, file_id: int) -> list[LoadInfo]:
+        """Pasa a PROCESANDO las cargas pendientes o fallidas del archivo y las devuelve."""
+
+    @abstractmethod
+    def set_progress(self, load_ids: list[int], percent: int, message: str) -> None: ...
+
+    @abstractmethod
+    def fail_processing(self, message: str) -> None:
+        """Marca como fallidas las cargas que quedaron en proceso."""
+
+    @abstractmethod
+    def wait_turn(self) -> None:
+        """Deja guardar una sola carga a la vez: dos podrían quedar vigentes en las mismas fechas."""
+
+    @abstractmethod
+    def replace_previous(self, load: LoadInfo, start: date, end: date) -> int | None:
+        """Retira los datos vigentes de la planta y categoría en esas fechas.
+
+        Una carga que conserva datos de otras fechas sigue vigente. Devuelve la última afectada.
+        """
 
     @abstractmethod
     def finish(self, load_id: int, result: LoadResult) -> None: ...
@@ -62,10 +92,7 @@ class ConfigRepository(ABC):
 
 class RawRepository(ABC):
     @abstractmethod
-    def save_rows(self, load_id: int, rows: list[tuple[int, dict]]) -> None: ...
-
-    @abstractmethod
-    def mark_valid_rows(self, load_id: int, valid_rows: set[int]) -> None: ...
+    def save_rows(self, load_id: int, rows: list[RawRow]) -> None: ...
 
     @abstractmethod
     def save_violations(self, load_id: int, violations: list[Violation]) -> None: ...

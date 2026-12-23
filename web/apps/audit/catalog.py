@@ -21,6 +21,7 @@ ACTIONS = {
     "reenviar_contrasena": ("Reenvió contraseña temporal", "amber"),
     "registrar_carga": ("Registró carga", "amber"),
     "descartar_carga": ("Descartó carga pendiente", "red"),
+    "ejecutar_carga": ("Mandó a ejecutar una carga", "blue"),
     "procesar_carga": ("Procesó carga", "green"),
     "crear_catalogo": ("Creó elemento de catálogo", "amber"),
     "editar_catalogo": ("Editó elemento de catálogo", "blue"),

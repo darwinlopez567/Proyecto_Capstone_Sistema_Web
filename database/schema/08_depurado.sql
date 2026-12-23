@@ -95,6 +95,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_hr_filtros')
     CREATE INDEX IX_hr_filtros ON depurado.hecho_resultado(planta_id, categoria_id, fecha_id)
     INCLUDE (cumplimiento_valor, analisis_id, producto_id, linea_id) WHERE vigente = 1;
 GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_hr_carga')
+    CREATE INDEX IX_hr_carga ON depurado.hecho_resultado(carga_id, numero_fila);
+GO
 -- Hecho de indicadores numéricos (categorías de tipo INDICADOR):
 -- reemplaza Indices_Calidad e Indices_Costos del modelo de julio.
 -- Una fila por fecha, planta, línea e índice (API, PPI, ICO, ICC...).

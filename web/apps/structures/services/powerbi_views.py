@@ -64,7 +64,7 @@ def build_view_sql(category: Category, columns: list[StructureColumn]) -> str:
         "JOIN crudo.carga c ON c.carga_id = f.carga_id\n"
         "CROSS APPLY (\n    SELECT " + ",\n        ".join(picks) + "\n"
         "    FROM (SELECT LTRIM(RTRIM([key])) AS k, [value] AS v FROM OPENJSON(f.datos)) j\n) d\n"
-        f"WHERE c.categoria_id = {int(category.pk)} AND c.vigente = 1 AND f.es_valida = 1\n"
+        f"WHERE c.categoria_id = {int(category.pk)} AND c.vigente = 1 AND f.vigente = 1 AND f.es_valida = 1\n"
         f"    AND c.estado IN ({VALID_STATES})"
     )
 
