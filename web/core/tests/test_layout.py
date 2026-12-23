@@ -15,6 +15,7 @@ def test_menu_only_shows_registered_routes(make_user):
     assert labels == [
         "Inicio",
         "Carga y ejecución ELT",
+        "Archivos con errores",
         "Histórico y reproceso",
         "Estructuras",
         "Reglas de validación",
@@ -26,7 +27,7 @@ def test_menu_only_shows_registered_routes(make_user):
 @pytest.mark.django_db
 def test_menu_hides_modules_without_permission(user):
     labels = [item["label"] for section in build_menu(user, "/") for item in section["items"]]
-    assert labels == ["Inicio", "Carga y ejecución ELT", "Histórico y reproceso"]
+    assert labels == ["Inicio", "Carga y ejecución ELT", "Archivos con errores", "Histórico y reproceso"]
 
 
 def test_role_required_blocks_other_roles(rf: RequestFactory):
