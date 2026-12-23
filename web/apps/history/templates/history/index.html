@@ -36,7 +36,7 @@
           <td><span class="cell-main">{{ row.plant }}</span><span class="cell-sub">{{ row.category }}</span></td>
           <td>{{ row.load.period_text }}</td>
           <td class="nowrap">{% if row.load.total_rows is not None %}{{ row.load.valid_rows|default_if_none:0 }} / {{ row.load.total_rows }}{% else %}—{% endif %}{% if row.versions %}<span class="cell-sub">{{ row.versions }}</span>{% endif %}</td>
-          <td><span class="badge badge-{{ row.validity.1 }}">{{ row.validity.0 }}</span><span class="cell-sub">{{ row.load.get_status_display }}</span></td>
+          <td><span class="badge badge-{{ row.validity.1 }}">{{ row.validity.0 }}</span><span class="cell-sub">{% if row.no_data %}El archivo no trae filas de esta planta{% else %}{{ row.load.get_status_display }}{% endif %}</span></td>
           <td>
             <div class="actions">
               {% if row.can_download %}

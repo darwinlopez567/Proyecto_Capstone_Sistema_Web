@@ -22,6 +22,7 @@ class HistoryRow:
     structure_number: int | None
     rule_number: int | None
     can_download: bool
+    no_data: bool = False  # el Excel no traía filas de esta planta, pero sí de otras
 
     @property
     def versions(self) -> str:
@@ -35,6 +36,8 @@ class HistoryRow:
             return ("Vigente", "green") if self.load.is_current else ("Reemplazada", "purple")
         if self.load.status in WAITING:
             return "En espera", "amber"
+        if self.no_data:
+            return "Sin datos", "gray"
         return "Sin efecto", "red"
 
 
@@ -49,6 +52,7 @@ class LoadHistoryService:
         file_ids = {load.original_file_id for load in loads} - {None}
         files = self.loads.files(file_ids)
         blocked = self._blocked_files(user, loads)
+        processed = self.loads.processed_files(file_ids)
         plants = dict(Plant.objects.values_list("pk", "name"))
         categories = dict(Category.objects.values_list("pk", "name"))
         users = get_user_model().objects.in_bulk({load.user_id for load in loads})
@@ -64,6 +68,9 @@ class LoadHistoryService:
                 structure_number=structures.get(load.structure_version_id),
                 rule_number=rules.get(load.rule_version_id),
                 can_download=load.original_file_id in files and load.original_file_id not in blocked,
+                no_data=load.status == Load.Status.NOT_RUN
+                and not load.total_rows
+                and load.original_file_id in processed,
             )
             for load in loads
         ]

@@ -53,6 +53,11 @@ class LoadHistoryRepository:
         hidden = loads.exclude(pk__in=self.visible_to(user).order_by().values("pk"))
         return set(hidden.values_list("original_file_id", flat=True))
 
+    def processed_files(self, file_ids: set[int]) -> set[int]:
+        """Archivos de los que se guardaron datos de al menos una planta."""
+        loads = Load.objects.filter(original_file_id__in=file_ids, status__in=PROCESSED)
+        return set(loads.values_list("original_file_id", flat=True))
+
     def files(self, file_ids: set[int]) -> dict[int, FileRecord]:
         return FileRecord.objects.defer("content").in_bulk(file_ids)
 

@@ -84,6 +84,16 @@ def test_each_load_shows_if_it_is_current_or_replaced(client, admin, make_load, 
     assert shown(client.get(INDEX))[load.pk].validity[0] == expected
 
 
+def test_plant_missing_in_the_file_is_shown_without_data(client, admin, make_load):
+    saved = make_load()
+    missing = make_load(plant="pifo", file_id=saved.original_file_id, status="NO_EJECUTADA", total_rows=0)
+    rejected = make_load(status="NO_EJECUTADA", total_rows=0)
+    client.force_login(admin)
+    rows = shown(client.get(INDEX))
+    assert rows[missing.pk].validity == ("Sin datos", "gray")
+    assert rows[rejected.pk].validity == ("Sin efecto", "red")
+
+
 def test_original_is_downloaded_as_uploaded_and_audited(client, analyst, make_load):
     load = make_load(name="Antibióticos Ñ.xlsx", is_current=False)
     client.force_login(analyst)
