@@ -1,7 +1,11 @@
 # Modelos del dominio ELT: configuración de una categoría y resultados de validación.
 
+import re
 from dataclasses import dataclass, field
 from enum import StrEnum
+
+# Columnas numéricas que solo repiten la fecha, no son índices.
+CALENDAR_COLUMN = re.compile(r"(?:n[°º.]?\s*)?(?:año|mes|semana|día|dia)", re.IGNORECASE)
 
 
 class StructureNotReadyError(ValueError):
@@ -67,6 +71,22 @@ class CategoryConfig:
     sheet_name: str | None = None
     header_row: int = 1
     catalogs: dict[str, list[str]] = field(default_factory=dict)
+    is_indicator: bool = False
+
+    @property
+    def index_columns(self) -> list[str]:
+        """Índices de una categoría de indicadores: sus columnas numéricas sin rol."""
+        if not self.is_indicator:
+            return []
+        return [
+            c.name
+            for c in self.columns
+            if c.data_type == DataType.NUMBER and not c.role and not CALENDAR_COLUMN.fullmatch(c.name.strip())
+        ]
+
+    @property
+    def date_label(self) -> str:
+        return "fecha" if self.is_indicator else "fecha de muestreo"
 
     def column_by_role(self, role: str) -> str | None:
         return next((c.name for c in self.columns if c.role == role), None)

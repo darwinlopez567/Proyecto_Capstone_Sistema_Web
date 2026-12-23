@@ -229,3 +229,50 @@ def test_column_name_cannot_start_or_end_with_spaces(client, admin, category, cu
     assert "espacios al inicio ni al final" in response.content.decode()
     client.post(url, {"name": "N° DE  LOTE", "data_type": "TEXTO"})
     assert draft.columns.filter(name="N° DE  LOTE").exists()
+
+
+@pytest.fixture
+def index_draft():
+    category = Category.objects.create(name="Índices de costos", kind="INDICADOR", frequency="MENSUAL")
+    draft = StructureVersion.objects.create(category=category, number=1)
+    for order, name in enumerate(["Fecha", "Mes", "Planta", "ICC", "Comentarios"], start=1):
+        StructureColumn.objects.create(version=draft, name=name, order=order, data_type="TEXTO")
+    return draft
+
+
+def test_changes_the_type_of_several_columns_at_once(client, admin, index_draft, current):
+    client.force_login(admin)
+    url = f"/estructuras/{index_draft.category_id}/borrador/columnas/tipo/"
+    ids = list(index_draft.columns.filter(name__in=["Mes", "ICC"]).values_list("pk", flat=True))
+    foreign = current.columns.get(name="PLANTA")
+    client.post(url, {"column": [*ids, foreign.pk], "data_type": "NUMERO"})
+    assert set(index_draft.columns.filter(data_type="NUMERO").values_list("name", flat=True)) == {
+        "Mes",
+        "ICC",
+    }
+    foreign.refresh_from_db()
+    assert foreign.data_type == "TEXTO"
+    assert json.loads(AuditLog.objects.get(action="editar_estructura").new_value)["Tipo"] == "Número"
+
+    client.post(url, {"column": ids, "data_type": "OTRO"})
+    client.post(url, {"data_type": "TEXTO"})
+    assert index_draft.columns.filter(data_type="NUMERO").count() == 2
+
+
+def test_index_structure_needs_date_plant_and_an_index(client, admin, index_draft):
+    client.force_login(admin)
+    url = f"/estructuras/{index_draft.category_id}/borrador/"
+    problems = client.get(url).context["review"].problems
+    assert [problem.split(":")[0] for problem in problems] == [
+        "Falta la columna con el rol «Fecha de muestreo»",
+        "Falta la columna con el rol «Planta»",
+        "Ninguna columna es un índice",
+    ]
+    index_draft.columns.filter(name="Fecha").update(data_type="FECHA", role="FECHA_MUESTREO")
+    index_draft.columns.filter(name="Planta").update(role="PLANTA")
+    index_draft.columns.filter(name__in=["Mes", "ICC"]).update(data_type="NUMERO")
+    # El servicio ELT registra cada índice; una columna que luego se quita no impide publicar.
+    Analysis.objects.create(category=index_draft.category, name="ICP", result_column="ICP")
+    context = client.get(url).context
+    assert context["review"].can_publish
+    assert context["index_columns"] == ["ICC"]

@@ -81,15 +81,16 @@ class SqlLoadRepository(LoadRepository):
         ).scalar_one()
         if replaced is None:
             return None
-        self._db.execute(
-            text(f"""
-            UPDATE r SET vigente = 0
-            FROM depurado.hecho_resultado r JOIN crudo.fila f
-                ON f.carga_id = r.carga_id AND f.numero_fila = r.numero_fila
-            JOIN crudo.carga c ON c.carga_id = f.carga_id
-            WHERE {PREVIOUS} AND r.vigente = 1 AND f.fecha_muestreo BETWEEN :start AND :end"""),
-            params,
-        )
+        for facts in ("depurado.hecho_resultado", "depurado.hecho_indicador"):
+            self._db.execute(
+                text(f"""
+                UPDATE r SET vigente = 0
+                FROM {facts} r JOIN crudo.fila f
+                    ON f.carga_id = r.carga_id AND f.numero_fila = r.numero_fila
+                JOIN crudo.carga c ON c.carga_id = f.carga_id
+                WHERE {PREVIOUS} AND r.vigente = 1 AND f.fecha_muestreo BETWEEN :start AND :end"""),
+                params,
+            )
         self._db.execute(
             text(f"""
             UPDATE f SET vigente = 0 FROM crudo.fila f JOIN crudo.carga c ON c.carga_id = f.carga_id

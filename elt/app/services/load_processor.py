@@ -10,7 +10,7 @@ from app.domain.dates import parse_date
 from app.domain.models import CategoryConfig, Severity, StructureNotReadyError, Violation
 from app.domain.rules.base import ROW_NUMBER
 from app.domain.selection import fold
-from app.domain.transform import CleanRecord, to_long_format
+from app.domain.transform import CleanData, to_long_format
 from app.domain.validation import ValidationEngine
 from app.domain.values import clean_text, without_no_data
 from app.repositories.interfaces import LoadInfo, LoadResult, RawRow, UnitOfWork
@@ -90,10 +90,10 @@ class LoadProcessor:
             violations = self._engine.validate(data, config).violations
             violations += _wrong_plant(data, config, load, violations)
             valid = data[~data[ROW_NUMBER].isin(_rows_with_errors(violations))]
-            records, transform_errors = to_long_format(valid, config)
+            clean, transform_errors = to_long_format(valid, config)
             violations += transform_errors
             progress(0.5, "Guardando los datos")
-            self._save(load, config, file_name, raw, records, violations)
+            self._save(load, config, file_name, raw, clean, violations)
         except Exception:
             logger.exception("Falló la ejecución de la carga %s", load.load_id)
             self._finish_all([load], LoadResult("FALLIDA", message=FAILED_MESSAGE))
@@ -104,7 +104,7 @@ class LoadProcessor:
         config: CategoryConfig,
         file_name: str,
         raw: pd.DataFrame,
-        records: list[CleanRecord],
+        clean: CleanData,
         violations: list[Violation],
     ) -> None:
         rejected = _rows_with_errors(violations)
@@ -130,7 +130,7 @@ class LoadProcessor:
                 start, end = _period(load, rows)
                 result.is_current, result.period_start, result.period_end = True, start, end
                 uow.raw.save_rows(load.load_id, rows)
-                uow.clean.save_records(load, records)
+                uow.clean.save(load, clean)
                 # Al final, para bloquear las cargas anteriores el menor tiempo posible.
                 result.replaced_load_id = uow.loads.replace_previous(load, start, end)
             else:

@@ -49,12 +49,20 @@
   </form>
 </div>
 
-<section class="card table-card">
+<section class="card table-card" id="columnas">
   <div class="card-head">
     <div>
       <h2 class="card-title">Columnas</h2>
       <p class="muted">{{ columns|length }} columnas. Ordénelas como vienen en el Excel; los cambios no afectan las cargas hasta publicar.</p>
     </div>
+    {% if columns %}
+    <form method="post" class="types-form" id="types-form" action="{% url 'structures:column_types' category.pk %}">
+      {% csrf_token %}
+      <label class="form-label" for="data-type">Tipo para las marcadas</label>
+      <select class="form-control" id="data-type" name="data_type">{% for value, label in data_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <button type="submit" class="btn btn-outline btn-sm">Aplicar</button>
+    </form>
+    {% endif %}
   </div>
   {% if columns %}
     {% include "structures/partials/columns_table.html" with editable=True %}
@@ -68,6 +76,10 @@
   {% endif %}
 </section>
 
-{% include "structures/partials/analyses.html" with can_configure=True from_draft=True %}
+{% if category.kind == "INDICADOR" %}
+  {% include "structures/partials/indexes.html" %}
+{% else %}
+  {% include "structures/partials/analyses.html" with can_configure=True from_draft=True %}
+{% endif %}
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/column-types.js' %}" defer></script>{% endblock %}

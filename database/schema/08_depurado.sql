@@ -124,3 +124,6 @@ CREATE TABLE depurado.hecho_indicador (
     vigente       BIT NOT NULL CONSTRAINT DF_hi_vigente DEFAULT 1
 );
 GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_hi_carga')
+    CREATE INDEX IX_hi_carga ON depurado.hecho_indicador(carga_id, numero_fila);
+GO

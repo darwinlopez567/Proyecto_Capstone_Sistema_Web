@@ -1,0 +1,13 @@
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Índices de la categoría</h2>
+      <p class="muted">Son las columnas de tipo Número sin rol. Se toman solos de la estructura; año, mes y semana no cuentan.</p>
+    </div>
+  </div>
+  {% if index_columns %}
+    <ul class="tag-list card-foot">{% for name in index_columns %}<li class="badge badge-purple">{{ name }}</li>{% endfor %}</ul>
+  {% else %}
+    <p class="empty">Todavía no hay columnas de tipo Número.</p>
+  {% endif %}
+</section>

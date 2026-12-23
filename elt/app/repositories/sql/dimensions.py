@@ -22,11 +22,63 @@ def sync_dimensions(db: Connection) -> None:
         )
     db.execute(
         text("""
-        MERGE depurado.dim_analisis AS d USING config.analisis AS o ON d.analisis_id = o.analisis_id
+        MERGE depurado.dim_analisis AS d
+        USING (
+            SELECT a.* FROM config.analisis a JOIN config.categoria c ON c.categoria_id = a.categoria_id
+            WHERE c.tipo = 'CUMPLIMIENTO'
+        ) AS o ON d.analisis_id = o.analisis_id
         WHEN MATCHED THEN UPDATE SET nombre = o.nombre, unidad = o.unidad
         WHEN NOT MATCHED THEN INSERT (analisis_id, categoria_id, nombre, unidad)
             VALUES (o.analisis_id, o.categoria_id, o.nombre, o.unidad);""")
     )
+
+
+def index_ids(db: Connection, category_id: int, columns: list[str]) -> dict[str, int]:
+    """Índice de cada columna de la categoría; los nuevos se registran en config y en depurado."""
+    known = _known_indexes(db, category_id)
+    names = _analysis_names(db, category_id)
+    for column in columns:
+        if column.casefold() in known:
+            continue
+        name = column[:100]
+        if name.casefold() in names:
+            name = f"{column[:88]} {len(names) + 1}"
+        names.add(name.casefold())
+        db.execute(
+            text("""
+            INSERT INTO config.analisis (categoria_id, nombre, columna_resultado)
+            VALUES (:category, :name, :column)"""),
+            {"category": category_id, "name": name, "column": column},
+        )
+    db.execute(
+        text("""
+        MERGE depurado.dim_indicador AS d
+        USING (SELECT * FROM config.analisis WHERE categoria_id = :category) AS o
+            ON d.indicador_id = o.analisis_id
+        WHEN MATCHED THEN UPDATE SET nombre = o.nombre, unidad = o.unidad
+        WHEN NOT MATCHED THEN INSERT (indicador_id, categoria_id, nombre, unidad)
+            VALUES (o.analisis_id, o.categoria_id, o.nombre, o.unidad);"""),
+        {"category": category_id},
+    )
+    known = _known_indexes(db, category_id)
+    return {column: known[column.casefold()] for column in columns}
+
+
+def _known_indexes(db: Connection, category_id: int) -> dict[str, int]:
+    rows = db.execute(
+        text("""
+        SELECT columna_resultado, analisis_id FROM config.analisis
+        WHERE categoria_id = :id AND columna_resultado IS NOT NULL ORDER BY analisis_id DESC"""),
+        {"id": category_id},
+    )
+    return {column.casefold(): ident for column, ident in rows}
+
+
+def _analysis_names(db: Connection, category_id: int) -> set[str]:
+    rows = db.execute(
+        text("SELECT nombre FROM config.analisis WHERE categoria_id = :id"), {"id": category_id}
+    )
+    return {name.casefold() for name in rows.scalars()}
 
 
 def name_lookup(db: Connection, table: str, key: str) -> dict[str, int]:

@@ -22,9 +22,9 @@ class SqlConfigRepository(ConfigRepository):
         self._db = connection
 
     def category_config(self, category_id: int) -> CategoryConfig:
-        name = self._db.execute(
-            text("SELECT nombre FROM config.categoria WHERE categoria_id = :id"), {"id": category_id}
-        ).scalar_one()
+        name, kind = self._db.execute(
+            text("SELECT nombre, tipo FROM config.categoria WHERE categoria_id = :id"), {"id": category_id}
+        ).one()
         version = self._db.execute(
             text("""
             SELECT estructura_version_id, nombre_hoja, fila_encabezado FROM config.estructura_version
@@ -45,6 +45,7 @@ class SqlConfigRepository(ConfigRepository):
             sheet_name=version[1],
             header_row=version[2],
             catalogs=self._catalogs(),
+            is_indicator=kind == "INDICADOR",
         )
 
     def _columns(self, version_id: int) -> list[ColumnSpec]:

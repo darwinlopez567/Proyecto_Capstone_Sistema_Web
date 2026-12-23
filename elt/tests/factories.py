@@ -48,3 +48,16 @@ def excel_bytes(rows: list[list], headers: list[str] = HEADERS) -> bytes:
 
 
 VALID_ROW = ["MT-1", "03/05/2024", "ABA Puembo", "Pellet", "4", "C", "1,2", "cumple", "C"]
+
+
+def quality_index_config() -> CategoryConfig:
+    columns = [
+        ColumnSpec("Fecha", 1, DataType.DATE, True, "FECHA_MUESTREO"),
+        ColumnSpec("Semana", 2, DataType.NUMBER),
+        ColumnSpec("Planta", 3, DataType.TEXT, True, "PLANTA"),
+        ColumnSpec("Linea", 4, DataType.TEXT, False, "LINEA"),
+        ColumnSpec("API HSD", 5, DataType.NUMBER),
+        ColumnSpec("Comentarios", 6, DataType.TEXT),
+        ColumnSpec("ICO proceso", 7, DataType.NUMBER),
+    ]
+    return CategoryConfig(8, "Índices de calidad", 1, columns, [], is_indicator=True)

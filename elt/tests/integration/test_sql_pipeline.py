@@ -227,3 +227,60 @@ def test_verifica_una_carga_pendiente_sin_guardar_nada(engine):
         rows = db.execute(text("SELECT COUNT(*) FROM crudo.fila WHERE carga_id = :id"), {"id": load_id})
         assert rows.scalar_one() == 0
         db.execute(text("DELETE FROM crudo.carga WHERE carga_id = :id"), {"id": load_id})
+
+
+def create_index_structure(engine) -> int:
+    columns = [
+        ("Fecha", "FECHA", "FECHA_MUESTREO"),
+        ("Mes", "NUMERO", None),
+        ("Negocio", "TEXTO", "NEGOCIO"),
+        ("Planta", "TEXTO", "PLANTA"),
+        ("Linea", "TEXTO", "LINEA"),
+        ("ICC", "NUMERO", None),
+    ]
+    with engine.begin() as db:
+        category = db.execute(
+            text("SELECT categoria_id FROM config.categoria WHERE nombre = N'Índices de costos'")
+        ).scalar_one()
+        version = db.execute(
+            text("""
+            INSERT INTO config.estructura_version (categoria_id, version, vigente, publicada_en)
+            OUTPUT INSERTED.estructura_version_id VALUES (:c, 1, 1, SYSDATETIME())"""),
+            {"c": category},
+        ).scalar_one()
+        for order, (name, data_type, role) in enumerate(columns, start=1):
+            db.execute(
+                text("""
+                INSERT INTO config.estructura_columna
+                    (estructura_version_id, nombre, orden, tipo_dato, obligatoria, rol)
+                VALUES (:v, :n, :o, :t, 0, :rol)"""),
+                {"v": version, "n": name, "o": order, "t": data_type, "rol": role},
+            )
+    return category
+
+
+def test_guarda_los_indices_y_la_carga_siguiente_los_reemplaza(engine):
+    category = create_index_structure(engine)
+    headers = ["Fecha", "Mes", "Negocio", "Planta", "Linea", "ICC"]
+    period = ("2024-05-01", "2024-05-31")
+    loads = []
+    for value in (0.9, "0,95"):
+        content = excel_bytes(
+            [["31/05/2024", 5, "Consumo Ecuador", "ABA Puembo", "Mascotas", value]], headers
+        )
+        loads.append(create_load(engine, category, content, period))
+        run(engine, loads[-1])
+    assert [state(engine, load)[:2] for load in loads] == [("VALIDADA", False), ("VALIDADA", True)]
+    with engine.connect() as db:
+        rows = db.execute(
+            text("""
+            SELECT h.carga_id, h.vigente, d.nombre, h.valor, h.linea_id FROM depurado.hecho_indicador h
+            JOIN depurado.dim_indicador d ON d.indicador_id = h.indicador_id
+            WHERE d.categoria_id = :c ORDER BY h.carga_id"""),
+            {"c": category},
+        ).all()
+    assert [(r[0], r[1], r[2], float(r[3])) for r in rows] == [
+        (loads[0], False, "ICC", 0.9),
+        (loads[1], True, "ICC", 0.95),
+    ]
+    assert rows[0][4] is not None
