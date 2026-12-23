@@ -24,26 +24,27 @@ Django · FastAPI + pandas · APScheduler · SQL Server · Docker
 
 ## Cómo levantar el ambiente de desarrollo
 
-Requisitos: Docker Desktop (con al menos 2 GB de RAM para SQL Server) y Git.
+Requisitos: Docker Desktop, Git y SQL Server con la base `CalidadPronaca` creada con `database/CalidadPronaca_completo.sql`.
 
 ```bash
 cp .env.example .env          # en Windows: copy .env.example .env
 docker compose up --build
 ```
 
+Con SQL Server instalado en el mismo equipo, el `.env` usa `DB_HOST=host.docker.internal`. SQL Server debe aceptar autenticación de SQL Server y conexiones TCP/IP en el puerto 1433.
+
+Para usar un SQL Server en contenedor en lugar del instalado, se pone `DB_HOST=db` y se levanta con el perfil `db-docker`; el servicio `db-init` crea la base con los scripts de `database/`:
+
+```bash
+docker compose --profile db-docker up --build
+```
+
 | Servicio | Dirección |
 |---|---|
 | Sistema web (Django) | http://localhost:8000/ (estado: http://localhost:8000/salud/) |
 | Servicio ELT (FastAPI) | http://localhost:8001/salud · documentación en http://localhost:8001/docs |
-| SQL Server | `localhost,1433` (usuario `sa`, contraseña del `.env`) |
 
-El servicio `db-init` crea la base de datos `CalidadPronaca` con los scripts de `database/` cada vez que se levanta (los scripts no duplican datos).
-
-El primer administrador se crea con:
-
-```bash
-docker compose exec web python manage.py createsuperuser
-```
+Las tablas de usuarios y permisos las crea el sistema web al iniciar (`migrate`), junto con el administrador inicial definido en `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD`.
 
 ## Ejecución sin Docker
 
