@@ -5,14 +5,15 @@ from datetime import datetime
 from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, QuerySet, When
 
 from apps.uploads.models import Load, LoadError
-from core.models import FileRecord
+from core.models import FileRecord, OutboxAttachment, OutboxEmail
 from core.permissions import Role
 
 PROCESSED = (Load.Status.VALID, Load.Status.WITH_ERRORS)
-PENDING, DOWNLOADED, CORRECTED = "sin_descargar", "descargado", "corregido"
+PENDING, DOWNLOADED, EMAILED, CORRECTED = "sin_descargar", "descargado", "enviado", "corregido"
 FOLLOW_UP_FILTERS = {
-    PENDING: Q(corrected=False, errors_downloaded_at__isnull=True),
+    PENDING: Q(corrected=False, errors_downloaded_at__isnull=True, emailed=False),
     DOWNLOADED: Q(corrected=False, errors_downloaded_at__isnull=False),
+    EMAILED: Q(corrected=False, errors_downloaded_at__isnull=True, emailed=True),
     CORRECTED: Q(corrected=True),
 }
 
@@ -39,7 +40,11 @@ def _is_corrected() -> Case:
 class ErrorFileRepository:
     def all(self) -> QuerySet[Load]:
         loads = Load.objects.filter(error_file_id__isnull=False)
-        return loads.annotate(corrected=_is_corrected()).order_by("-processed_at", "-id")
+        sent = OutboxAttachment.objects.filter(
+            file_id=OuterRef("error_file_id"), email__status=OutboxEmail.Status.SENT
+        )
+        loads = loads.annotate(corrected=_is_corrected(), emailed=Exists(sent))
+        return loads.order_by("-processed_at", "-id")
 
     def visible_to(self, user) -> QuerySet[Load]:
         """Cada usuario ve los archivos de sus ejecuciones; el administrador, todos."""
@@ -61,6 +66,17 @@ class ErrorFileRepository:
         if follow_up:
             loads = loads.filter(FOLLOW_UP_FILTERS[follow_up])
         return loads
+
+    def awaiting_email(self) -> list[Load]:
+        """Con errores por corregir, sin descargar y sin un correo ya preparado."""
+        loads = self.all().filter(
+            corrected=False,
+            errors_downloaded_at__isnull=True,
+            rejected_rows__gt=0,
+            processed_at__isnull=False,
+        )
+        queued = OutboxAttachment.objects.values("file_id")
+        return list(loads.exclude(error_file_id__in=queued).order_by("original_file_id", "id"))
 
     def names(self, file_ids: set[int]) -> dict[int, str]:
         return dict(FileRecord.objects.filter(pk__in=file_ids).values_list("pk", "name"))

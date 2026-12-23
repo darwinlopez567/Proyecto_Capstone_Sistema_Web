@@ -193,11 +193,12 @@ jobs:
           DJANGO_SETTINGS_MODULE: config.settings.dev
         run: |
           python manage.py shell -c "
-          from datetime import date
+          from datetime import date, timedelta
           from types import SimpleNamespace
+          from django.utils import timezone
           from apps.uploads.models import Load, LoadError
           from apps.uploads.repositories import ErrorFileRepository
-          from apps.uploads.services.factory import error_file_service
+          from apps.uploads.services.factory import error_email_service, error_file_service
           from core.infrastructure import DatabaseFileStorage
           from core.models import Category, Plant
           user = SimpleNamespace(pk=1, role='administrador')
@@ -209,6 +210,9 @@ jobs:
           repository = ErrorFileRepository()
           assert repository.search(user, follow_up='sin_descargar').filter(pk=load.pk).exists()
           assert repository.columns(load.pk) == ['pH'] and repository.most_frequent(load.pk)[0]['total'] == 1
+          Load.objects.filter(pk=load.pk).update(rejected_rows=1, processed_at=timezone.now() - timedelta(hours=30))
+          assert [item.pk for item in repository.awaiting_email()] == [load.pk]
+          error_email_service().queue_overdue(timezone.now(), 24)
           assert error_file_service().download(user, load.pk).content == b'errores'
           assert repository.search(user, follow_up='descargado').filter(pk=load.pk).exists()
           LoadError.objects.filter(load_id=load.pk).delete()

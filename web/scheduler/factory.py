@@ -6,7 +6,7 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from django.conf import settings
 
 from core.parameters import get_int_parameter
-from scheduler.jobs import send_pending_emails
+from scheduler.jobs import queue_error_files, send_pending_emails
 
 
 def build_scheduler() -> BlockingScheduler:
@@ -17,6 +17,14 @@ def build_scheduler() -> BlockingScheduler:
         "interval",
         seconds=get_int_parameter("intervalo_envio_correos_segundos", 30),
         id="enviar_correos",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        queue_error_files,
+        "interval",
+        minutes=get_int_parameter("minutos_revision_errores", 10),
+        id="enviar_archivos_errores",
         max_instances=1,
         coalesce=True,
     )

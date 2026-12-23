@@ -115,7 +115,7 @@ class SqlLoadRepository(LoadRepository):
                 filas_con_advertencia = :warnings, archivo_errores_id = :error_file,
                 estructura_version_id = :structure, regla_version_id = :rules,
                 reemplaza_carga_id = :replaced, periodo_inicio = COALESCE(:start, periodo_inicio),
-                periodo_fin = COALESCE(:end, periodo_fin), procesado_en = SYSDATETIME()
+                periodo_fin = COALESCE(:end, periodo_fin), procesado_en = SYSUTCDATETIME()
             WHERE carga_id = :id"""),
             {
                 "status": result.status,

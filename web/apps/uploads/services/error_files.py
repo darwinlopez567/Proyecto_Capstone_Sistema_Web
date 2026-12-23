@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from apps.uploads.models import Load
-from apps.uploads.repositories import CORRECTED, DOWNLOADED, PENDING, ErrorFileRepository
+from apps.uploads.repositories import CORRECTED, DOWNLOADED, EMAILED, PENDING, ErrorFileRepository
 from core.interfaces import AuditEntry, AuditLogger, FileStorage, StoredFile
 from core.models import Category, Plant
 from core.modules import Module
@@ -14,6 +14,7 @@ from core.modules import Module
 FOLLOW_UP = {
     PENDING: ("Sin descargar", "amber"),
     DOWNLOADED: ("Descargado", "blue"),
+    EMAILED: ("Enviado por correo", "purple"),
     CORRECTED: ("Corregido y recargado", "green"),
 }
 
@@ -38,7 +39,9 @@ class ErrorFile:
     def follow_up(self) -> str:
         if self.load.corrected:
             return CORRECTED
-        return DOWNLOADED if self.load.errors_downloaded_at else PENDING
+        if self.load.errors_downloaded_at:
+            return DOWNLOADED
+        return EMAILED if self.load.emailed else PENDING
 
     @property
     def follow_up_badge(self) -> tuple[str, str]:

@@ -3,7 +3,9 @@
 from apps.uploads.repositories import ErrorFileRepository, LoadRepository
 from core.audit import get_audit_logger
 from core.infrastructure import DatabaseFileStorage, EltClient
+from core.services import queue_email
 
+from .error_emails import ErrorEmailService
 from .error_files import ErrorFileService
 from .execution import ExecutionService
 from .uploads import UploadService
@@ -20,6 +22,10 @@ def verification_service() -> VerificationService:
 
 def error_file_service() -> ErrorFileService:
     return ErrorFileService(ErrorFileRepository(), DatabaseFileStorage(), get_audit_logger())
+
+
+def error_email_service() -> ErrorEmailService:
+    return ErrorEmailService(ErrorFileRepository(), error_file_service(), queue_email)
 
 
 def execution_service() -> ExecutionService:

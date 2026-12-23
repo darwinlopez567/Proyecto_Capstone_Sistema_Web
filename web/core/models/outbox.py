@@ -17,6 +17,7 @@ class OutboxEmail(models.Model):
     status = models.CharField("estado", max_length=10, choices=Status.choices, default=Status.PENDING)
     attempts = models.PositiveSmallIntegerField("intentos", default=0)
     last_error = models.CharField("último error", max_length=500, blank=True)
+    audit = models.TextField("registro para la bitácora al enviarse", blank=True)
     created_at = models.DateTimeField("creado", auto_now_add=True)
     sent_at = models.DateTimeField("enviado", null=True, blank=True)
 
@@ -33,3 +34,19 @@ class OutboxEmail(models.Model):
     @property
     def recipients(self) -> list[str]:
         return [address.strip() for address in self.to.split(",") if address.strip()]
+
+
+class OutboxAttachment(models.Model):
+    """Archivo ya guardado en crudo.archivo que se adjunta al enviar el correo."""
+
+    email = models.ForeignKey(OutboxEmail, on_delete=models.CASCADE, related_name="attachments")
+    file_id = models.IntegerField("archivo", db_index=True)
+    name = models.CharField("nombre", max_length=255)
+
+    class Meta:
+        db_table = "correo_adjunto"
+        verbose_name = "adjunto de correo"
+        verbose_name_plural = "adjuntos de correo"
+
+    def __str__(self):
+        return self.name
