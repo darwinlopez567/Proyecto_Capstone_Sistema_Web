@@ -8,7 +8,7 @@ import pandas as pd
 
 from app.domain.models import CategoryConfig
 from app.domain.rules.base import ROW_NUMBER
-from app.domain.selection import LoadScope, Selection, select_rows
+from app.domain.selection import LoadScope, Selection, fold, select_rows
 from app.domain.structure import StructureResult, canonical_headers, check_structure
 from app.domain.values import without_no_data
 from app.repositories.interfaces import LoadInfo, UnitOfWork
@@ -108,7 +108,7 @@ def inspect(
     data = data.rename(columns=canonical_headers(headers, config))
     scopes = [LoadScope(x.load_id, x.plant_name, x.period_start, x.period_end) for x in loads]
     selection = select_rows(without_no_data(data), config, scopes, config.catalogs.get("PLANTA", []))
-    _add_selection_notices(check, selection, scopes)
+    _add_selection_notices(check, selection, scopes, config.date_label)
     check.total_rows -= selection.blank
     check.selected_rows = selection.selected
     check.out_of_range_rows = selection.out_of_range
@@ -122,7 +122,8 @@ def inspect(
 
 def _check_columns(data: pd.DataFrame, config: CategoryConfig) -> FileCheck:
     check = FileCheck(total_rows=len(data))
-    undefined = [label for role, label in KEY_ROLES.items() if config.column_by_role(role) is None]
+    labels = KEY_ROLES | {"FECHA_MUESTREO": config.date_label.capitalize()}
+    undefined = [label for role, label in labels.items() if config.column_by_role(role) is None]
     if undefined:
         check.errors.append(
             Notice(
@@ -172,26 +173,40 @@ def _add_structure_notices(result: FileCheck, structure: StructureResult) -> Non
         )
 
 
-def _add_selection_notices(result: FileCheck, selection: Selection, scopes: list[LoadScope]) -> None:
+def _add_selection_notices(
+    result: FileCheck, selection: Selection, scopes: list[LoadScope], date_label: str
+) -> None:
     plants = list(dict.fromkeys(scope.plant for scope in scopes))
     if not selection.recognized:
         found = [f"{name} ({_rows(total)})" for name, total in selection.plants.most_common(10)]
         result.errors.append(
             Notice(
-                f"El archivo no es de {' ni de '.join(plants)}",
+                f"El archivo no es de {' ni de '.join(plants)}"
+                if len(plants) <= 3
+                else "El archivo no trae ninguna de las plantas elegidas",
                 "Plantas que trae el Excel:" if found else "La columna de la planta está vacía.",
                 found,
             )
         )
         return
     if not selection.selected:
-        dates = "El archivo no tiene fechas de muestreo válidas."
+        dates = f"El archivo no tiene ninguna {date_label} válida."
         if selection.first_date:
             dates = f"El Excel tiene datos del {_day(selection.first_date)} al {_day(selection.last_date)}."
         result.errors.append(Notice("No hay datos en las fechas elegidas", dates))
         return
 
-    empty = [s for s in scopes if not selection.rows[s.load_id]]
+    present = {fold(name) for name in selection.plants}
+    absent = [plant for plant in plants if fold(plant) not in present]
+    if absent:
+        result.warnings.append(
+            Notice(
+                "Hay plantas que no vienen en el Excel",
+                "Se cargan las demás. Los datos anteriores de estas plantas no cambian:",
+                absent,
+            )
+        )
+    empty = [s for s in scopes if not selection.rows[s.load_id] and s.plant not in absent]
     if empty:
         result.warnings.append(
             Notice(
@@ -204,7 +219,7 @@ def _add_selection_notices(result: FileCheck, selection: Selection, scopes: list
         result.warnings.append(
             Notice(
                 "El Excel trae filas de otras plantas",
-                "No se cargarán.",
+                "No se cargarán, porque no están entre las plantas elegidas o no entregan esta categoría.",
                 [f"{name} ({_rows(total)})" for name, total in selection.other_plants.most_common()],
             )
         )
@@ -213,7 +228,7 @@ def _add_selection_notices(result: FileCheck, selection: Selection, scopes: list
         shown = ", ".join(str(row) for row in rows[:15]) + (", …" if len(rows) > 15 else "")
         result.warnings.append(
             Notice(
-                f"{_rows(len(rows))} con la planta o la fecha de muestreo mal escrita",
+                f"{_rows(len(rows))} con la planta o la {date_label} mal escrita",
                 f"Al ejecutar saldrán como error. Puede corregirlas antes en el Excel: {shown}.",
             )
         )

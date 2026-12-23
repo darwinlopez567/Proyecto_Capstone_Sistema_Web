@@ -158,6 +158,13 @@ class StructureRepository:
             setattr(column, field, value)
         column.save()
 
+    def set_data_type(self, version: StructureVersion, column_ids: list[int], data_type: str) -> list[str]:
+        """Cambia el tipo de varias columnas y devuelve los nombres de las que cambiaron."""
+        columns = self.columns(version).filter(pk__in=column_ids).exclude(data_type=data_type)
+        names = list(columns.values_list("name", flat=True))
+        columns.update(data_type=data_type)
+        return names
+
     @transaction.atomic
     def replace_columns(self, version: StructureVersion, columns: list[dict]) -> None:
         StructureColumn.objects.filter(version=version).delete()

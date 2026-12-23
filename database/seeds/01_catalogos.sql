@@ -73,3 +73,12 @@ WHERE p.nombre IN (N'ABA Puembo', N'ABA Durán', N'Aves Bucay', N'Aves Santo Dom
   AND NOT EXISTS (SELECT 1 FROM config.planta_categoria x
                   WHERE x.planta_id = p.planta_id AND x.categoria_id = c.categoria_id);
 GO
+-- Los índices llegan en un solo Excel con todas las plantas.
+INSERT INTO config.planta_categoria (planta_id, categoria_id)
+SELECT p.planta_id, c.categoria_id
+FROM config.planta p
+CROSS JOIN config.categoria c
+WHERE c.tipo = 'INDICADOR' AND p.activo = 1
+  AND NOT EXISTS (SELECT 1 FROM config.planta_categoria x
+                  WHERE x.planta_id = p.planta_id AND x.categoria_id = c.categoria_id);
+GO

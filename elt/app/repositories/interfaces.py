@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.domain.models import CategoryConfig, Violation
-from app.domain.transform import CleanRecord
+from app.domain.transform import CleanData
 
 
 @dataclass(frozen=True)
@@ -100,7 +100,7 @@ class RawRepository(ABC):
 
 class CleanRepository(ABC):
     @abstractmethod
-    def save_records(self, load: LoadInfo, records: list[CleanRecord]) -> None: ...
+    def save(self, load: LoadInfo, data: CleanData) -> None: ...
 
 
 class AuditRepository(ABC):

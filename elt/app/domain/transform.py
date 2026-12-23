@@ -1,6 +1,7 @@
 # Transformación al esquema depurado (la "T" de ELT).
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 from datetime import date
 
 import pandas as pd
@@ -12,6 +13,8 @@ from app.domain.values import COMPLIANCE_VALUE, clean_text, normalize_compliance
 
 # Fechas que cubre el calendario de depurado.dim_fecha.
 CALENDAR = (date(2015, 1, 1), date(2060, 12, 31))
+# Límite de la columna DECIMAL(18,6) de depurado.hecho_indicador.
+MAX_INDEX = 10**12
 
 
 @dataclass(frozen=True)
@@ -42,29 +45,89 @@ def _text(row: dict, column: str | None) -> str | None:
     return clean_text(row.get(column)) or None
 
 
-def to_long_format(data: pd.DataFrame, config: CategoryConfig) -> tuple[list[CleanRecord], list[Violation]]:
-    """Convierte las filas válidas a formato largo; las filas sin fecha válida se rechazan."""
+@dataclass(frozen=True)
+class IndexRecord:
+    """Una fila de depurado.hecho_indicador: el valor de un índice en una fecha."""
+
+    row: int
+    sample_date: date
+    column: str
+    value: float
+    business: str | None
+    line: str | None
+
+
+@dataclass
+class CleanData:
+    """Lo que una carga guarda en depurado, según el tipo de su categoría."""
+
+    results: list[CleanRecord] = field(default_factory=list)
+    indexes: list[IndexRecord] = field(default_factory=list)
+
+
+def to_long_format(data: pd.DataFrame, config: CategoryConfig) -> tuple[CleanData, list[Violation]]:
+    """Convierte las filas válidas a formato largo; las que no se pueden convertir se rechazan."""
     date_column = config.column_by_role("FECHA_MUESTREO")
-    records, violations = [], []
+    clean, violations = CleanData(), []
     for row in data.to_dict("records"):
         sample_date = parse_date(row.get(date_column)) if date_column else None
-        in_calendar = sample_date is not None and CALENDAR[0] <= sample_date <= CALENDAR[1]
-        if not in_calendar:
-            violations.append(
-                Violation(
-                    int(row[ROW_NUMBER]),
-                    date_column,
-                    Severity.ERROR,
-                    "La fecha de muestreo no es una fecha válida"
-                    if sample_date is None
-                    else f"El año {sample_date.year} de la fecha de muestreo no es válido",
-                    _text(row, date_column),
-                    "Use el formato dd/mm/aaaa",
-                )
-            )
-            continue
-        records.extend(_row_records(row, config, sample_date))
-    return records, violations
+        if sample_date is None or not CALENDAR[0] <= sample_date <= CALENDAR[1]:
+            violations.append(_date_error(row, config, sample_date))
+        elif config.is_indicator:
+            errors = _index_errors(row, config)
+            violations += errors
+            if not errors:
+                clean.indexes.extend(_index_records(row, config, sample_date))
+        else:
+            clean.results.extend(_row_records(row, config, sample_date))
+    return clean, violations
+
+
+def _date_error(row: dict, config: CategoryConfig, sample_date: date | None) -> Violation:
+    column = config.column_by_role("FECHA_MUESTREO")
+    if sample_date is None:
+        reason = f"La {config.date_label} no es una fecha válida"
+    else:
+        reason = f"El año {sample_date.year} de la {config.date_label} no es válido"
+    return Violation(
+        int(row[ROW_NUMBER]), column, Severity.ERROR, reason, _text(row, column), "Use el formato dd/mm/aaaa"
+    )
+
+
+def _index_value(row: dict, column: str) -> float | None:
+    """Valor del índice; None si la celda está vacía o no es un número que se pueda guardar."""
+    value = to_number(row.get(column))
+    return value if value is not None and math.isfinite(value) and abs(value) < MAX_INDEX else None
+
+
+def _index_errors(row: dict, config: CategoryConfig) -> list[Violation]:
+    return [
+        Violation(
+            int(row[ROW_NUMBER]),
+            column,
+            Severity.ERROR,
+            "El índice no es un número válido",
+            _text(row, column),
+            "Escriba solo el número, por ejemplo 0,95",
+        )
+        for column in config.index_columns
+        if _text(row, column) not in (None, "-") and _index_value(row, column) is None
+    ]
+
+
+def _index_records(row: dict, config: CategoryConfig, sample_date: date) -> list[IndexRecord]:
+    return [
+        IndexRecord(
+            row=int(row[ROW_NUMBER]),
+            sample_date=sample_date,
+            column=column,
+            value=value,
+            business=_text(row, config.column_by_role("NEGOCIO")),
+            line=_text(row, config.column_by_role("LINEA")),
+        )
+        for column in config.index_columns
+        if (value := _index_value(row, column)) is not None
+    ]
 
 
 def _row_records(row: dict, config: CategoryConfig, sample_date: date) -> list[CleanRecord]:

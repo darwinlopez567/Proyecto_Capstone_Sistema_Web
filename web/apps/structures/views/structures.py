@@ -11,6 +11,7 @@ from apps.structures.models import Analysis, DataType, StructureColumn
 from apps.structures.repositories import StructureRepository
 from apps.structures.services.factory import structure_service
 from apps.structures.services.powerbi_views import view_name
+from apps.structures.services.structure_checks import index_columns
 from apps.structures.services.structures import StructureError
 from core.decorators import module_permission_required
 from core.models import Category
@@ -59,6 +60,7 @@ def structure_detail(request, category_id):
         "latest": None if version else repository.latest_published(category.pk),
         "can_configure": _can_configure(request),
         "powerbi_view": view_name(category),
+        "index_columns": index_columns(category, repository.columns(version)) if version else [],
     }
     return render(request, "structures/detail.html", context)
 
@@ -108,6 +110,8 @@ def draft_detail(request, category_id):
         "settings_form": settings_form,
         "publish_form": PublishForm(initial={"notes": draft.notes}),
         "review": service.review(draft),
+        "data_types": DataType.choices,
+        "index_columns": index_columns(category, repository.columns(draft)),
         "column_form": ColumnForm(),
     }
     return render(request, "structures/draft.html", context)
@@ -178,6 +182,26 @@ def column_create(request, category_id):
     if draft is None:
         return redirect("structures:detail", category_id=category.pk)
     return _column_view(request, category, draft)
+
+
+@require_POST
+@can_configure
+def column_types(request, category_id):
+    """Cambia el tipo de dato de todas las columnas marcadas en el borrador."""
+    category = get_object_or_404(Category, pk=category_id)
+    draft = _draft_or_redirect(request, category)
+    if draft is None:
+        return redirect("structures:detail", category_id=category.pk)
+    ids = [int(value) for value in request.POST.getlist("column") if value.isdecimal()]
+    data_type = request.POST.get("data_type")
+    if not ids or data_type not in DataType.values:
+        messages.error(request, "Marque las columnas y elija el tipo de dato.")
+    else:
+        structure_service().set_data_type(draft, request.user, ids, data_type)
+        messages.success(
+            request, f"Las columnas marcadas ({len(ids)}) son de tipo {DataType(data_type).label}."
+        )
+    return redirect(f"{reverse('structures:draft', args=[category.pk])}#columnas")
 
 
 def _draft_column(pk):

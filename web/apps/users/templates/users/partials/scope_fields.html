@@ -1,7 +1,7 @@
 <section class="card card-body">
   <h2 class="card-title">Alcance de datos</h2>
   {% if form.needs_plant %}
-    <p class="muted card-intro">El usuario solo verá y cargará datos de las plantas y categorías marcadas. Si tiene varias plantas, cada archivo que cargue se registra para todas ellas.</p>
+    <p class="muted card-intro">El usuario solo verá y cargará datos de las plantas y categorías marcadas. Si tiene varias plantas, al cargar un archivo aparecen todas marcadas y puede quitar las que no correspondan.</p>
     <div class="form-group" data-plants>
       <p class="form-label">{{ form.plants.label }}</p>
       <p class="field-help">{{ form.plants.help_text }}</p>

@@ -4,6 +4,7 @@ select.form-control {
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B6573' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
 }
 .badge-blue { background: var(--info-soft); color: var(--info); }
+.badge-gray { background: var(--bg); color: var(--muted); }
 
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 18px 20px; margin-bottom: 20px; }
 .filters .form-group { margin: 0; min-width: 170px; flex: 1; }
@@ -156,10 +157,17 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 .limit-group + .limit-group { border-top: 1px solid var(--border); }
 .rule-form .form-group[hidden], [data-kind][hidden] { display: none; }
 .catalog-lists { display: grid; gap: 12px; margin-bottom: 16px; }
+.types-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.types-form .form-label { margin: 0; }
+.types-form .form-control { width: auto; }
+.card-foot { padding: 0 20px 20px; }
+.table input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--purple); }
 
 /* Carga de archivos */
 .rule-step.is-locked { opacity: .5; }
 .upload-modes { margin-bottom: 18px; }
+.all-plants { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); font-weight: 700; }
+.all-plants small { font-weight: 400; }
 [data-upload-form] [hidden] { display: none; }
 [data-upload-form] .rule-step:last-child { margin-bottom: 0; }
 [data-upload-form] .btn[disabled]:not(.is-loading) { opacity: .5; cursor: not-allowed; }

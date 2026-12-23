@@ -9,7 +9,7 @@ from app.domain.validation import ValidationEngine
 from app.repositories.interfaces import LoadInfo
 from app.services.excel_reader import ExcelReader
 from app.services.load_processor import LoadProcessor
-from tests.factories import HEADERS, VALID_ROW, excel_bytes, mycotoxin_config
+from tests.factories import HEADERS, VALID_ROW, excel_bytes, mycotoxin_config, quality_index_config
 from tests.fakes import FakeUnitOfWork, MemoryStore
 
 MAY = (date(2024, 5, 1), date(2024, 5, 31))
@@ -126,3 +126,23 @@ def test_un_fallo_revierte_esa_carga_y_no_muestra_detalles_internos():
 def test_informa_el_avance():
     store = run([row(), row(day="05/06/2024")], loads=[load(10), load(11, JUNE)])
     assert [percent for ids, percent in store.progress if 11 in ids] == [5, 60, 80]
+
+
+def test_carga_los_indices_de_varias_plantas_de_un_mismo_excel():
+    config = replace(quality_index_config(), catalogs={"PLANTA": ["ABA Puembo", "Congelados Pifo"]})
+    rows = [
+        ["03/05/2024", 18, "ABA Puembo", "Mascotas", 0.95, None, 0.9],
+        ["03/05/2024", 18, "Congelados Pifo", "Congelados", 0.8, None, "alto"],
+    ]
+    store = MemoryStore(config, excel_bytes(rows, [c.name for c in config.columns]))
+    loads = [load(), load(11, plant="Congelados Pifo"), load(12, plant="Huevos Tambillo")]
+    store.loads = {item.load_id: item for item in loads}
+    processor = LoadProcessor(lambda: FakeUnitOfWork(store), ExcelReader(), ValidationEngine(registry))
+    processor.process(processor.claim(1))
+    assert [store.status[key][0] for key in (10, 11, 12)] == ["VALIDADA", "NO_EJECUTADA", "NO_EJECUTADA"]
+    assert [(r.row, r.column, r.value) for r in store.records] == [
+        (2, "API HSD", 0.95),
+        (2, "ICO proceso", 0.9),
+    ]
+    # Solo se retiran los datos anteriores de la planta que trajo filas válidas.
+    assert store.replaced == [(10, *MAY)]

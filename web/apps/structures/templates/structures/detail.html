@@ -98,5 +98,5 @@
 </section>
 {% endif %}
 
-{% include "structures/partials/analyses.html" %}
+{% if category.kind == "INDICADOR" %}{% include "structures/partials/indexes.html" %}{% else %}{% include "structures/partials/analyses.html" %}{% endif %}
 {% endblock %}

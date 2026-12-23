@@ -1,10 +1,11 @@
 {% if columns %}
 <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>#</th><th>Columna</th><th>Tipo</th><th>Obligatoria</th><th>Rol</th>{% if editable %}<th><span class="sr-only">Acciones</span></th>{% endif %}</tr></thead>
+    <thead><tr>{% if editable %}<th><input type="checkbox" data-check-all aria-label="Marcar todas las columnas"></th>{% endif %}<th>#</th><th>Columna</th><th>Tipo</th><th>Obligatoria</th><th>Rol</th>{% if editable %}<th><span class="sr-only">Acciones</span></th>{% endif %}</tr></thead>
     <tbody>
       {% for column in columns %}
       <tr id="columna-{{ column.pk }}">
+        {% if editable %}<td><input type="checkbox" name="column" value="{{ column.pk }}" form="types-form" aria-label="Marcar {{ column.name }}"></td>{% endif %}
         <td class="muted">{{ column.order }}</td>
         <td><span class="cell-main">{{ column.name }}</span></td>
         <td class="nowrap">{{ column.get_data_type_display }}</td>

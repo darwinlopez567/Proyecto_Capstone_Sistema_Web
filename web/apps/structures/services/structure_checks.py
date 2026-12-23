@@ -1,11 +1,14 @@
 # Revisión de un borrador antes de publicarlo: lo que impide publicar
 # (problemas) y lo que conviene revisar (avisos).
 
+import re
 from dataclasses import dataclass, field
 
 from apps.structures.models import ColumnRole, DataType
 from core.models import Category
 
+# Columnas numéricas que solo repiten la fecha; el servicio ELT usa el mismo criterio.
+CALENDAR_COLUMN = re.compile(r"(?:n[°º.]?\s*)?(?:año|mes|semana|día|dia)", re.IGNORECASE)
 DATE_ROLES = (ColumnRole.SAMPLING_DATE, ColumnRole.ANALYSIS_DATE)
 
 
@@ -19,11 +22,24 @@ class StructureReview:
         return not self.problems
 
 
+def index_columns(category: Category, columns: list) -> list[str]:
+    """Columnas que se guardan como índices: las numéricas sin rol de una categoría de indicadores."""
+    if category.kind != Category.Kind.INDICATOR:
+        return []
+    return [
+        c.name
+        for c in columns
+        if c.data_type == DataType.NUMBER and not c.role and not CALENDAR_COLUMN.fullmatch(c.name.strip())
+    ]
+
+
 def _check_roles(review: StructureReview, category: Category, columns: list) -> None:
     roles = {c.role: c for c in columns if c.role}
-    if category.kind == Category.Kind.COMPLIANCE and ColumnRole.SAMPLING_DATE not in roles:
+    if ColumnRole.SAMPLING_DATE not in roles:
+        hint = " En los índices es la columna Fecha." if category.kind == Category.Kind.INDICATOR else ""
         review.problems.append(
-            "Falta la columna con el rol «Fecha de muestreo»: sin ella no se ubican los datos en el periodo."
+            "Falta la columna con el rol «Fecha de muestreo»: sin ella no se ubican los datos "
+            f"en el periodo.{hint}"
         )
     for role in DATE_ROLES:
         column = roles.get(role)
@@ -72,8 +88,13 @@ def review_structure(category: Category, columns: list, analyses: list) -> Struc
         review.problems.append("La estructura no tiene columnas.")
         return review
     _check_roles(review, category, columns)
-    used = _check_analyses(review, category, columns, analyses)
-    if category.kind == Category.Kind.COMPLIANCE:
+    if category.kind == Category.Kind.INDICATOR:
+        if ColumnRole.PLANT not in {c.role for c in columns}:
+            review.problems.append("Falta la columna con el rol «Planta»: cada índice se guarda por planta.")
+        if not index_columns(category, columns):
+            review.problems.append("Ninguna columna es un índice: ponga el tipo Número en las que lo sean.")
+    else:
+        used = _check_analyses(review, category, columns, analyses)
         loose = [
             f"«{c.name}»"
             for c in columns

@@ -133,3 +133,14 @@ def test_ruta_de_verificacion():
     assert body["cargas"][0]["inicio"] == "2024-05-01"
     assert body["vista_previa"]["filas"][0]["numero"] == 2
     assert missing.status_code == 404
+
+
+def test_avisa_las_plantas_que_no_vienen_y_carga_las_demas():
+    loads = [load(), load(11, "ABA Durán"), load(12, "Congelados Pifo")]
+    result = check([row(), row(plant="ABA Durán", day="10/06/2024")], loads=loads)
+    assert result.can_run and result.selected_rows == 1
+    notices = {notice.title: notice.items for notice in result.warnings}
+    assert notices == {
+        "Hay plantas que no vienen en el Excel": ["Congelados Pifo"],
+        "Una parte de la carga no tiene datos": ["ABA Durán, 01/05/2024 al 31/05/2024"],
+    }

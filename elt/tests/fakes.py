@@ -88,10 +88,10 @@ class FakeClean(CleanRepository):
     def __init__(self, store):
         self.s = store
 
-    def save_records(self, load, records):
+    def save(self, load, data):
         if self.s.fail_on_clean:
             raise RuntimeError("fallo simulado al escribir en depurado")
-        self.s.records.extend(records)
+        self.s.records.extend(data.results or data.indexes)
 
 
 class FakeAudit(AuditRepository):

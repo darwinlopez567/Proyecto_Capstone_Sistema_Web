@@ -6,7 +6,7 @@ import json
 from django.db import transaction
 from django.utils import timezone
 
-from apps.structures.models import Analysis, StructureColumn, StructureVersion
+from apps.structures.models import Analysis, DataType, StructureColumn, StructureVersion
 from apps.structures.repositories import StructureRepository
 from core.interfaces import AuditEntry, AuditLogger
 from core.models import Category
@@ -156,6 +156,15 @@ class StructureService:
             old={"Columna": old},
             new={"Columna": describe_column(column)},
         )
+
+    def set_data_type(self, draft: StructureVersion, admin, column_ids: list[int], data_type: str) -> int:
+        """Pone el mismo tipo de dato a varias columnas del borrador."""
+        self._editable(draft)
+        names = self.repository.set_data_type(draft, column_ids, data_type)
+        if names:
+            new = {"Tipo": DataType(data_type).label, "Columnas": ", ".join(names)}
+            self._log(admin, "editar_estructura", draft, new=new)
+        return len(names)
 
     def delete_column(self, column: StructureColumn, admin) -> None:
         self._editable(column.version)

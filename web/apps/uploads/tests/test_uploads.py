@@ -95,10 +95,18 @@ def test_plant_user_registers_a_pending_load(client, analyst, catalog):
     assert json.loads(entry.new_value)["Datos a ejecutar"] == "07/12/2026 al 13/12/2026"
 
 
-def test_user_with_two_plants_registers_the_file_for_both(client, analyst, catalog):
+def test_user_with_two_plants_starts_with_both_and_can_leave_one(client, analyst, catalog):
     analyst.plants.add(catalog["pifo"])
+    both = [catalog["puembo"].pk, catalog["pifo"].pk]
     client.force_login(analyst)
-    client.post(CREATE, payload(catalog))
+    assert client.get(CREATE).text.count("checked") >= 2
+    assert "plants" in client.post(CREATE, payload(catalog)).context["form"].errors
+    client.post(CREATE, payload(catalog, plants=both[:1]))
+    assert Load.objects.get().plant_id == both[0]
+    Load.objects.all().delete()
+    FileRecord.objects.all().delete()
+
+    client.post(CREATE, payload(catalog, plants=both))
     loads = Load.objects.all()
     assert {load.plant_id for load in loads} == {catalog["puembo"].pk, catalog["pifo"].pk}
     assert len({load.original_file_id for load in loads}) == 1
@@ -110,7 +118,7 @@ def test_form_only_offers_the_user_categories(client, analyst, catalog):
     PlantCategory.objects.create(plant=catalog["puembo"], category=other)
     client.force_login(analyst)
     form = client.get(CREATE).context["form"]
-    assert "plant" not in form.fields
+    assert "plants" not in form.fields
     assert set(form.fields["category"].queryset) == {catalog["antibiotics"], catalog["water"]}
     client.post(CREATE, payload(catalog, category=other.pk))
     assert not Load.objects.exists()
@@ -124,7 +132,7 @@ def test_category_without_structure_is_rejected(client, analyst, catalog):
 
 def test_admin_loads_the_whole_file_without_dates(client, admin, catalog):
     client.force_login(admin)
-    data = payload(catalog, plant=catalog["pifo"].pk, mode="historico")
+    data = payload(catalog, plants=[catalog["pifo"].pk], mode="historico")
     response = client.post(CREATE, data, follow=True)
     load = Load.objects.get()
     assert load.is_historic
@@ -146,7 +154,7 @@ def test_plant_user_can_load_the_whole_file_twice_per_category(client, analyst, 
     assert Load.objects.count() == 4
 
     client.force_login(admin)
-    client.post(CREATE, payload(catalog, plant=catalog["puembo"].pk, mode="historico"))
+    client.post(CREATE, payload(catalog, plants=[catalog["puembo"].pk], mode="historico"))
     assert Load.objects.count() == 5
 
 
@@ -157,7 +165,7 @@ def test_failed_discarded_and_admin_loads_do_not_use_an_attempt(client, analyst,
         return upload_limits(analyst, [catalog["puembo"].pk]).historic_left(*key)
 
     client.force_login(admin)
-    client.post(CREATE, payload(catalog, plant=catalog["puembo"].pk, mode="historico"))
+    client.post(CREATE, payload(catalog, plants=[catalog["puembo"].pk], mode="historico"))
     client.force_login(analyst)
     assert left() == 2
     client.post(CREATE, payload(catalog, mode="historico"))
@@ -205,7 +213,7 @@ def test_four_month_limit_only_applies_to_plants(client, analyst, admin, catalog
     client.post(CREATE, payload(catalog, **dates | {"rangos-0-end": "2026-04-30"}))
     assert Load.objects.count() == 1
     client.force_login(admin)
-    client.post(CREATE, payload(catalog, plant=catalog["puembo"].pk, **dates))
+    client.post(CREATE, payload(catalog, plants=[catalog["puembo"].pk], **dates))
     assert Load.objects.count() == 2
 
 
@@ -221,13 +229,38 @@ def test_last_allowed_day(start, expected):
     assert last_allowed_day(start, 4) == expected
 
 
+def test_admin_loads_one_file_for_every_plant(client, admin, catalog):
+    StructureVersion.objects.create(category=catalog["water"], number=1, is_current=True)
+    every = [catalog["puembo"].pk, catalog["pifo"].pk]
+    client.force_login(admin)
+    page = client.get(CREATE)
+    assert "Todas las plantas" in page.text and not page.context["form"]["plants"].value()
+    client.post(CREATE, payload(catalog, plants=every))
+    assert set(Load.objects.values_list("plant_id", flat=True)) == set(every)
+
+    # Agua solo la entrega Puembo: la otra planta no crea una carga.
+    Load.objects.all().delete()
+    client.post(CREATE, payload(catalog, plants=every, category=catalog["water"].pk))
+    assert Load.objects.get().plant_id == catalog["puembo"].pk
+
+
+def test_plant_user_cannot_choose_a_plant_of_others(client, analyst, catalog):
+    analyst.plants.add(catalog["pifo"])
+    other = Plant.objects.create(name="Aves Bucay")
+    PlantCategory.objects.create(plant=other, category=catalog["antibiotics"])
+    client.force_login(analyst)
+    response = client.post(CREATE, payload(catalog, plants=[other.pk]))
+    assert "plants" in response.context["form"].errors
+    assert not Load.objects.exists()
+
+
 def test_admin_must_choose_a_plant_that_delivers_the_category(client, admin, catalog):
     StructureVersion.objects.create(category=catalog["water"], number=1, is_current=True)
     client.force_login(admin)
-    assert "plant" in client.post(CREATE, payload(catalog)).context["form"].errors
-    data = payload(catalog, plant=catalog["pifo"].pk, category=catalog["water"].pk)
+    assert "plants" in client.post(CREATE, payload(catalog)).context["form"].errors
+    data = payload(catalog, plants=[catalog["pifo"].pk], category=catalog["water"].pk)
     errors = client.post(CREATE, data).context["form"].errors
-    assert "no entrega esta categoría" in errors["category"][0]
+    assert "entrega esta categoría" in errors["category"][0]
 
 
 @pytest.mark.parametrize(
