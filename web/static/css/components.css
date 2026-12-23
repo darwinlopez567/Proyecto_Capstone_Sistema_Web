@@ -180,3 +180,33 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 .drop-zone.has-file { border-style: solid; border-color: var(--success); background: var(--success-soft); }
 .is-locked .drop-zone, .is-locked .drop-zone input { cursor: not-allowed; }
 .upload-summary { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* Verificación previa de la carga */
+.verification, .verification [data-verification-result] { display: grid; gap: 18px; min-width: 0; }
+.verification { margin-top: 18px; }
+.verification [hidden], .verification [data-verification-result]:empty { display: none; }
+.verification .stats, .verification .alert, .verification .card { margin: 0; }
+.verification-wait { display: flex; align-items: center; gap: 16px; }
+.verification-wait p { margin: 2px 0 0; font-size: 14px; }
+.spinner-dark { flex-shrink: 0; border-color: var(--border-strong); border-top-color: var(--purple); }
+.stat.tone-green strong { color: var(--success); }
+.notice-card { border-left: 4px solid var(--border-strong); }
+.notice-card.is-error { border-left-color: var(--red); }
+.notice-card.is-warning { border-left-color: #D9A514; }
+.notice-card .card-title { display: flex; align-items: center; gap: 8px; }
+.notice-card.is-error .card-title .icon { color: var(--red); }
+.notice-card.is-warning .card-title .icon { color: var(--warning); }
+.notice-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+.notice-list p { margin: 2px 0 0; color: var(--muted); }
+.notice-list ul { margin: 6px 0 0; padding-left: 20px; }
+.notice-list summary { margin-top: 6px; color: var(--purple-dark); font-weight: 600; cursor: pointer; }
+.notice-foot { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14px; }
+.upload-summary span { min-width: 0; }
+.upload-summary dd { overflow-wrap: anywhere; }
+.preview-wrap { max-height: 460px; overflow: auto; }
+.preview-table { font-size: 13px; }
+.preview-table th, .preview-table td { padding: 9px 14px; white-space: nowrap; }
+.preview-table th { position: sticky; top: 0; z-index: 1; }
+.preview-table td:first-child { color: var(--muted); }
+.preview-table .needs-review td { background: var(--warning-soft); }
+@media (max-width: 640px) { .verification .stats { grid-template-columns: 1fr 1fr; gap: 12px; } }
