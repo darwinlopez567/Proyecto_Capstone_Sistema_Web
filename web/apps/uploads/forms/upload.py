@@ -26,7 +26,12 @@ def is_excel(file) -> bool:
 class UploadForm(StyledFormMixin, forms.Form):
     RANGE, RANGES, HISTORIC = "rango", "rangos", "historico"
 
-    plant = forms.ModelChoiceField(label="Planta", queryset=None, empty_label="Seleccione una planta")
+    plants = forms.ModelMultipleChoiceField(
+        label="Plantas",
+        queryset=None,
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Seleccione al menos una planta."},
+    )
     category = forms.ModelChoiceField(
         label="Categoría", queryset=None, empty_label="Seleccione una categoría"
     )
@@ -53,10 +58,10 @@ class UploadForm(StyledFormMixin, forms.Form):
         data = self.data if self.is_bound else None
         self.ranges = range_formset(data, count=limits.max_ranges, max_months=limits.max_months)
         self.max_mb = get_int_parameter("tamano_max_archivo_mb", 50)
-        self.fields["plant"].queryset = Plant.objects.filter(pk__in=[p.pk for p in scope.plants])
+        self.fields["plants"].queryset = Plant.objects.filter(pk__in=[p.pk for p in scope.plants])
         self.fields["category"].queryset = Category.objects.filter(pk__in=[c.pk for c in scope.categories])
-        if not scope.chooses_plant:
-            del self.fields["plant"]
+        if not scope.chooses_plants:
+            del self.fields["plants"]
 
     def clean_category(self):
         category = self.cleaned_data["category"]
@@ -81,10 +86,11 @@ class UploadForm(StyledFormMixin, forms.Form):
         mode = data.get("mode") or self.RANGE
         data["is_historic"] = mode == self.HISTORIC
         category = data.get("category")
-        if category and (data.get("plant") or not self.scope.chooses_plant):
-            data["plants"] = self.scope.plants_for(category, data.get("plant"))
+        chosen = data.get("plants") if self.scope.chooses_plants else self.scope.plants
+        if category and chosen:
+            data["plants"] = self.scope.plants_for(category, chosen)
             if not data["plants"]:
-                self.add_error("category", "La planta seleccionada no entrega esta categoría.")
+                self.add_error("category", "Ninguna de las plantas elegidas entrega esta categoría.")
             elif data["is_historic"]:
                 self._check_historic(data["plants"], category)
         if not data["is_historic"]:

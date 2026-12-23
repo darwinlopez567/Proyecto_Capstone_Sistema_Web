@@ -174,3 +174,16 @@ def test_execution_is_private(client, make_user, make_load, elt):
     client.force_login(make_user("otra@pronaca.com", Role.PLANT_USER))
     assert client.get(address("execution", load)).status_code == 404
     assert client.post(address("retry", load)).status_code == 404
+
+
+def test_plant_without_data_is_not_shown_as_a_failure(client, owner, make_load, category):
+    other = Plant.objects.create(name="Huevos Tambillo")
+    done = make_load(status=Status.VALID, total_rows=3, valid_rows=3)
+    file = FileRecord.objects.get(pk=done.original_file_id)
+    empty = make_load(file, status=Status.NOT_RUN, total_rows=0, message="No hay datos en estas fechas.")
+    Load.objects.filter(pk=empty.pk).update(plant_id=other.pk)
+    client.force_login(owner)
+    text = client.get(address("execution", done)).text
+    assert "Carga terminada sin errores" in text
+    assert "Sin datos" in text and "Lo que ya tenía no cambió" in text
+    assert "No ejecutada" not in text

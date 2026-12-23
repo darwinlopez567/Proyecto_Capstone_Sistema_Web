@@ -1,7 +1,7 @@
 <section class="card card-body">
   <h2 class="card-title">Datos de la carga</h2>
   <dl class="info-list upload-summary">
-    <div>{% include "partials/icon.html" with name="building" size=18 %}<span><dt>Planta</dt><dd>{{ upload.plants }}</dd></span></div>
+    <div>{% include "partials/icon.html" with name="building" size=18 %}<span><dt>Planta</dt><dd>{{ upload.plants_text }}</dd></span></div>
     <div>{% include "partials/icon.html" with name="columns" size=18 %}<span><dt>Categoría</dt><dd>{{ upload.category }}</dd></span></div>
     <div>{% include "partials/icon.html" with name="clock" size=18 %}<span><dt>Datos a ejecutar</dt><dd>{{ upload.period_text }}</dd></span></div>
     <div>{% include "partials/icon.html" with name="upload" size=18 %}<span><dt>Archivo original</dt><dd>{{ upload.file.name }} ({{ upload.file.size|filesizeformat }})</dd></span></div>

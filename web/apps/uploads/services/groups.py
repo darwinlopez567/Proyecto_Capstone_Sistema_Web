@@ -25,6 +25,14 @@ class UploadGroup:
         return ", ".join(str(load.pk) for load in self.loads)[:50]
 
     @property
+    def plants_text(self) -> str:
+        """Nombres de las plantas, acortados cuando son muchas."""
+        names = self.plants.split(", ")
+        if len(names) <= 4:
+            return self.plants
+        return f"{', '.join(names[:3])} y {len(names) - 3} plantas más"
+
+    @property
     def period_text(self) -> str:
         loads = sorted(self.loads, key=lambda load: load.period_start or date.min)
         return ", ".join(dict.fromkeys(load.period_text for load in loads))

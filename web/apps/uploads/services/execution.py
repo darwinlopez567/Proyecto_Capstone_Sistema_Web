@@ -30,6 +30,8 @@ class LoadOutcome:
     load: Load
     plant: str
     tone: str
+    label: str
+    no_data: bool
 
 
 @dataclass(frozen=True)
@@ -92,9 +94,16 @@ class Execution(UploadGroup):
 
     @property
     def outcomes(self) -> list[LoadOutcome]:
-        return [
-            LoadOutcome(load, self.plant_names[load.plant_id], BADGES[load.status]) for load in self.loads
-        ]
+        return [self._outcome(load) for load in self.loads]
+
+    def _outcome(self, load: Load) -> LoadOutcome:
+        # Que una planta no venga en el Excel no es un problema si las demás se cargaron.
+        others = any(other.is_processed for other in self.loads)
+        no_data = load.status == Load.Status.NOT_RUN and not load.total_rows and others
+        plant = self.plant_names[load.plant_id]
+        if no_data:
+            return LoadOutcome(load, plant, "gray", "Sin datos", True)
+        return LoadOutcome(load, plant, BADGES[load.status], load.get_status_display(), False)
 
     def _any(self, status: str) -> bool:
         return any(load.status == status for load in self.loads)

@@ -4,7 +4,8 @@
   var source = document.getElementById("upload-data");
   if (!form || !source) return;
   var data = JSON.parse(source.textContent);
-  var plant = form.querySelector("[name='plant']");
+  var plants = Array.from(form.querySelectorAll("[name='plants']"));
+  var allPlants = form.querySelector("[data-all-plants]");
   var category = form.querySelector("[name='category']");
   var addRange = form.querySelector("[data-range-add]");
   var historicOption = form.querySelector("[data-historic-option]");
@@ -35,10 +36,30 @@
   }
 
   function plantIds() {
-    if (plant) return plant.value ? [plant.value] : [];
+    if (plants.length) {
+      return plants.filter(function (input) { return input.checked; }).map(function (input) { return input.value; });
+    }
     return Array.from(form.querySelectorAll("[data-plant]")).map(function (item) {
       return item.dataset.plant;
     });
+  }
+
+  function delivers(id) {
+    return (data.categories_by_plant[id] || []).indexOf(Number(category.value)) !== -1;
+  }
+
+  function refreshPlants() {
+    if (!allPlants) return;
+    var count = plantIds().length;
+    allPlants.checked = count === plants.length;
+    allPlants.indeterminate = count > 0 && count < plants.length;
+    form.querySelector("[data-plants-count]").textContent = count + " de " + plants.length + " marcadas";
+    var note = form.querySelector("[data-not-delivered]");
+    var missing = category.value ? plantIds().filter(function (id) { return !delivers(id); }) : [];
+    note.hidden = !missing.length;
+    note.textContent = "No entregan esta categoría y no se incluyen: " + missing.map(function (id) {
+      return data.plants[id];
+    }).join(", ") + ".";
   }
 
   function refreshCategories() {
@@ -127,9 +148,7 @@
   }
 
   function refreshHistoric() {
-    var left = plantIds().filter(function (id) {
-      return (data.categories_by_plant[id] || []).indexOf(Number(category.value)) !== -1;
-    }).map(function (id) {
+    var left = plantIds().filter(delivers).map(function (id) {
       return data.historic_left[id][category.value];
     });
     var limited = data.max_historic !== null && left.length > 0;
@@ -154,6 +173,7 @@
     var info = data.categories[category.value];
     var hasPlant = plantIds().length > 0;
     var hasCategory = hasPlant && !!info && info.ready;
+    refreshPlants();
     refreshHistoric();
     var hasDates = refreshRanges();
     form.querySelector("[data-not-ready]").hidden = !info || info.ready;
@@ -181,12 +201,19 @@
     refresh();
   }
 
-  if (plant) {
-    plant.addEventListener("change", function () {
-      var before = category.value;
-      refreshCategories();
-      if (category.value !== before) refreshPeriods();
-      refresh();
+  function plantsChanged() {
+    var before = category.value;
+    refreshCategories();
+    if (category.value !== before) refreshPeriods();
+    refresh();
+  }
+  plants.forEach(function (input) {
+    input.addEventListener("change", plantsChanged);
+  });
+  if (allPlants) {
+    allPlants.addEventListener("change", function () {
+      plants.forEach(function (input) { input.checked = allPlants.checked; });
+      plantsChanged();
     });
   }
   category.addEventListener("change", function () {

@@ -29,7 +29,7 @@
             <tr>
               <td><span class="cell-main">{{ upload.file.name }}</span><span class="cell-sub">{{ upload.file.size|filesizeformat }}</span></td>
               <td>{{ upload.category }}</td>
-              <td>{{ upload.plants }}</td>
+              <td>{{ upload.plants_text }}</td>
               <td>{{ upload.period_text }}</td>
               <td class="nowrap">{{ upload.load.created_at|date:"d/m/Y H:i" }}</td>
               <td><div class="actions"><a href="{% url 'uploads:pending' upload.file.pk %}">Ver carga</a></div></td>
@@ -58,7 +58,7 @@
           <tr>
             <td><span class="cell-main">{{ item.file.name }}</span><span class="cell-sub">{{ item.load.created_at|date:"d/m/Y H:i" }}</span></td>
             <td>{{ item.category }}</td>
-            <td>{{ item.plants }}</td>
+            <td>{{ item.plants_text }}</td>
             <td>{% if item.is_running %}{{ item.progress }} %{% elif item.total_rows %}{{ item.saved_rows }} de {{ item.total_rows }}{% else %}—{% endif %}</td>
             <td><span class="badge badge-{{ item.tone }}">{{ item.status_label }}</span></td>
             <td><div class="actions"><a href="{% url 'uploads:execution' item.file.pk %}">Ver</a></div></td>

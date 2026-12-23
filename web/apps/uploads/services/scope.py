@@ -14,16 +14,15 @@ class UploadScope:
     categories: list[Category]
     categories_by_plant: dict[int, list[int]]
     ready_ids: set[int]
-    chooses_plant: bool
+    all_selected: bool  # el usuario de planta empieza con todas sus plantas marcadas
 
-    def plants_for(self, category: Category, chosen: Plant | None) -> list[Plant]:
-        """La planta elegida o, si el usuario tiene plantas asignadas, todas las que entregan la categoría."""
-        candidates = [chosen] if self.chooses_plant else self.plants
-        return [
-            plant
-            for plant in candidates
-            if plant and category.pk in self.categories_by_plant.get(plant.pk, [])
-        ]
+    @property
+    def chooses_plants(self) -> bool:
+        return len(self.plants) > 1
+
+    def plants_for(self, category: Category, chosen: list[Plant]) -> list[Plant]:
+        """De las plantas elegidas, las que entregan la categoría."""
+        return [plant for plant in chosen if category.pk in self.categories_by_plant.get(plant.pk, [])]
 
 
 def upload_scope(user) -> UploadScope:
@@ -41,4 +40,4 @@ def upload_scope(user) -> UploadScope:
     delivered = {pk for plant in plants for pk in mapping.get(plant.pk, [])}
     categories = [category for category in categories if category.pk in delivered]
     ready = StructureVersion.objects.filter(is_current=True).values_list("category_id", flat=True)
-    return UploadScope(plants, categories, mapping, set(ready), chooses_plant=allowed is None)
+    return UploadScope(plants, categories, mapping, set(ready), all_selected=allowed is not None)

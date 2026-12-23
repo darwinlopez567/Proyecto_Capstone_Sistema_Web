@@ -18,8 +18,8 @@ from core.modules import Module
 def _form_data(scope, limits) -> dict:
     """Datos que usa el formulario para habilitar los pasos en orden."""
     return {
-        "chooses_plant": scope.chooses_plant,
         "categories_by_plant": scope.categories_by_plant,
+        "plants": {plant.pk: plant.name for plant in scope.plants},
         "max_historic": limits.max_historic,
         "historic_left": {
             plant.pk: {c.pk: limits.historic_left(plant.pk, c.pk) for c in scope.categories}
@@ -56,7 +56,7 @@ def upload_create(request):
         request.FILES or None,
         scope=scope,
         limits=limits,
-        initial={"plant": scope.plants[0] if len(scope.plants) == 1 else None},
+        initial={"plants": scope.plants if scope.all_selected else []},
     )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data

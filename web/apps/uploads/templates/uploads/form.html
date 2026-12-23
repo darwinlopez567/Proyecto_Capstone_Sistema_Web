@@ -21,14 +21,18 @@
   {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
   <section class="card card-body">
     <fieldset class="rule-step" data-step="plant">
-      <legend><span class="step-number">1</span>Planta</legend>
-      {% if scope.chooses_plant %}
-        {% include "partials/form_field.html" with field=form.plant %}
+      <legend><span class="step-number">1</span>Planta{{ scope.plants|pluralize }}</legend>
+      {% if scope.chooses_plants %}
+        <label class="check all-plants"><input type="checkbox" data-all-plants><span>Todas las plantas</span><small class="muted" data-plants-count aria-live="polite"></small></label>
+        <div class="check-list check-columns" data-plants>
+          {% for option in form.plants %}<label class="check">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}
+        </div>
+        {% for error in form.plants.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <p class="field-help">Marque las plantas que vienen en el Excel. Si alguna no trae datos, se avisa y se cargan las demás.</p>
       {% else %}
-        <ul class="tag-list" data-own-plants>
+        <ul class="tag-list">
           {% for plant in scope.plants %}<li class="badge badge-purple" data-plant="{{ plant.pk }}">{{ plant.name }}</li>{% endfor %}
         </ul>
-        {% if scope.plants|length > 1 %}<p class="field-help">El archivo se registra para todas sus plantas que entregan la categoría elegida.</p>{% endif %}
       {% endif %}
     </fieldset>
 
@@ -36,6 +40,7 @@
       <legend><span class="step-number">2</span>Categoría</legend>
       {% include "partials/form_field.html" with field=form.category %}
       <p class="field-help" data-frequency hidden></p>
+      <p class="field-help" data-not-delivered hidden></p>
       <div class="alert alert-warning" data-not-ready hidden>
         {% include "partials/icon.html" with name="alert" size=18 %}
         <span>Esta categoría no tiene una estructura publicada. Pida al administrador que la publique para poder cargar.</span>
