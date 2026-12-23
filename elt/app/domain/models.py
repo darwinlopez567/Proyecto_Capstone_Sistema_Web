@@ -4,6 +4,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 
+class StructureNotReadyError(ValueError):
+    """La categoría no tiene una estructura vigente."""
+
+
 class Severity(StrEnum):
     ERROR = "ERROR"
     WARNING = "ADVERTENCIA"

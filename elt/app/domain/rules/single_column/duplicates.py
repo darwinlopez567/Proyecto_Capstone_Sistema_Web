@@ -1,6 +1,6 @@
 import pandas as pd
 
-from app.domain.rules.base import ROW_NUMBER, Rule
+from app.domain.rules.base import ROW_NUMBER, MissingColumns, Rule
 from app.domain.rules.registry import registry
 from app.domain.values import clean_text
 
@@ -11,6 +11,7 @@ class DuplicatesRule(Rule):
 
     code = "sin_duplicados"
     description = "Sin duplicados (combinación de columnas clave)"
+    missing_columns = MissingColumns.SKIP_RULE
 
     def validar(self, data: pd.DataFrame) -> list:
         columns = self.config.columns

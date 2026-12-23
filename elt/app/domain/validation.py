@@ -6,7 +6,7 @@ import pandas as pd
 
 from app.domain.models import CategoryConfig, DataType, RuleConfig, Severity, Violation
 from app.domain.rules import RuleContext, RuleRegistry
-from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, SINGLE_COLUMN
+from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, SINGLE_COLUMN, Rule
 from app.domain.values import clean_text, normalize_compliance
 
 
@@ -69,9 +69,16 @@ class ValidationEngine:
         data, warnings = clean_compliance(data, config)
         report = ValidationReport(violations=warnings)
         context = RuleContext(analyses=config.analyses, roles=config.roles(), catalogs=config.catalogs)
-        configured = [self._registry.build(rule, context) for rule in config.rules]
+        present = set(data.columns)
+
+        def build(rules: list[RuleConfig]) -> list[Rule]:
+            # Las reglas de columnas que el archivo no trae se saltan.
+            adjusted = [self._registry.for_file(rule, present) for rule in rules]
+            return [self._registry.build(rule, context) for rule in adjusted if rule is not None]
+
+        configured = build(config.rules)
         stages = [
-            [self._registry.build(rule, context) for rule in structure_rules(config)],
+            build(structure_rules(config)),
             [rule for rule in configured if rule.stage == SINGLE_COLUMN],
             [rule for rule in configured if rule.stage == CROSS_COLUMN],
         ]

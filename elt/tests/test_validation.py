@@ -69,3 +69,16 @@ def test_un_error_de_formula_rechaza_la_fila():
         ("AFLATOXINA (ppb)", "La celda tiene un error de fórmula de Excel (#DIV/0!)"),
     ]
     assert report.rows_with_errors() == {2}
+
+
+def test_se_saltan_las_reglas_de_columnas_que_el_excel_no_trae():
+    rules = [
+        RuleConfig("rango", ["AFLATOXINA (ppb)", "FUMONISINA (ppm)"], {"minimo": 0}),
+        RuleConfig("comparacion", ["AFLATOXINA (ppb)", "FUMONISINA (ppm)"], {"operador": "<"}),
+        RuleConfig("obligatorio", ["FUMONISINA C/NC"]),
+    ]
+    row = VALID_ROW.copy()
+    row[4] = "-3"
+    data = frame(row).drop(columns=["FUMONISINA (ppm)", "FUMONISINA C/NC"])
+    report = ValidationEngine(registry).validate(data, mycotoxin_config(rules))
+    assert [(v.column, v.severity) for v in report.violations] == [("AFLATOXINA (ppb)", "ERROR")]

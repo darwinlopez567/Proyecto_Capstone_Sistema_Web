@@ -10,6 +10,7 @@ from app.domain.models import (
     DataType,
     RuleConfig,
     Severity,
+    StructureNotReadyError,
 )
 from app.repositories.interfaces import ConfigRepository
 
@@ -31,7 +32,7 @@ class SqlConfigRepository(ConfigRepository):
             {"id": category_id},
         ).one_or_none()
         if version is None:
-            raise ValueError(f"La categoría {name} no tiene una estructura vigente")
+            raise StructureNotReadyError(f"{name} no tiene una estructura vigente.")
         rule_version_id, rules = self._rules(category_id)
         return CategoryConfig(
             category_id=category_id,

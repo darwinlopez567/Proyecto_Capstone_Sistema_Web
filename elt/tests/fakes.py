@@ -27,6 +27,9 @@ class FakeLoads(LoadRepository):
     def get(self, load_id):
         return self.s.loads[load_id]
 
+    def pending_by_file(self, file_id):
+        return [load for load in self.s.loads.values() if load.file_id == file_id]
+
     def set_status(self, load_id, status, message=None):
         self.s.status[load_id] = (status, message)
 

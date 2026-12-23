@@ -26,6 +26,11 @@ class RuleRegistry:
             raise UnknownRuleTypeError(f"Tipo de regla desconocido: {config.rule_type}")
         return rule_class(config, context)
 
+    def for_file(self, config: RuleConfig, present: set[str]) -> RuleConfig | None:
+        """Ajusta la regla a las columnas que trae el archivo; None si no se aplica."""
+        rule_class = self._types.get(config.rule_type)
+        return config if rule_class is None else rule_class.for_file(config, present)
+
     def available(self) -> dict[str, str]:
         """Tipos disponibles con su descripción (para el menú del administrador)."""
         return {code: cls.description for code, cls in sorted(self._types.items())}

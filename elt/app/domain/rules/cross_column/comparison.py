@@ -1,6 +1,6 @@
 import pandas as pd
 
-from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, InvalidRuleConfigError, Rule
+from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, InvalidRuleConfigError, MissingColumns, Rule
 from app.domain.rules.operators import OPERATOR_TEXT, OPERATORS, compare, convert
 from app.domain.rules.registry import registry
 
@@ -13,6 +13,7 @@ class ComparisonRule(Rule):
 
     code = "comparacion"
     description = "Comparación entre dos columnas"
+    missing_columns = MissingColumns.SKIP_RULE
     stage = CROSS_COLUMN
     parameters = {"operador": "=, !=, >, >=, < o <=", "tipo": "numero, fecha o texto"}
     required_parameters = ("operador", "tipo")

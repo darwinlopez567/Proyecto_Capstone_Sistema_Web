@@ -3,20 +3,29 @@ from sqlalchemy.engine import Connection
 
 from app.repositories.interfaces import LoadInfo, LoadRepository, LoadResult
 
+SELECT_LOAD = """
+    SELECT c.carga_id, c.planta_id, c.categoria_id, c.archivo_original_id, c.usuario_id, p.nombre,
+        c.periodo_inicio, c.periodo_fin
+    FROM crudo.carga c JOIN config.planta p ON p.planta_id = c.planta_id"""
+
 
 class SqlLoadRepository(LoadRepository):
     def __init__(self, connection: Connection):
         self._db = connection
 
     def get(self, load_id: int) -> LoadInfo:
-        row = self._db.execute(
-            text(
-                "SELECT carga_id, planta_id, categoria_id, archivo_original_id, usuario_id "
-                "FROM crudo.carga WHERE carga_id = :id"
-            ),
-            {"id": load_id},
-        ).one()
+        row = self._db.execute(text(f"{SELECT_LOAD} WHERE c.carga_id = :id"), {"id": load_id}).one()
         return LoadInfo(*row)
+
+    def pending_by_file(self, file_id: int) -> list[LoadInfo]:
+        rows = self._db.execute(
+            text(
+                f"{SELECT_LOAD} WHERE c.archivo_original_id = :file AND c.estado = 'PENDIENTE' "
+                "ORDER BY c.carga_id"
+            ),
+            {"file": file_id},
+        )
+        return [LoadInfo(*row) for row in rows]
 
     def set_status(self, load_id: int, status: str, message: str | None = None) -> None:
         self._db.execute(

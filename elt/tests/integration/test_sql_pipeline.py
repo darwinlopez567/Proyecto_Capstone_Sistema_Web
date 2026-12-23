@@ -11,6 +11,7 @@ from app.domain.rules import registry
 from app.domain.validation import ValidationEngine
 from app.repositories.sql import SqlUnitOfWork, create_db_engine
 from app.services.excel_reader import ExcelReader
+from app.services.file_checker import FileChecker
 from app.services.load_processor import LoadProcessor
 from tests.factories import excel_bytes
 
@@ -159,3 +160,21 @@ def test_procesa_una_carga_real_de_micotoxinas(engine):
         ).scalar_one()
     assert [tuple(f) for f in facts] == [("C", 1), ("NC", 0)]
     assert estado == "CON_ERRORES" and raw == 2
+
+
+def test_verifica_una_carga_pendiente_sin_guardar_nada(engine):
+    category, content = micotoxinas_file(engine)
+    load_id = create_load(engine, category, content)
+    with engine.connect() as db:
+        file_id = db.execute(
+            text("SELECT archivo_original_id FROM crudo.carga WHERE carga_id = :id"), {"id": load_id}
+        ).scalar_one()
+
+    result = FileChecker(lambda: SqlUnitOfWork(engine), ExcelReader()).check(file_id)
+
+    assert result.can_run
+    assert (result.total_rows, result.selected_rows) == (2, 2)
+    with engine.begin() as db:
+        rows = db.execute(text("SELECT COUNT(*) FROM crudo.fila WHERE carga_id = :id"), {"id": load_id})
+        assert rows.scalar_one() == 0
+        db.execute(text("DELETE FROM crudo.carga WHERE carga_id = :id"), {"id": load_id})
