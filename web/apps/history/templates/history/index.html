@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% block title %}Histórico de cargas{% endblock %}
+{% block page_title %}Histórico y reproceso{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Histórico de cargas</h1>
+    <p>Cada archivo se guarda tal como se subió. Una nueva carga del mismo periodo deja la anterior como reemplazada.</p>
+  </div>
+</div>
+
+<form method="get" class="card filters history-filters" novalidate>
+  {% include "partials/form_field.html" with field=form.text %}
+  {% include "partials/form_field.html" with field=form.plant %}
+  {% include "partials/form_field.html" with field=form.category %}
+  {% include "partials/form_field.html" with field=form.validity %}
+  {% include "partials/form_field.html" with field=form.date_from %}
+  {% include "partials/form_field.html" with field=form.date_to %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'history:index' %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+  </div>
+</form>
+
+<section class="card table-card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Archivo original</th><th>Planta y categoría</th><th>Periodo</th><th>Filas válidas / total</th><th>Estado</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><span class="cell-main">{{ row.file.name|default:"Sin archivo" }}</span><span class="cell-sub">{{ row.load.created_at|date:"d/m/Y H:i" }} · {{ row.user }}</span></td>
+          <td><span class="cell-main">{{ row.plant }}</span><span class="cell-sub">{{ row.category }}</span></td>
+          <td>{{ row.load.period_text }}</td>
+          <td class="nowrap">{% if row.load.total_rows is not None %}{{ row.load.valid_rows|default_if_none:0 }} / {{ row.load.total_rows }}{% else %}—{% endif %}{% if row.versions %}<span class="cell-sub">{{ row.versions }}</span>{% endif %}</td>
+          <td><span class="badge badge-{{ row.validity.1 }}">{{ row.validity.0 }}</span><span class="cell-sub">{% if row.no_data %}El archivo no trae filas de esta planta{% else %}{{ row.load.get_status_display }}{% endif %}</span></td>
+          <td>
+            <div class="actions">
+              {% if row.can_download %}
+                <a href="{% url 'history:download' row.load.pk %}" aria-label="Descargar {{ row.file.name }}">Descargar</a>
+              {% elif row.file %}
+                <span class="muted" title="El archivo puede tener datos de otras plantas. Pídalo al Administrador.">No disponible</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">No hay cargas registradas con los filtros seleccionados.</p>
+  {% endif %}
+</section>
+{% endblock %}

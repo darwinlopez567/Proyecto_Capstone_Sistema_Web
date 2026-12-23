@@ -46,6 +46,7 @@ def _context(request, file_id: int) -> dict:
     return {
         "upload": _execution_or_404(request, file_id),
         "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
+        "can_see_errors": request.user.has_module_permission(Module.ERRORS),
     }
 
 

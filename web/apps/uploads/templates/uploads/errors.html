@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% block title %}Archivos con errores{% endblock %}
+{% block page_title %}Archivos con errores{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Archivos con errores</h1>
+    <p>{% if user.role == "administrador" %}Errores de todas las cargas ejecutadas.{% else %}Errores de las cargas que usted ejecutó.{% endif %} Corrija las filas en su Excel y suba el archivo completo otra vez.</p>
+  </div>
+</div>
+
+<form method="get" class="card filters history-filters" novalidate>
+  {% include "partials/form_field.html" with field=form.text %}
+  {% include "partials/form_field.html" with field=form.plant %}
+  {% include "partials/form_field.html" with field=form.category %}
+  {% include "partials/form_field.html" with field=form.follow_up %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'uploads:errors' %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+  </div>
+</form>
+
+<section class="card table-card">
+  {% if files %}
+  <div class="table-wrap">
+    <table class="table upload-table">
+      <thead>
+        <tr><th>Archivo cargado</th><th>Planta y categoría</th><th>Periodo</th><th>Filas con error</th><th>Seguimiento</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for file in files %}
+        <tr>
+          <td><span class="cell-main">{{ file.original_name }}</span><span class="cell-sub">{{ file.load.processed_at|date:"d/m/Y H:i" }} · {{ file.user }}</span></td>
+          <td><span class="cell-main">{{ file.plant }}</span><span class="cell-sub">{{ file.category }}</span></td>
+          <td>{{ file.load.period_text }}</td>
+          <td><span class="cell-main">{{ file.load.rejected_rows|default:0 }} de {{ file.load.total_rows|default:0 }}</span>{% if file.load.warning_rows %}<span class="cell-sub">{{ file.load.warning_rows }} con advertencia</span>{% endif %}</td>
+          <td><span class="badge badge-{{ file.follow_up_badge.1 }}">{{ file.follow_up_badge.0 }}</span></td>
+          <td>
+            <div class="actions">
+              <a href="{% url 'uploads:error_detail' file.load.pk %}" aria-label="Ver los errores de {{ file.original_name }}, {{ file.plant }}">Ver errores</a>
+              <a href="{% url 'uploads:error_download' file.load.pk %}" aria-label="Descargar los errores de {{ file.original_name }}, {{ file.plant }}">Descargar</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">No hay archivos con errores{% if request.GET %} con los filtros seleccionados{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

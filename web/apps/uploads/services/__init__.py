@@ -1,3 +1,4 @@
+from .error_files import ErrorFile, ErrorFileService
 from .execution import Execution, ExecutionNotAllowedError, ExecutionService
 from .groups import UploadGroup
 from .limits import UploadLimits, last_allowed_day, upload_limits
@@ -6,6 +7,8 @@ from .scope import UploadScope, upload_scope
 from .uploads import NewUpload, UploadService
 
 __all__ = [
+    "ErrorFile",
+    "ErrorFileService",
     "Execution",
     "ExecutionNotAllowedError",
     "ExecutionService",

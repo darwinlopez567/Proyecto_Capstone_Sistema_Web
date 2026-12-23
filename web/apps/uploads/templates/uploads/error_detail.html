@@ -1,0 +1,80 @@
+{% extends "layouts/app.html" %}
+{% block title %}Errores de la carga{% endblock %}
+{% block page_title %}Archivos con errores{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'uploads:errors' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a archivos con errores</a>
+    <h1>{{ file.category }} · {{ file.plant }}</h1>
+    <p>{{ file.original_name }} · {{ file.load.period_text }}</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'uploads:error_download' file.load.pk %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar Excel de errores</a>
+</div>
+
+{% if file.follow_up == "corregido" %}
+  <div class="alert alert-success" role="status">
+    {% include "partials/icon.html" with name="check-circle" size=18 %}
+    <p><strong>Ya se subió una carga más reciente de estas fechas.</strong> Estos errores quedan solo como consulta.</p>
+  </div>
+{% elif file.load.rejected_rows %}
+  <div class="alert alert-warning" role="status">
+    {% include "partials/icon.html" with name="alert" size=18 %}
+    <p><strong>{{ file.load.rejected_rows }} de {{ file.load.total_rows }} fila{{ file.load.total_rows|pluralize }} no se {{ file.load.rejected_rows|pluralize:"guardó,guardaron" }}.</strong> Corríjalas en su Excel original y suba el archivo completo otra vez. El número de fila es el mismo que se ve en Excel.</p>
+  </div>
+{% else %}
+  <div class="alert alert-info" role="status">
+    {% include "partials/icon.html" with name="info" size=18 %}
+    <p><strong>Todas las filas se guardaron.</strong> Estas son advertencias: revíselas y corrija solo si el dato está mal.</p>
+  </div>
+{% endif %}
+
+{% if frequent|length > 1 %}
+<section class="card table-card section-gap">
+  <div class="card-head"><div><h2 class="card-title">Lo que más se repite</h2><p class="muted">Corregir esto primero resuelve la mayor parte del archivo.</p></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Columna</th><th>Motivo</th><th>Veces</th></tr></thead>
+      <tbody>
+        {% for item in frequent %}
+        <tr><td>{{ item.column|default:"—" }}</td><td>{{ item.reason }}</td><td>{{ item.total }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<form method="get" class="card filters history-filters section-gap" novalidate>
+  {% include "partials/form_field.html" with field=form.severity %}
+  {% include "partials/form_field.html" with field=form.column %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'uploads:error_detail' file.load.pk %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+  </div>
+</form>
+
+<section class="card table-card">
+  <div class="card-head"><div><h2 class="card-title">Vista previa del archivo de errores</h2></div></div>
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table error-table">
+      <thead><tr><th>Fila</th><th>Columna</th><th>Valor recibido</th><th>Motivo</th><th>Cómo corregirlo</th></tr></thead>
+      <tbody>
+        {% for error in page.object_list %}
+        <tr>
+          <td><span class="cell-main">{{ error.row_number|default_if_none:"—" }}</span></td>
+          <td>{{ error.column|default:"—" }}</td>
+          <td{% if error.is_error %} class="wrong-value"{% endif %}>{{ error.value|default:"(vacío)" }}</td>
+          <td>{{ error.reason }}{% if not error.is_error %} <span class="badge badge-amber">Advertencia</span>{% endif %}</td>
+          <td>{{ error.correction|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">No hay errores con los filtros seleccionados.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -41,13 +41,25 @@
       <div class="card stat{% if upload.warning_rows %} tone-amber{% endif %}"><strong>{{ upload.warning_rows }}</strong><span>Guardadas con advertencia</span></div>
     </div>
   {% endif %}
+  {% if can_see_errors and upload.loads|length == 1 and upload.load.error_file_id %}
+    <section class="card card-body error-actions">
+      <div>
+        <h2 class="card-title">{% if upload.error_rows %}Qué hay que corregir{% else %}Qué conviene revisar{% endif %}</h2>
+        <p class="muted">Cada fila indica la columna, el motivo y cómo corregirlo.</p>
+      </div>
+      <div class="footer-actions">
+        <a class="btn btn-outline" href="{% url 'uploads:error_detail' upload.load.pk %}">Ver errores</a>
+        <a class="btn btn-secondary" href="{% url 'uploads:error_download' upload.load.pk %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar Excel de errores</a>
+      </div>
+    </section>
+  {% endif %}
 {% endif %}
 
 {% if upload.loads|length > 1 %}
   <section class="card table-card">
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Planta</th><th>Fechas</th><th>Guardadas / revisadas</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Planta</th><th>Fechas</th><th>Guardadas / revisadas</th><th>Estado</th>{% if can_see_errors %}<th></th>{% endif %}</tr></thead>
         <tbody>
           {% for item in upload.outcomes %}
             <tr{% if item.no_data %} class="is-muted"{% endif %}>
@@ -55,6 +67,7 @@
               <td class="nowrap">{{ item.load.period_text }}</td>
               <td>{% if item.load.total_rows %}{{ item.load.valid_rows }} / {{ item.load.total_rows }}{% else %}—{% endif %}</td>
               <td><span class="badge badge-{{ item.tone }}">{{ item.label }}</span>{% if item.no_data %}<span class="cell-sub">No hay datos en estas fechas. Lo que ya tenía no cambió.</span>{% elif item.load.message %}<span class="cell-sub">{{ item.load.message }}</span>{% endif %}</td>
+              {% if can_see_errors %}<td><div class="actions">{% if item.load.error_file_id %}<a href="{% url 'uploads:error_detail' item.load.pk %}" aria-label="Ver los errores de {{ item.plant }}">Ver errores</a><a href="{% url 'uploads:error_download' item.load.pk %}" aria-label="Descargar los errores de {{ item.plant }}">Descargar</a>{% endif %}</div></td>{% endif %}
             </tr>
           {% endfor %}
         </tbody>

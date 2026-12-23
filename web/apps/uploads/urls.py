@@ -13,5 +13,8 @@ urlpatterns = [
     path("ejecuciones/<int:file_id>/", views.execution_detail, name="execution"),
     path("ejecuciones/<int:file_id>/estado/", views.execution_status, name="execution_status"),
     path("ejecuciones/<int:file_id>/reintentar/", views.execution_retry, name="retry"),
+    path("errores/", views.error_list, name="errors"),
+    path("errores/<int:load_id>/", views.error_detail, name="error_detail"),
+    path("errores/<int:load_id>/descargar/", views.error_download, name="error_download"),
     path("pendientes/<int:file_id>/descartar/", views.upload_discard, name="discard"),
 ]
