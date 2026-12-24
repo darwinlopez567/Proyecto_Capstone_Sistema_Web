@@ -70,8 +70,10 @@ def test_wrong_code_counts_attempts_and_cancels_code(client, user):
     code = sent_code()
     wrong = "000000" if code != "000000" else "111111"
     assert "Le quedan 4 intentos" in client.post(CODE, {"code": wrong}).text
-    for _ in range(4):
+    for _ in range(3):
         response = client.post(CODE, {"code": wrong})
+    assert "Le queda 1 intento." in response.text
+    response = client.post(CODE, {"code": wrong})
     assert "Superó los intentos" in response.text
     assert "no es correcto" in client.post(CODE, {"code": code}).text
 

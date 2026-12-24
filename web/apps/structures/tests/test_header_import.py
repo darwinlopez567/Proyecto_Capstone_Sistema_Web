@@ -169,3 +169,9 @@ def test_rejects_old_excel_format(client, admin, category):
     open_draft(client, category)
     response = upload(client, category, SimpleUploadedFile("viejo.xls", b"x"))
     assert "los .xls antiguos" in response.content.decode()
+
+
+def test_a_renamed_text_file_is_rejected_without_crashing():
+    fake = io.BytesIO(b"no soy un Excel")
+    with pytest.raises(HeaderReadError, match="No se pudo abrir el archivo"):
+        read_headers(fake, None, 1)
