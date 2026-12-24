@@ -19,7 +19,8 @@
     {% include "partials/form_field.html" with field=form.data_type %}
     {% include "partials/form_field.html" with field=form.role %}
   </div>
-  <label class="check">{{ form.required }}<span>{{ form.required.label }}: la fila se rechaza si viene vacía</span></label>
+  <label class="check">{{ form.required }}<span>{{ form.required.label }}: la columna debe venir en el Excel</span></label>
+  <p class="field-help">{{ form.required.help_text }}</p>
   <div class="form-actions">
     <a class="btn btn-outline" href="{% url 'structures:draft' category.pk %}">Cancelar</a>
     <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Guardar columna</span></button>
