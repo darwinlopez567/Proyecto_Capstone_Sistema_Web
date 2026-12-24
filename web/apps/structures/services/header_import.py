@@ -5,6 +5,7 @@
 
 import unicodedata
 from dataclasses import dataclass, field
+from zipfile import BadZipFile
 
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
@@ -37,7 +38,7 @@ def normalize(text: str) -> str:
 def read_headers(file, sheet_name: str | None, header_row: int) -> SheetHeaders:
     try:
         workbook = load_workbook(file, read_only=True, data_only=True)
-    except (InvalidFileException, OSError, KeyError, ValueError) as error:
+    except (InvalidFileException, BadZipFile, OSError, KeyError, ValueError) as error:
         raise HeaderReadError("No se pudo abrir el archivo. Use un Excel .xlsx o .xlsm.") from error
     try:
         sheets = workbook.sheetnames

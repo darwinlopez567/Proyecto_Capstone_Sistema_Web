@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.utils.timezone import localtime
 
 from apps.audit.catalog import action_label
 from apps.audit.models import AuditLog
@@ -44,7 +45,9 @@ class RevertService:
         title = kind.title(data["id"])
         later = self.reverted_by(entry)
         if later:
-            return RevertCheck(False, f"Ya se revirtió el {later.created_at:%d/%m/%Y %H:%M}.", title)
+            return RevertCheck(
+                False, f"Ya se revirtió el {localtime(later.created_at):%d/%m/%Y %H:%M}.", title
+            )
         now = snapshot(data["tipo"], data["id"])
         if now is None:
             return RevertCheck(False, "El elemento ya no existe.", title)
@@ -82,7 +85,7 @@ class RevertService:
         changes = {row["field"]: row for row in check.rows if row["now"] != row["after"]}
         old = {key: row["now"] for key, row in changes.items()}
         new = {key: row["after"] for key, row in changes.items()}
-        new["Revierte"] = f"{action_label(entry.action)} del {entry.created_at:%d/%m/%Y %H:%M}"
+        new["Revierte"] = f"{action_label(entry.action)} del {localtime(entry.created_at):%d/%m/%Y %H:%M}"
         new["Motivo"] = reason
         self.audit.log(
             AuditEntry(

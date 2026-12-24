@@ -60,7 +60,8 @@ def verify_code(request):
             return redirect("access:password_reset_new")
         error = CODE_ERRORS.get(check.status, "El código no es correcto.")
         if check.remaining_attempts:
-            error += f" Le quedan {check.remaining_attempts} intentos."
+            left = check.remaining_attempts
+            error += f" Le queda {left} intento." if left == 1 else f" Le quedan {left} intentos."
     context = {
         "form": form,
         "error": error,

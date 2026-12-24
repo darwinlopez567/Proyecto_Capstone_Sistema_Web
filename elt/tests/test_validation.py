@@ -82,3 +82,24 @@ def test_se_saltan_las_reglas_de_columnas_que_el_excel_no_trae():
     data = frame(row).drop(columns=["FUMONISINA (ppm)", "FUMONISINA C/NC"])
     report = ValidationEngine(registry).validate(data, mycotoxin_config(rules))
     assert [(v.column, v.severity) for v in report.violations] == [("AFLATOXINA (ppb)", "ERROR")]
+
+
+def test_obligatoria_solo_exige_dato_en_la_fecha_y_la_planta():
+    config = mycotoxin_config()
+    required = next(rule for rule in structure_rules(config) if rule.rule_type == "obligatorio")
+    roles = {c.name: c.role for c in config.columns}
+    assert required.columns
+    assert all(roles[name] in ("FECHA_MUESTREO", "PLANTA") for name in required.columns)
+
+
+def test_una_obligatoria_vacia_o_con_na_no_rechaza_la_fila():
+    row = ["", *VALID_ROW[1:4], "N/A", "N/A", *VALID_ROW[6:]]
+    report = ValidationEngine(registry).validate(frame(row), mycotoxin_config())
+    assert report.rows_with_errors() == set()
+
+
+def test_la_planta_vacia_rechaza_la_fila_sin_mostrar_nan():
+    row = [*VALID_ROW[:2], float("nan"), *VALID_ROW[3:]]
+    report = ValidationEngine(registry).validate(frame(row), mycotoxin_config())
+    errors = [v for v in report.violations if v.column == "PLANTA"]
+    assert errors and errors[0].value is None

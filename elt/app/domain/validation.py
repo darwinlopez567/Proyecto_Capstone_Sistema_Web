@@ -7,6 +7,7 @@ import pandas as pd
 from app.domain.models import CategoryConfig, DataType, RuleConfig, Severity, Violation
 from app.domain.rules import RuleContext, RuleRegistry
 from app.domain.rules.base import CROSS_COLUMN, ROW_NUMBER, SINGLE_COLUMN, Rule
+from app.domain.structure import KEY_ROLES
 from app.domain.values import clean_text, normalize_compliance
 
 
@@ -27,7 +28,9 @@ def structure_rules(config: CategoryConfig) -> list[RuleConfig]:
     present = [c.name for c in config.columns]
     if present:
         rules.append(RuleConfig("sin_errores_formula", present, message=""))
-    required = [c.name for c in config.columns if c.required]
+    # "Obligatoria" solo exige que la columna venga en el Excel; vacía o con N/A es válida porque
+    # hay plantas que no hacen ese análisis. La fecha de muestreo y la planta sí necesitan dato.
+    required = [c.name for c in config.columns if c.role in KEY_ROLES]
     if required:
         rules.append(RuleConfig("obligatorio", required, message=""))
     compliance = [c.name for c in config.columns if c.data_type == DataType.COMPLIANCE]

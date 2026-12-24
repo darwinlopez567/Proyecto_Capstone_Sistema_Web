@@ -29,7 +29,7 @@ def version(category, number, names, current=False):
     )
     columns = [
         ("FECHA muestreo", "FECHA", True, "FECHA_MUESTREO"),
-        *((n, "TEXTO", False, None) for n in names),
+        *((n, "TEXTO", False, "PLANTA" if n == "PLANTA" else None) for n in names),
     ]
     for order, (name, data_type, required, role) in enumerate(columns, start=1):
         StructureColumn.objects.create(
