@@ -21,6 +21,8 @@ ACTIONS = {
     "reenviar_contrasena": ("Reenvió contraseña temporal", "amber"),
     "registrar_carga": ("Registró carga", "amber"),
     "descartar_carga": ("Descartó carga pendiente", "red"),
+    "declarar_sin_datos": ("Declaró un periodo sin datos", "blue"),
+    "anular_sin_datos": ("Anuló un periodo sin datos", "red"),
     "ejecutar_carga": ("Mandó a ejecutar una carga", "blue"),
     "descargar_errores": ("Descargó archivo de errores", "blue"),
     "enviar_errores": ("Envió archivo de errores por correo", "purple"),
