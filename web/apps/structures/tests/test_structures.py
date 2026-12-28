@@ -276,3 +276,18 @@ def test_index_structure_needs_date_plant_and_an_index(client, admin, index_draf
     context = client.get(url).context
     assert context["review"].can_publish
     assert context["index_columns"] == ["ICC"]
+
+
+def test_compliance_category_needs_plant_role(client, admin):
+    category = Category.objects.create(name="Pesticidas", kind="CUMPLIMIENTO", frequency="EVENTUAL")
+    client.force_login(admin)
+    draft = open_draft(client, category)
+    StructureColumn.objects.create(
+        version=draft, name="Fecha", order=1, data_type="FECHA", role="FECHA_MUESTREO", required=True
+    )
+    StructureColumn.objects.create(version=draft, name="PLANTA", order=2, data_type="TEXTO", required=True)
+    content = client.get(f"/estructuras/{category.pk}/borrador/").content.decode()
+    assert "Falta la columna con el rol «Planta»" in content
+    client.post(f"/estructuras/{category.pk}/borrador/publicar/")
+    draft.refresh_from_db()
+    assert draft.is_draft

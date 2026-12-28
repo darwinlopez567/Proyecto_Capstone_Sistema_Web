@@ -136,6 +136,9 @@ def test_reverts_structure_activation(client, admin, category):
             required=True,
             role="FECHA_MUESTREO",
         )
+        StructureColumn.objects.create(
+            version=item, name="PLANTA", order=2, data_type="TEXTO", required=True, role="PLANTA"
+        )
     client.force_login(admin)
     client.post(f"/estructuras/{category.pk}/versiones/1/activar/")
     entry = last("activar_estructura")

@@ -98,7 +98,14 @@ class Rule(ABC):
             column=column,
             severity=self.config.severity,
             reason=message,
-            value=None if value is None else str(value),
+            value=_shown(value),
             correction=correction,
             rule_id=self.config.rule_id,
         )
+
+
+def _shown(value) -> str | None:
+    """Texto de la celda para el archivo de errores; una celda vacía queda vacía, no como "nan"."""
+    if value is None or (not isinstance(value, str) and pd.isna(value)):
+        return None
+    return str(value)

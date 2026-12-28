@@ -38,6 +38,7 @@ def draft(category):
         [
             ("ID Antibioticos", "TEXTO", "ID_MUESTRA"),
             ("F. INGRESO muestreo / solicitud", "FECHA", "FECHA_MUESTREO"),
+            ("PLANTA", "TEXTO", "PLANTA"),
             ("Tilosina C/NC", "CNC", None),
         ],
     )

@@ -67,7 +67,14 @@ class ColumnForm(StyledFormMixin, forms.Form):
         required=False,
         help_text="Indica qué dato del sistema trae la columna, por ejemplo la fecha de muestreo.",
     )
-    required = forms.BooleanField(label="Obligatoria", required=False)
+    required = forms.BooleanField(
+        label="Obligatoria",
+        required=False,
+        help_text=(
+            "La columna debe venir en el Excel. Sus celdas pueden quedar vacías o con N/A cuando la planta "
+            "no hace ese análisis; para exigir que tengan dato use la regla Obligatorio."
+        ),
+    )
 
     def clean_name(self):
         return check_edges(self.cleaned_data["name"])

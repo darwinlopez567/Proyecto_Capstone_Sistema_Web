@@ -41,6 +41,10 @@ def _check_roles(review: StructureReview, category: Category, columns: list) -> 
             "Falta la columna con el rol «Fecha de muestreo»: sin ella no se ubican los datos "
             f"en el periodo.{hint}"
         )
+    if ColumnRole.PLANT not in roles:
+        review.problems.append(
+            "Falta la columna con el rol «Planta»: sin ella no se sabe de qué planta es cada fila."
+        )
     for role in DATE_ROLES:
         column = roles.get(role)
         if column and column.data_type != DataType.DATE:
@@ -89,8 +93,6 @@ def review_structure(category: Category, columns: list, analyses: list) -> Struc
         return review
     _check_roles(review, category, columns)
     if category.kind == Category.Kind.INDICATOR:
-        if ColumnRole.PLANT not in {c.role for c in columns}:
-            review.problems.append("Falta la columna con el rol «Planta»: cada índice se guarda por planta.")
         if not index_columns(category, columns):
             review.problems.append("Ninguna columna es un índice: ponga el tipo Número en las que lo sean.")
     else:
