@@ -11,6 +11,7 @@ from apps.structures.services.header_import import (
     HeaderReadError,
     detected_analyses,
     detected_columns,
+    pair_results,
     read_headers,
 )
 from core.models import Category
@@ -175,3 +176,75 @@ def test_a_renamed_text_file_is_rejected_without_crashing():
     fake = io.BytesIO(b"no soy un Excel")
     with pytest.raises(HeaderReadError, match="No se pudo abrir el archivo"):
         read_headers(fake, None, 1)
+
+
+def names(*headers):
+    return [{"name": name} for name in headers]
+
+
+def test_pairs_results_that_carry_the_unit():
+    pairs = pair_results(
+        names(
+            "AFLATOXINA (ppb)",
+            "AFLATOXINA C/NC",
+            "% Sal",
+            "Sal C/NC",
+            "Coliformes totales UFC/g",
+            "Coliformes totales C/NC",
+            "Dictamen Final C/NC",
+        )
+    )
+    assert pairs == {
+        "AFLATOXINA C/NC": "AFLATOXINA (ppb)",
+        "Sal C/NC": "% Sal",
+        "Coliformes totales C/NC": "Coliformes totales UFC/g",
+    }
+
+
+def test_similar_names_are_not_mixed_up():
+    pairs = pair_results(
+        names(
+            "pH",
+            "pH C/NC",
+            "pH 37°",
+            "pH 37° C/NC",
+            "Mesófilos aerobios UFC/g",
+            "Mesófilos aerobios C/NC",
+            "Mesófilos aerobios Esterilidad Comercial Ausencia (1) /Presencia (2)",
+            "Mesófilos aerobios Esterilidad Comercial C/NC",
+            "Mohos y Levaduras UFC/g",
+            "Mohos y Levaduras C/NC",
+            "Levaduras UFC/g",
+            "Levaduras C/NC",
+        )
+    )
+    assert pairs["pH C/NC"] == "pH"
+    assert pairs["pH 37° C/NC"] == "pH 37°"
+    assert pairs["Mesófilos aerobios C/NC"] == "Mesófilos aerobios UFC/g"
+    assert pairs["Mesófilos aerobios Esterilidad Comercial C/NC"].startswith("Mesófilos aerobios Esterilidad")
+    assert pairs["Levaduras C/NC"] == "Levaduras UFC/g"
+    assert pairs["Mohos y Levaduras C/NC"] == "Mohos y Levaduras UFC/g"
+
+
+def test_two_possible_results_are_left_unpaired():
+    pairs = pair_results(names("Vacio 37 ppm", "Vacio 55 ppm", "Vacio C/NC"))
+    assert pairs == {"Vacio C/NC": None}
+
+
+def test_warns_and_completes_analyses_without_result(client, admin, category):
+    Analysis.objects.create(category=category, name="AFLATOXINA", compliance_column="AFLATOXINA C/NC")
+    client.force_login(admin)
+    open_draft(client, category)
+    headers = [
+        "F. INGRESO muestreo / solicitud",
+        "PLANTA",
+        "AFLATOXINA (ppb)",
+        "AFLATOXINA C/NC",
+        "Olor C/NC",
+    ]
+    content = upload(client, category, excel(headers)).content.decode()
+    assert "No se encontró la columna del resultado de: «Olor C/NC»" in content
+    assert "Análisis que se completan" in content
+    client.post(f"/estructuras/{category.pk}/borrador/importar/aplicar/", {"analysis": ["0"]})
+    assert Analysis.objects.get(name="AFLATOXINA").result_column == "AFLATOXINA (ppb)"
+    assert Analysis.objects.get(name="Olor").result_column in (None, "")

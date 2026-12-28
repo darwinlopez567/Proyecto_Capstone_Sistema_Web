@@ -15,6 +15,7 @@ from apps.structures.services.header_import import (
     detected_analyses,
     detected_columns,
     read_headers,
+    results_to_complete,
 )
 from apps.structures.services.structures import StructureError
 from core.models import Category
@@ -49,14 +50,18 @@ def _preview_context(category, draft, data):
                 "required": source.required if source else False,
             }
         )
-    existing_analyses = {a.name.casefold() for a in repository.analyses(category.pk, only_active=False)}
+    saved_analyses = list(repository.analyses(category.pk, only_active=False))
+    existing_analyses = {a.name.casefold() for a in saved_analyses}
+    analyses = detected_analyses(data["columns"], existing_analyses)
     return {
         "category": category,
         "draft": draft,
         "data": data,
         "rows": rows,
         "changes": changes,
-        "analyses": detected_analyses(data["columns"], existing_analyses),
+        "analyses": analyses,
+        "unpaired": [a for a in analyses if not a["result_column"]],
+        "completions": results_to_complete(data["columns"], saved_analyses),
     }
 
 
@@ -107,7 +112,9 @@ def column_import_apply(request, category_id):
     sheet_name = data["sheet_name"] if data["keep_sheet"] else None
     settings = {"sheet_name": sheet_name, "header_row": data["header_row"]}
     try:
-        result = structure_service().import_columns(draft, request.user, data["columns"], settings, analyses)
+        result = structure_service().import_columns(
+            draft, request.user, data["columns"], settings, analyses, context["completions"]
+        )
     except StructureError as error:
         messages.error(request, str(error))
         return redirect("structures:draft", category_id=category.pk)

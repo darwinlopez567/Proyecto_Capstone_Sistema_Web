@@ -93,21 +93,61 @@ def detected_columns(headers: SheetHeaders) -> list[dict]:
     ]
 
 
-def detected_analyses(columns: list[dict], existing: set[str]) -> list[dict]:
-    """Análisis que se deducen de pares «X» y «X C/NC» que aún no existen en la categoría."""
-    by_key = {normalize(c["name"]): c["name"] for c in columns}
-    analyses = []
-    for column in columns:
-        key = normalize(column["name"])
-        if not key.endswith(COMPLIANCE_SUFFIX) or "dictamen" in key:
+def _stem(key: str) -> str:
+    """Clave sin símbolos al inicio, para que «% Sal» y «Sal C/NC» se reconozcan."""
+    return key.lstrip("%#°/ .-")
+
+
+def pair_results(columns: list[dict]) -> dict[str, str | None]:
+    """Columna de resultado de cada columna C/NC; None si no se encuentra una sola segura.
+
+    Primero se une «X» con «X C/NC». Si no existe, se busca una columna que empiece con «X» y siga con
+    la unidad, como «AFLATOXINA (ppb)» o «Coliformes totales UFC/g». Los nombres más largos se unen
+    primero, para que «Mesófilos aerobios C/NC» no tome la columna de «Mesófilos aerobios Esterilidad
+    Comercial». Si quedan dos posibles, no se une ninguna.
+    """
+    keys = {c["name"]: _stem(normalize(c["name"])) for c in columns}
+    compliance = {
+        name: key[: -len(COMPLIANCE_SUFFIX)].strip()
+        for name, key in keys.items()
+        if key.endswith(COMPLIANCE_SUFFIX) and "dictamen" not in key
+    }
+    free = {name: key for name, key in keys.items() if not key.endswith(COMPLIANCE_SUFFIX)}
+    pairs: dict[str, str | None] = dict.fromkeys(compliance)
+    for name, base in compliance.items():
+        exact = next((result for result, key in free.items() if key == base), None)
+        if exact:
+            pairs[name] = exact
+            del free[exact]
+    for name, base in sorted(compliance.items(), key=lambda item: -len(item[1])):
+        if pairs[name] or not base:
             continue
-        result = by_key.get(key[: -len(COMPLIANCE_SUFFIX)].strip())
-        name = result or column["name"][: -len(COMPLIANCE_SUFFIX)].strip()
+        options = [result for result, key in free.items() if key.startswith(base + " ")]
+        if len(options) == 1:
+            pairs[name] = options[0]
+            del free[options[0]]
+    return pairs
+
+
+def detected_analyses(columns: list[dict], existing: set[str]) -> list[dict]:
+    """Análisis que se deducen de pares resultado y C/NC que aún no existen en la categoría."""
+    analyses = []
+    for compliance, result in pair_results(columns).items():
+        name = compliance[: -len(COMPLIANCE_SUFFIX)].strip()
         if name and name.casefold() not in existing:
-            analyses.append(
-                {"name": name[:100], "result_column": result, "compliance_column": column["name"]}
-            )
+            analyses.append({"name": name[:100], "result_column": result, "compliance_column": compliance})
     return analyses
+
+
+def results_to_complete(columns: list[dict], analyses: list) -> list[dict]:
+    """Análisis ya creados sin columna de resultado a los que ahora se les encontró una."""
+    pairs = {name.casefold(): result for name, result in pair_results(columns).items() if result}
+    found = []
+    for analysis in analyses:
+        result = pairs.get((analysis.compliance_column or "").casefold())
+        if result and not analysis.result_column:
+            found.append({"id": analysis.pk, "name": analysis.name, "result_column": result})
+    return found
 
 
 def compare_with_columns(existing: list, detected: list[dict]) -> dict:
