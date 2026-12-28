@@ -52,3 +52,5 @@ WHERE vigente = 1;
 ```
 
 `COUNT(columna)` no cuenta los NULL, así que los N/A no afectan el porcentaje.
+
+`CalidadPronaca_completo.sql` reúne todos los scripts de `schema/` y `seeds/` en un solo archivo para ejecutarlo en SQL Server Management Studio.
