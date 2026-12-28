@@ -68,9 +68,22 @@
     <p class="muted">Se encontraron pares de columnas resultado y C/NC que aún no son análisis de {{ category.name }}. Marque los que quiera crear.</p>
     <div class="check-list check-columns">
       {% for analysis in analyses %}
-      <label class="check"><input type="checkbox" name="analysis" value="{{ forloop.counter0 }}" checked><span>{{ analysis.name }}{% if not analysis.result_column %} <span class="muted">(solo C/NC)</span>{% endif %}</span></label>
+      <label class="check"><input type="checkbox" name="analysis" value="{{ forloop.counter0 }}" checked><span>{{ analysis.name }}{% if analysis.result_column %} <span class="muted">· resultado: {{ analysis.result_column }}</span>{% else %} <span class="badge badge-amber">Sin resultado</span>{% endif %}</span></label>
       {% endfor %}
     </div>
+    {% if unpaired %}
+    <div class="alert alert-warning">{% include "partials/icon.html" with name="alert-circle" size=20 %}<p>No se encontró la columna del resultado de: {% for analysis in unpaired %}«{{ analysis.compliance_column }}»{% if not forloop.last %}, {% endif %}{% endfor %}. Se crearán solo con su C/NC. Después de aplicar, elija la columna del resultado en «Análisis de la categoría».</p></div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if completions %}
+  <section class="card card-body">
+    <h2 class="card-title">Análisis que se completan</h2>
+    <p class="muted">Estos análisis ya existían sin columna del resultado. Al aplicar se les asigna la que se encontró en el Excel.</p>
+    <ul class="changes">
+      {% for item in completions %}<li><strong>{{ item.name }}:</strong> {{ item.result_column }}</li>{% endfor %}
+    </ul>
   </section>
   {% endif %}
 

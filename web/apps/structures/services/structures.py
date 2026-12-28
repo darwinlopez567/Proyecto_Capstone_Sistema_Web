@@ -183,6 +183,7 @@ class StructureService:
         detected: list[dict],
         settings: dict,
         analyses: list[dict] = (),
+        completions: list[dict] = (),
     ) -> dict:
         """Deja el borrador con las columnas leídas del Excel, en el orden del archivo."""
         self._editable(draft)
@@ -196,6 +197,15 @@ class StructureService:
                 for fields in analyses
                 if not self.repository.analysis_name_taken(draft.category, fields["name"])
             ]
+            # Análisis creados antes sin columna de resultado: se completan con la que se encontró ahora.
+            saved = {a.pk: a for a in self.repository.analyses(draft.category_id, only_active=False)}
+            completed = [
+                self.repository.save_analysis(
+                    saved[item["id"]], draft.category, result_column=item["result_column"]
+                )
+                for item in completions
+                if item["id"] in saved and not saved[item["id"]].result_column
+            ]
         summary = {
             "Hoja": settings.get("sheet_name") or "primera hoja",
             "Fila de encabezados": settings.get("header_row"),
@@ -204,6 +214,8 @@ class StructureService:
             "Quitadas": ", ".join(changes["removed"]) or "—",
             "Análisis creados": ", ".join(created) or "—",
         }
+        if completed:
+            summary["Resultado completado en"] = ", ".join(a.name for a in completed)
         self._log(admin, "importar_estructura", draft, new=summary)
         return {"analyses": created, **changes}
 
