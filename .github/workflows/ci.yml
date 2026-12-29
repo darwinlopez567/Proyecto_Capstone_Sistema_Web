@@ -287,6 +287,44 @@ jobs:
           user.delete()
           print('Calendario de entregas correcto')
           "
+      - name: Semáforo de entregas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.monitoring.services import Period
+          from apps.monitoring.services.factory import board_service
+          from apps.uploads.models import Load, LoadRow, NoDataPeriod
+          from apps.uploads.services import upload_scope
+          from apps.users.models import User
+          from core.models import Category, Plant
+          from core.permissions import Role
+          user = User.objects.create(email='semaforo@prueba.com', role=Role.ADMIN)
+          plant, category = Plant.objects.get(name='ABA Puembo'), Category.objects.get(name='Micotoxinas')
+          start, end = date(2025, 1, 6), date(2025, 1, 12)
+          load = Load.objects.create(plant_id=plant.pk, category_id=category.pk, user_id=user.pk,
+              period_start=start, period_end=end, status='VALIDADA')
+          LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=start)
+          antibiotics = Category.objects.get(name='Antibióticos')
+          declared = NoDataPeriod.objects.create(plant=plant, category=antibiotics, user=user,
+              period_start=start, period_end=end, reason='No hubo producción')
+          scope = upload_scope(user)
+          board = board_service().build(user, scope, scope.plants, Period('Semana 2', start, end), date(2025, 1, 14))
+          cells = {cell.category.name: cell.text for row in board.rows if row.plant == plant for cell in row.cells}
+          assert cells['Micotoxinas'] == 'Entregado' and cells['Antibióticos'] == 'No hay datos'
+          assert cells['Microbiología'] == 'Vence 17/01' and cells['Pesticidas'] == 'Cuando haya datos'
+          assert [item.pk for item in board.reasons] == [declared.pk]
+          rule = board_service().rule(plant, category)
+          history = board_service().history(plant, category, rule, date(2025, 1, 14))
+          assert [row.delivery.rows for row in history[:3]] == [0, 1, 0]
+          declared.delete()
+          LoadRow.objects.filter(load=load).delete()
+          load.delete()
+          user.delete()
+          print('Semáforo de entregas correcto')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:
