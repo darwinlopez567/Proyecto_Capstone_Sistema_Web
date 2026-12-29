@@ -248,3 +248,22 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
 [data-no-data-form] [hidden] { display: none; }
 [data-no-data-form] .rule-step:last-child { margin-bottom: 0; }
 [data-no-data-form] .btn[disabled]:not(.is-loading) { opacity: .5; cursor: not-allowed; }
+
+/* Calendario de entregas */
+[data-schedule-form] [hidden] { display: none; }
+.schedule-general { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 0 24px; }
+.schedule-general .form-group { margin: 0; }
+.deadline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.deadline .form-control { width: auto; }
+.deadline input.form-control { width: 80px; }
+.deadline .field-error { width: 100%; margin: 0; }
+.schedule-table .form-control { min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
+.schedule-table td { height: 69px; }
+.schedule-table td:nth-child(2) { width: 230px; }
+.bulk-rule { display: flex; align-items: center; gap: 10px; }
+.bulk-rule .form-label { margin: 0; white-space: nowrap; }
+.bulk-rule .form-control { width: auto; min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
+@media (max-width: 700px) {
+  .schedule-general { grid-template-columns: 1fr; gap: 16px; }
+  [data-schedule-form] .card-head { flex-wrap: wrap; }
+}

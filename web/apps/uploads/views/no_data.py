@@ -11,7 +11,6 @@ from apps.uploads.services.factory import delivery_service, no_data_service
 from core.decorators import module_permission_required
 from core.module_permissions import Action
 from core.modules import Module
-from core.repositories import CatalogRepository
 
 PAGE_SIZE = 20
 
@@ -33,7 +32,7 @@ def no_data_create(request):
     form = NoDataForm(
         request.POST or None,
         scope=scope,
-        frequencies=CatalogRepository().frequencies_by_plant(),
+        frequencies=scope.frequencies_by_plant,
         deliveries=delivery_service(),
     )
     if request.method == "POST" and form.is_valid():

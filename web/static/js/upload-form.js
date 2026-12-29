@@ -18,6 +18,7 @@
   var submit = form.querySelector("[data-submit]");
   var emptyText = fileName.textContent;
   var categoryOptions = Array.from(category.options);
+  var shownPeriods = "";
 
   var rows = Array.from(form.querySelectorAll("[data-range-row]")).map(function (box) {
     return {
@@ -44,8 +45,26 @@
     });
   }
 
+  function frequencyOf(id) {
+    return data.frequencies[id][category.value];
+  }
+
   function delivers(id) {
-    return (data.categories_by_plant[id] || []).indexOf(Number(category.value)) !== -1;
+    return !!frequencyOf(id);
+  }
+
+  // Las plantas elegidas pueden entregar la misma categoría con distinta frecuencia.
+  function chosenFrequencies() {
+    return Array.from(new Set(plantIds().map(frequencyOf).filter(Boolean)));
+  }
+
+  function frequencyText() {
+    var found = chosenFrequencies();
+    if (found.length === 1) return "Entrega " + data.frequency_labels[found[0]] + ".";
+    return "Entrega según la planta: " + found.map(function (name) {
+      var names = plantIds().filter(function (id) { return frequencyOf(id) === name; });
+      return data.frequency_labels[name] + " (" + names.map(function (id) { return data.plants[id]; }).join(", ") + ")";
+    }).join("; ") + ".";
   }
 
   function refreshPlants() {
@@ -65,11 +84,11 @@
   function refreshCategories() {
     var allowed = [];
     plantIds().forEach(function (id) {
-      allowed = allowed.concat(data.categories_by_plant[id] || []);
+      allowed = allowed.concat(Object.keys(data.frequencies[id]));
     });
     var selected = category.value;
     category.replaceChildren.apply(category, categoryOptions.filter(function (option) {
-      return !option.value || allowed.indexOf(Number(option.value)) !== -1;
+      return !option.value || allowed.indexOf(option.value) !== -1;
     }));
     category.value = selected;
     if (category.selectedIndex === -1) category.value = "";
@@ -83,8 +102,8 @@
   }
 
   function refreshPeriods(keepDates) {
-    var info = data.categories[category.value];
-    var options = info ? data.periods[info.frequency] : [];
+    shownPeriods = category.value + chosenFrequencies().join();
+    var options = chosenFrequencies().reduce(function (all, name) { return all.concat(data.periods[name]); }, []);
     rows.forEach(function (row, position) {
       row.period.replaceChildren(new Option("Otras fechas", ""));
       options.forEach(function (item, index) {
@@ -178,7 +197,7 @@
     var hasDates = refreshRanges();
     form.querySelector("[data-not-ready]").hidden = !info || info.ready;
     frequency.hidden = !info;
-    frequency.textContent = info ? "Entrega " + info.frequency_label + "." : "";
+    frequency.textContent = info ? frequencyText() : "";
     setStep("category", hasPlant);
     setStep("period", hasCategory);
     setStep("file", hasCategory && hasDates);
@@ -202,9 +221,9 @@
   }
 
   function plantsChanged() {
-    var before = category.value;
     refreshCategories();
-    if (category.value !== before) refreshPeriods();
+    var found = category.value + chosenFrequencies().join();
+    if (found !== shownPeriods) refreshPeriods();
     refresh();
   }
   plants.forEach(function (input) {

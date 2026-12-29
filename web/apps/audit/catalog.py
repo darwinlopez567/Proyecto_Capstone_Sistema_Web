@@ -28,6 +28,7 @@ ACTIONS = {
     "enviar_errores": ("Envió archivo de errores por correo", "purple"),
     "procesar_carga": ("Procesó carga", "green"),
     "descargar_original": ("Descargó archivo original", "blue"),
+    "configurar_entregas": ("Configuró el calendario de entregas", "blue"),
     "crear_catalogo": ("Creó elemento de catálogo", "amber"),
     "editar_catalogo": ("Editó elemento de catálogo", "blue"),
     "desactivar_catalogo": ("Desactivó elemento de catálogo", "red"),
