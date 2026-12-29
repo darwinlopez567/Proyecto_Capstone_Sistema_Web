@@ -232,7 +232,7 @@ jobs:
           from apps.users.models import User
           from core.models import PlantCategory
           from core.permissions import Role
-          user = User(pk=1, role=Role.ADMIN)
+          user = User.objects.create(email='sin_datos@prueba.com', role=Role.ADMIN)
           item = PlantCategory.objects.filter(category__frequency='SEMANAL').select_related('plant', 'category').first()
           start, end, pair = date(2025, 1, 6), date(2025, 1, 12), (item.plant_id, item.category_id)
           status = lambda: delivery_service().statuses([item.plant_id], 'SEMANAL', start, end)[pair]
@@ -245,7 +245,7 @@ jobs:
               raise SystemExit('Se declaró dos veces el mismo periodo')
           except AlreadyDeclaredError:
               pass
-          load = Load.objects.create(plant_id=pair[0], category_id=pair[1], user_id=1, period_start=start,
+          load = Load.objects.create(plant_id=pair[0], category_id=pair[1], user_id=user.pk, period_start=start,
               period_end=end, status='VALIDADA')
           LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=start)
           assert status() == 'entregado'
@@ -256,6 +256,7 @@ jobs:
           assert status() == 'faltante'
           no_data_service().cancel(no_data_service().declare(data, user)[0], user)
           NoDataPeriod.objects.filter(period_start=start).delete()
+          user.delete()
           print('Periodos sin datos correctos')
           "
       - name: Prueba de integración del ELT
