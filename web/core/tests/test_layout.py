@@ -19,6 +19,7 @@ def test_menu_only_shows_registered_routes(make_user):
         "Histórico y reproceso",
         "Estructuras",
         "Reglas de validación",
+        "Calendario de entregas",
         "Usuarios y permisos",
         "Trazabilidad",
     ]
