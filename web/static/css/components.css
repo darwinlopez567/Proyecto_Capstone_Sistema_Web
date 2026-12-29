@@ -267,3 +267,28 @@ form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert 
   .schedule-general { grid-template-columns: 1fr; gap: 16px; }
   [data-schedule-form] .card-head { flex-wrap: wrap; }
 }
+
+/* Semáforo de entregas */
+.light {
+  display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 5px 9px;
+  border-radius: 8px; color: var(--light-text); font-size: 12.5px; font-weight: 600; line-height: 1.2;
+}
+.light::before { content: ""; flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.light-green { background: #D3EEDD; --light-text: #17633A; }
+.light-amber { background: #FCE7AE; --light-text: #7A4F00; }
+.light-red { background: #FAD2D2; --light-text: #9E2222; }
+.light-blue { background: #D6E5FA; --light-text: #26508A; }
+.light-purple { background: #EBDCE6; --light-text: var(--purple-dark); }
+.light-gray { background: var(--bg); --light-text: var(--muted); font-weight: 500; }
+.light-gray::before { opacity: .45; }
+a.light:hover { color: var(--light-text); text-decoration: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+a.light:focus-visible { outline: none; box-shadow: var(--focus); }
+.board-filters .form-group:first-child { flex: 1.6; }
+.light-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 20px 16px; list-style: none; }
+.light-legend .light { min-height: 28px; }
+.light-table th { white-space: normal; padding: 10px 6px; vertical-align: bottom; }
+.light-table td { padding: 5px 4px; min-width: 108px; }
+.light-table th:first-child { position: sticky; left: 0; z-index: 1; min-width: 150px; padding-left: 20px; }
+.light-table tbody th { background: var(--surface); color: var(--text); font-size: 14px; vertical-align: middle; }
+.light-table tbody tr:last-child th { border-bottom: 0; }
+.light-table td:last-child { padding-right: 16px; }
