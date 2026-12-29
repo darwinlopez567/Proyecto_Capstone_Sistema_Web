@@ -47,11 +47,7 @@ class CatalogService:
     def _snapshot(self, item) -> dict:
         data = {"Nombre": item.name}
         if hasattr(item, "kind"):
-            data |= {
-                "Tipo": item.get_kind_display(),
-                "Frecuencia": item.get_frequency_display(),
-                "Día límite": item.get_deadline_day_display() if item.deadline_day else "Sin día fijo",
-            }
+            data["Tipo"] = item.get_kind_display()
         if isinstance(item, Plant):
             data["Categorías"] = ", ".join(self.repository.plant_category_names(item)) or "Ninguna"
         return data

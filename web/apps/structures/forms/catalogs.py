@@ -45,30 +45,9 @@ class PlantForm(CatalogItemForm):
 
 class CategoryForm(CatalogItemForm):
     kind = forms.ChoiceField(label="Tipo", choices=Category.Kind.choices)
-    frequency = forms.ChoiceField(label="Frecuencia de entrega", choices=Category.Frequency.choices)
-    deadline_day = forms.TypedChoiceField(
-        label="Día límite de entrega",
-        choices=[("", "Sin día fijo"), *Category.Weekday.choices],
-        coerce=int,
-        empty_value=None,
-        required=False,
-    )
-
-    def clean(self):
-        data = super().clean()
-        if data.get("frequency") == Category.Frequency.WEEKLY and not data.get("deadline_day"):
-            self.add_error("deadline_day", "Las categorías semanales necesitan un día límite de entrega.")
-        if data.get("frequency") != Category.Frequency.WEEKLY:
-            data["deadline_day"] = None
-        return data
 
     def values(self) -> dict:
-        data = self.cleaned_data
-        return super().values() | {
-            "kind": data["kind"],
-            "frequency": data["frequency"],
-            "deadline_day": data["deadline_day"],
-        }
+        return super().values() | {"kind": self.cleaned_data["kind"]}
 
 
 class CatalogFilterForm(StyledFormMixin, forms.Form):

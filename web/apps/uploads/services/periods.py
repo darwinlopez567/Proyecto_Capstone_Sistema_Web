@@ -28,12 +28,18 @@ def recent_weeks(today: date) -> list[dict]:
     return options
 
 
+def month_option(day: date) -> dict:
+    """Mes completo al que pertenece la fecha."""
+    start = day.replace(day=1)
+    end = (start + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+    return _option(f"{MONTH_NAMES[start.month - 1]} {start.year}", start, end)
+
+
 def recent_months(today: date) -> list[dict]:
     options = []
     start = today.replace(day=1)
     for _ in range(MONTHS):
-        end = (start + timedelta(days=31)).replace(day=1) - timedelta(days=1)
-        options.append(_option(f"{MONTH_NAMES[start.month - 1]} {start.year}", start, end))
+        options.append(month_option(start))
         start = (start - timedelta(days=1)).replace(day=1)
     return options
 

@@ -74,18 +74,30 @@ def test_rejects_duplicated_name_ignoring_case(client, admin, plant):
     assert "Ya existe una planta con este nombre" in response.content.decode()
 
 
-def test_edits_category_and_requires_deadline_when_weekly(client, admin, category):
+def test_editing_category_keeps_its_delivery_rule(client, admin, category):
     client.force_login(admin)
     url = f"/estructuras/catalogos/categorias/{category.pk}/editar/"
-    data = {"name": "Antibióticos", "kind": "CUMPLIMIENTO", "frequency": "SEMANAL", "deadline_day": ""}
-    response = client.post(url, data)
-    assert "necesitan un día límite" in response.content.decode()
-    client.post(url, data | {"frequency": "MENSUAL", "deadline_day": "3"})
+    client.post(url, {"name": "Antibióticos aves", "kind": "INDICADOR"})
     category.refresh_from_db()
-    assert category.frequency == "MENSUAL"
-    assert category.deadline_day is None
-    entry = AuditLog.objects.get(action="editar_catalogo")
-    assert json.loads(entry.old_value)["Frecuencia"] == "Semanal"
+    assert (category.name, category.kind) == ("Antibióticos aves", "INDICADOR")
+    assert (category.frequency, category.deadline_day) == ("SEMANAL", 5)
+    listing = client.get("/estructuras/catalogos/categorias/").content.decode()
+    assert "Semanal, hasta el viernes de la semana siguiente" in listing
+
+
+def test_editing_plant_keeps_its_delivery_exceptions(client, admin, plant, category):
+    other = Category.objects.create(name="Micotoxinas")
+    PlantCategory.objects.create(plant=plant, category=category, frequency="MENSUAL", month_day=10)
+    client.force_login(admin)
+    url = f"/estructuras/catalogos/plantas/{plant.pk}/editar/"
+    client.post(url, {"name": "Aves Bucay", "categories": [category.pk, other.pk]})
+    links = PlantCategory.objects.filter(plant=plant).order_by("category_id")
+    assert list(links.values_list("category_id", "frequency", "month_day")) == [
+        (category.pk, "MENSUAL", 10),
+        (other.pk, None, None),
+    ]
+    client.post(url, {"name": "Aves Bucay", "categories": [other.pk]})
+    assert [link.category_id for link in PlantCategory.objects.filter(plant=plant)] == [other.pk]
 
 
 def test_deactivating_unused_business_is_direct(client, admin):

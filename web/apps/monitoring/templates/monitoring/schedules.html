@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% block title %}Calendario de entregas{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Calendario de entregas</h1>
+    <p>Cada cuánto se entrega cada categoría y hasta cuándo hay plazo. Una planta puede tener su propia regla.</p>
+  </div>
+</div>
+
+<section class="card table-card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Categoría</th><th>Regla general</th><th>Plantas que la siguen</th><th>Excepciones</th><th>No aplica</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td><span class="cell-main">{{ row.category }}</span></td>
+            <td><span class="cell-main">{{ row.rule.label }}</span><span class="cell-sub">{{ row.rule.deadline_text|capfirst }}</span></td>
+            <td>{{ row.following }}</td>
+            <td>{{ row.exceptions|length }}{% if row.exceptions %}<span class="cell-sub">{{ row.exceptions|join:", " }}</span>{% endif %}</td>
+            <td>{{ row.not_applicable }}</td>
+            <td><div class="actions"><a class="btn-link" href="{% url 'monitoring:schedule_edit' row.category.pk %}" aria-label="Configurar {{ row.category }}">Configurar</a></div></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state"><p>No hay categorías activas.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Calendario de {{ category }}{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'monitoring:schedules' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al calendario de entregas</a>
+    <h1>{{ category }}</h1>
+    <p>Defina la regla general y cambie solo las plantas que entregan de otra forma.</p>
+  </div>
+</div>
+
+<form method="post" novalidate data-loading-form data-schedule-form>
+  {% csrf_token %}
+  {% if form.has_errors %}<div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=18 %}<span>Revise los campos marcados. No se guardó ningún cambio.</span></div>{% endif %}
+  <section class="card card-body" data-rule>
+    <h2 class="card-title">Regla general</h2>
+    <div class="schedule-general">
+      <div class="form-group">
+        <label class="form-label" for="{{ form.general.frequency.id_for_label }}">Frecuencia de entrega</label>
+        {{ form.general.frequency }}
+        {% for error in form.general.frequency.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="form-group" data-general-deadline>
+        <p class="form-label">Plazo</p>
+        {% include "monitoring/_deadline.html" with form=form.general %}
+      </div>
+    </div>
+    <p class="field-help" data-eventual-help hidden>No tiene plazo: no se pide un motivo cuando no hay datos ni se envían correos.</p>
+  </section>
+
+  <section class="card table-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Plantas</h2>
+        <p class="muted">Con «No aplica», la categoría no le aparece a la planta al cargar archivos.</p>
+      </div>
+      <div class="bulk-rule">
+        <label class="form-label" for="bulk-rule">Cambiar todas a</label>
+        <select class="form-control" id="bulk-rule" data-bulk-rule>
+          <option value="">Elija una opción</option>
+          <option value="GENERAL">Regla general</option>
+          <option value="NO_APLICA">No aplica</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table schedule-table">
+        <thead><tr><th>Planta</th><th>Entrega</th><th>Plazo</th></tr></thead>
+        <tbody>
+          {% for row in form.plants %}
+            <tr data-rule data-plant-rule>
+              <td><span class="cell-main">{{ row.plant }}</span></td>
+              <td>{{ row.frequency }}{% for error in row.frequency.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</td>
+              <td>{% include "monitoring/_deadline.html" with form=row %}<span class="muted" data-rule-text></span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No hay plantas activas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">Los cambios se aplican también a los periodos anteriores en el monitoreo.</p>
+    <div class="footer-actions">
+      <a class="btn btn-outline" href="{% url 'monitoring:schedules' %}">Cancelar</a>
+      <button type="submit" class="btn btn-secondary"><span class="spinner" aria-hidden="true"></span><span>Guardar</span></button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/schedule-form.js' %}" defer></script>{% endblock %}
