@@ -43,7 +43,7 @@
         <tr>
           <th>Nombre</th>
           {% if catalog.slug == "plantas" %}<th>Categorías que entrega</th><th>Usuarios activos</th>{% endif %}
-          {% if catalog.slug == "categorias" %}<th>Tipo</th><th>Frecuencia</th><th>Día límite</th><th>Plantas</th>{% endif %}
+          {% if catalog.slug == "categorias" %}<th>Tipo</th><th>Entrega</th><th>Plantas</th>{% endif %}
           <th>Estado</th>
           {% if can_configure %}<th><span class="sr-only">Acciones</span></th>{% endif %}
         </tr>
@@ -58,8 +58,7 @@
           {% endif %}
           {% if catalog.slug == "categorias" %}
             <td>{{ item.get_kind_display }}</td>
-            <td>{{ item.get_frequency_display }}</td>
-            <td>{{ item.get_deadline_day_display|default:"—" }}</td>
+            <td>{{ item.delivery_rule.text }}</td>
             <td>{{ item.summary.plants|default:0 }}</td>
           {% endif %}
           <td>{% if item.is_active %}<span class="badge badge-green">Activo</span>{% else %}<span class="badge badge-red">Inactivo</span>{% endif %}</td>

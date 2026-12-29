@@ -219,6 +219,74 @@ jobs:
           load.delete()
           print('Archivos con errores correctos')
           "
+      - name: Periodos sin datos en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.uploads.models import Load, LoadRow, NoDataPeriod
+          from apps.uploads.services import AlreadyDeclaredError, NewDeclaration
+          from apps.uploads.services.factory import delivery_service, no_data_service
+          from apps.users.models import User
+          from core.models import PlantCategory
+          from core.permissions import Role
+          user = User.objects.create(email='sin_datos@prueba.com', role=Role.ADMIN)
+          item = PlantCategory.objects.filter(category__frequency='SEMANAL').select_related('plant', 'category').first()
+          start, end, pair = date(2025, 1, 6), date(2025, 1, 12), (item.plant_id, item.category_id)
+          status = lambda: delivery_service().statuses([item.plant_id], 'SEMANAL', start, end)[pair]
+          data = NewDeclaration([item.plant], item.category, start, end, 'No hubo producción')
+          assert status() == 'faltante'
+          period = no_data_service().declare(data, user)[0]
+          assert status() == 'sin_datos'
+          try:
+              no_data_service().declare(data, user)
+              raise SystemExit('Se declaró dos veces el mismo periodo')
+          except AlreadyDeclaredError:
+              pass
+          load = Load.objects.create(plant_id=pair[0], category_id=pair[1], user_id=user.pk, period_start=start,
+              period_end=end, status='VALIDADA')
+          LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=start)
+          assert status() == 'entregado'
+          assert no_data_service().periods.visible_to(user).get(pk=period.pk).has_data
+          LoadRow.objects.filter(load=load).delete()
+          load.delete()
+          assert no_data_service().cancel(period, user) and not no_data_service().cancel(period, user)
+          assert status() == 'faltante'
+          no_data_service().cancel(no_data_service().declare(data, user)[0], user)
+          NoDataPeriod.objects.filter(period_start=start).delete()
+          user.delete()
+          print('Periodos sin datos correctos')
+          "
+      - name: Calendario de entregas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from apps.monitoring.repositories import ScheduleRepository
+          from apps.monitoring.services.factory import schedule_service
+          from apps.users.models import User
+          from core.delivery_rules import DeliveryRule
+          from core.models import Category
+          from core.permissions import Role
+          from core.repositories import CatalogRepository
+          user = User.objects.create(email='calendario@prueba.com', role=Role.ADMIN)
+          category = Category.objects.get(name='Antibióticos')
+          original = ScheduleRepository().get(category.pk)
+          first, second, *others = original.plants
+          rules = {first: DeliveryRule('MENSUAL', month_day=31), second: DeliveryRule('EVENTUAL')}
+          general = DeliveryRule('SEMANAL', 3, same_week=True)
+          assert schedule_service().save(category, general, rules | dict.fromkeys(others[1:]), user)
+          found = {pk: items.get(category.pk) for pk, items in CatalogRepository().delivery_rules().items()}
+          assert found[first] == rules[first] and found[second] == rules[second]
+          assert found[others[0]] is None and found[others[1]] == general
+          assert schedule_service().save(category, original.general, original.plants, user)
+          assert ScheduleRepository().get(category.pk) == original
+          user.delete()
+          print('Calendario de entregas correcto')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:

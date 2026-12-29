@@ -1,6 +1,7 @@
 -- 07. Esquema crudo: lo que llegó, tal como llegó (la "L" de ELT)
 -- archivo          : archivos originales y de errores (en la BD, no en disco)
 -- carga            : cada carga de una planta/categoría/periodo y su estado
+-- periodo_sin_datos: periodos en los que una planta declaró que no tuvo datos y por qué
 -- fila             : cada fila del Excel guardada como JSON, sin transformar
 USE CalidadPronaca;
 GO
@@ -101,4 +102,25 @@ CREATE TABLE crudo.error_validacion (
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_error_carga')
     CREATE INDEX IX_error_carga ON crudo.error_validacion(carga_id, numero_fila);
+GO
+-- Un periodo declarado sin datos no cuenta como entrega faltante. Al anularlo se conserva el registro.
+IF OBJECT_ID(N'crudo.periodo_sin_datos', N'U') IS NULL
+CREATE TABLE crudo.periodo_sin_datos (
+    declaracion_id INT IDENTITY(1,1) CONSTRAINT PK_periodo_sin_datos PRIMARY KEY,
+    planta_id      INT NOT NULL CONSTRAINT FK_sin_datos_planta REFERENCES config.planta(planta_id),
+    categoria_id   INT NOT NULL CONSTRAINT FK_sin_datos_categoria REFERENCES config.categoria(categoria_id),
+    periodo_inicio DATE NOT NULL,
+    periodo_fin    DATE NOT NULL,
+    motivo         NVARCHAR(500) NOT NULL,
+    usuario_id     INT NOT NULL,
+    creado_en      DATETIME2(0) NOT NULL CONSTRAINT DF_sin_datos_creado DEFAULT SYSUTCDATETIME(),
+    anulado_en     DATETIME2(0) NULL,
+    anulado_por    INT NULL,
+    CONSTRAINT CK_sin_datos_periodo CHECK (periodo_inicio <= periodo_fin)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_sin_datos_vigente')
+    CREATE UNIQUE INDEX UX_sin_datos_vigente
+        ON crudo.periodo_sin_datos(planta_id, categoria_id, periodo_inicio, periodo_fin)
+        WHERE anulado_en IS NULL;
 GO
