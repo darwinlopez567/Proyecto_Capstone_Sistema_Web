@@ -1,0 +1,61 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Declarar periodo sin datos{% endblock %}
+{% block page_title %}Carga y ejecución ELT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'uploads:no_data' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a periodos sin datos</a>
+    <h1>Declarar periodo sin datos</h1>
+    <p>Úselo cuando la planta no tuvo resultados en una semana o en un mes. No necesita subir ningún archivo.</p>
+  </div>
+</div>
+
+{% if not form.has_categories %}
+  <section class="card empty-state">
+    <p>No tiene categorías semanales o mensuales por entregar, así que no necesita declarar periodos sin datos.</p>
+  </section>
+{% else %}
+<form method="post" novalidate data-loading-form data-no-data-form>
+  {% csrf_token %}
+  <section class="card card-body">
+    <fieldset class="rule-step">
+      <legend><span class="step-number">1</span>Planta{{ scope.plants|pluralize }}</legend>
+      {% if scope.chooses_plants %}
+        <label class="check all-plants"><input type="checkbox" data-all-plants><span>Todas las plantas</span></label>
+        <div class="check-list check-columns">
+          {% for option in form.plants %}<label class="check">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}
+        </div>
+        {% for error in form.plants.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <p class="field-help">Marque solo las plantas que no tuvieron datos. El motivo se guarda para cada una.</p>
+      {% else %}
+        <ul class="tag-list">
+          {% for plant in scope.plants %}<li class="badge badge-purple" data-plant="{{ plant.pk }}">{{ plant.name }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </fieldset>
+
+    <fieldset class="rule-step" data-step="category">
+      <legend><span class="step-number">2</span>Categoría y periodo</legend>
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.category %}
+        {% include "partials/form_field.html" with field=form.period %}
+      </div>
+      <p class="field-help" data-not-included hidden></p>
+      <p class="field-help">Solo aparecen las categorías semanales y mensuales. Las que se entregan cuando hay datos no se declaran.</p>
+    </fieldset>
+
+    <fieldset class="rule-step" data-step="reason">
+      <legend><span class="step-number">3</span>Motivo</legend>
+      {% include "partials/form_field.html" with field=form.reason %}
+    </fieldset>
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">Si después aparecen datos de ese periodo, puede cargarlos normalmente.</p>
+    <button type="submit" class="btn btn-secondary" data-submit><span class="spinner" aria-hidden="true"></span><span>Guardar</span></button>
+  </div>
+</form>
+{{ form.script_data|json_script:"no-data-options" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/no-data-form.js' %}" defer></script>{% endblock %}

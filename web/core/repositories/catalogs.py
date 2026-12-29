@@ -18,3 +18,11 @@ class CatalogRepository:
         for plant_id, category_id in PlantCategory.objects.values_list("plant_id", "category_id"):
             mapping.setdefault(plant_id, []).append(category_id)
         return mapping
+
+    def frequencies_by_plant(self) -> dict[int, dict[int, str]]:
+        """Frecuencia con la que cada planta entrega cada categoría. Si no la entrega, no aparece."""
+        mapping: dict[int, dict[int, str]] = {}
+        rows = PlantCategory.objects.values_list("plant_id", "category_id", "category__frequency")
+        for plant_id, category_id, frequency in rows:
+            mapping.setdefault(plant_id, {})[category_id] = frequency
+        return mapping

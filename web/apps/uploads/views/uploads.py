@@ -8,7 +8,12 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.uploads.forms import UploadForm
 from apps.uploads.services import NewUpload, period_options, upload_limits, upload_scope
-from apps.uploads.services.factory import execution_service, upload_service, verification_service
+from apps.uploads.services.factory import (
+    execution_service,
+    no_data_service,
+    upload_service,
+    verification_service,
+)
 from core.decorators import module_permission_required
 from core.infrastructure import EltUnavailableError
 from core.module_permissions import Action
@@ -42,6 +47,7 @@ def upload_list(request):
     context = {
         "uploads": upload_service().pending(request.user),
         "executions": execution_service().recent(request.user),
+        "periods": no_data_service().recent(request.user),
         "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
     }
     return render(request, "uploads/index.html", context)
