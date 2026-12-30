@@ -67,7 +67,8 @@ class LoadHistoryService:
                 user=users[load.user_id].email if load.user_id in users else "—",
                 structure_number=structures.get(load.structure_version_id),
                 rule_number=rules.get(load.rule_version_id),
-                can_download=load.original_file_id in files and load.original_file_id not in blocked,
+                can_download=load.original_file_id not in blocked
+                and self._is_stored(files.get(load.original_file_id)),
                 no_data=load.status == Load.Status.NOT_RUN
                 and not load.total_rows
                 and load.original_file_id in processed,
@@ -87,6 +88,9 @@ class LoadHistoryService:
             )
         )
         return file
+
+    def _is_stored(self, file: FileRecord | None) -> bool:
+        return file is not None and file.removed_at is None
 
     def _blocked_files(self, user, loads: list[Load]) -> set[int]:
         # Un Excel puede traer filas de otras plantas: se bloquea si también se cargó para una planta
