@@ -11,12 +11,14 @@ from apps.history.models import ReopeningRequest
 from apps.history.services import AlreadyRequestedError, NewRequest
 from apps.history.services.factory import reopening_service
 from apps.uploads.services import upload_scope
-from core.decorators import module_permission_required
+from core.decorators import module_permission_required, role_required
 from core.module_permissions import Action
 from core.modules import Module
 from core.permissions import Role
 
 PAGE_SIZE = 20
+ALL = "todas"
+STATUS_TABS = [(value, f"{label}s") for value, label in ReopeningRequest.Status.choices]
 
 
 def _can_request(user) -> bool:
@@ -26,22 +28,38 @@ def _can_request(user) -> bool:
 
 @module_permission_required(Module.REOPENINGS)
 def reopening_list(request):
-    requests = reopening_service().requests.visible_to(request.user)
+    """Solicitudes de las plantas del usuario."""
+    if request.user.role == Role.ADMIN:
+        return redirect("monitoring:reopening_inbox")
+    tabs = [(ALL, "Todas"), *STATUS_TABS]
+    return _render_list(request, "history/reopenings.html", tabs)
+
+
+@role_required(Role.ADMIN)
+def reopening_inbox(request):
+    """Solicitudes de todas las plantas: solo las ve el administrador."""
+    tabs = [*STATUS_TABS, (ALL, "Todas")]
+    return _render_list(request, "history/reopening_inbox.html", tabs)
+
+
+def _render_list(request, template: str, tabs: list[tuple[str, str]]):
+    # Sin filtro se abre la primera pestaña de estado.
     status = request.GET.get("estado", "")
-    if status in ReopeningRequest.Status.values:
+    if status not in dict(tabs):
+        status = tabs[0][0]
+    requests = reopening_service().requests.visible_to(request.user)
+    if status != ALL:
         requests = requests.filter(status=status)
-    else:
-        status = ""
     page = Paginator(requests, PAGE_SIZE).get_page(request.GET.get("pagina"))
     context = {
         "page": page,
         "requests": page.object_list,
-        "tabs": [("", "Todas"), *ReopeningRequest.Status.choices],
+        "tabs": tabs,
         "status": status,
-        "query": f"estado={status}" if status else "",
+        "query": f"estado={status}",
         "can_request": _can_request(request.user),
     }
-    return render(request, "history/reopenings.html", context)
+    return render(request, template, context)
 
 
 @module_permission_required(Module.REOPENINGS, Action.EXECUTE)

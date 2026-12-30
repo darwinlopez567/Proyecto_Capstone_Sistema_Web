@@ -1,0 +1,15 @@
+{% extends "layouts/app.html" %}
+{% load monitoring_tabs %}
+{% block title %}Solicitudes de reapertura{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+{% monitoring_tabs user "reopening_inbox" %}
+<div class="page-header">
+  <div>
+    <h1>Solicitudes de reapertura</h1>
+    <p>Lo que piden las plantas para volver a cargar un periodo que ya se cerró.</p>
+  </div>
+</div>
+
+{% include "history/_reopening_table.html" %}
+{% endblock %}

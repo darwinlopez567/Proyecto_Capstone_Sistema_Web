@@ -13,6 +13,7 @@ from core.models import PlantCategory
 
 pytestmark = pytest.mark.django_db
 LIST = reverse("monitoring:reopenings")
+INBOX = reverse("monitoring:reopening_inbox")
 CREATE = reverse("monitoring:reopening_create")
 REASON = "El laboratorio entregó tarde los resultados."
 
@@ -96,7 +97,8 @@ def test_a_period_has_one_pending_request(client, analyst, catalog, make_request
 def test_admin_does_not_need_to_request(client, admin):
     client.force_login(admin)
     assert "sin pedir la reapertura" in client.get(CREATE).text
-    assert CREATE not in client.get(LIST).text
+    assert client.get(LIST).url == INBOX
+    assert CREATE not in client.get(INBOX).text
 
 
 def test_each_user_sees_only_their_requests(client, analyst, admin, make_request):
@@ -106,7 +108,19 @@ def test_each_user_sees_only_their_requests(client, analyst, admin, make_request
     client.force_login(analyst)
     assert list(client.get(LIST).context["requests"]) == [own]
     client.force_login(admin)
-    assert len(client.get(LIST).context["requests"]) == 3
+    assert len(client.get(INBOX).context["requests"]) == 3
+
+
+def test_only_the_admin_opens_the_inbox(client, analyst, admin, make_request):
+    pending = make_request()
+    make_request(status="APROBADA")
+    client.force_login(analyst)
+    assert client.get(INBOX).status_code == 403
+    assert INBOX not in client.get(reverse("monitoring:index")).text
+    client.force_login(admin)
+    assert list(client.get(INBOX).context["requests"]) == [pending]
+    assert len(client.get(INBOX, {"estado": "todas"}).context["requests"]) == 2
+    assert INBOX in client.get(reverse("monitoring:index")).text
 
 
 def test_list_filters_by_status(client, analyst, make_request):

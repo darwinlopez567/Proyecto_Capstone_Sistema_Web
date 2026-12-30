@@ -178,5 +178,5 @@ class ExecutionService:
         if names:
             raise ExecutionNotAllowedError(
                 f"El periodo se cerró antes de ejecutar esta carga: {', '.join(sorted(names))}. "
-                "Pida la reapertura en «Monitoreo y alertas», pestaña «Reapertura de periodos»."
+                "Pida la reapertura en «Monitoreo y alertas», pestaña «Pedir reapertura»."
             )

@@ -12,6 +12,7 @@ urlpatterns = [
     path("calendario/", views.schedule_list, name="schedules"),
     path("calendario/<int:category_id>/", views.schedule_edit, name="schedule_edit"),
     path("reaperturas/", history_views.reopening_list, name="reopenings"),
+    path("reaperturas/solicitudes/", history_views.reopening_inbox, name="reopening_inbox"),
     path("reaperturas/nueva/", history_views.reopening_create, name="reopening_create"),
     path("reaperturas/<int:request_id>/cancelar/", history_views.reopening_cancel, name="reopening_cancel"),
 ]
