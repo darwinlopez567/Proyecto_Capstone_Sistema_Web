@@ -64,8 +64,8 @@ class ClosedPeriods:
             f"{plant.name} hasta el {self.until[plant.pk, category.pk]:%d/%m/%Y}" for plant in closed
         )
         return (
-            f"El periodo ya se cerró: {names}. Elija fechas posteriores o pida al administrador "
-            "que lo registre."
+            f"El periodo ya se cerró: {names}. Elija fechas posteriores o pida la "
+            "reapertura en «Reapertura de periodos»."
         )
 
 

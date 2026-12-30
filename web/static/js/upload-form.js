@@ -151,7 +151,7 @@
     if (row.start.value > row.end.value) return "La fecha final no puede ser anterior a la inicial.";
     var closed = closedUntil();
     if (row.start.value <= closed) {
-      return "Los datos hasta el " + closed.split("-").reverse().join("/") + " ya están cerrados. Pida al administrador que los cargue.";
+      return "Los datos hasta el " + closed.split("-").reverse().join("/") + " ya están cerrados. Pida la reapertura en «Reapertura de periodos».";
     }
     if (months && row.end.value > lastAllowedDay(row.start.value, months)) {
       return "El rango no puede pasar de " + months + " meses.";

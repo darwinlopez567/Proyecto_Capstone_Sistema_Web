@@ -4,6 +4,7 @@ from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
 
+from apps.history.services.factory import reopening_service
 from apps.monitoring.forms import BoardFilterForm
 from apps.monitoring.services import CellStatus
 from apps.monitoring.services.factory import board_service
@@ -12,6 +13,7 @@ from core.decorators import module_permission_required
 from core.models import Category
 from core.module_permissions import Action
 from core.modules import Module
+from core.permissions import Role
 
 
 @module_permission_required(Module.MONITORING)
@@ -44,6 +46,8 @@ def delivery_detail(request, plant_id: int, category_id: int):
     rule = service.rule(plant, category)
     if rule is None:
         raise Http404
+    user = request.user
+    can_reopen = user.role != Role.ADMIN and user.has_module_permission(Module.REOPENINGS, Action.EXECUTE)
     context = {
         "plant": plant,
         "category": category,
@@ -51,5 +55,7 @@ def delivery_detail(request, plant_id: int, category_id: int):
         "history": service.history(plant, category, rule, timezone.localdate()),
         "can_declare": rule.frequency != Category.Frequency.EVENTUAL,
         "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
+        "can_reopen": can_reopen,
+        "requested": reopening_service().requests.pending_starts(plant.pk, category.pk),
     }
     return render(request, "monitoring/detail.html", context)
