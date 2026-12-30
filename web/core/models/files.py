@@ -13,6 +13,9 @@ class FileRecord(models.Model):
     content = models.BinaryField("contenido", db_column="contenido")
     created_at = models.DateTimeField("creado", default=timezone.now, db_column="creado_en")
 
+    # Al dejar de conservarse se vacía el contenido, pero queda el registro del archivo.
+    removed_at = models.DateTimeField("contenido eliminado", null=True, db_column="eliminado_en")
+
     class Meta:
         managed = False
         db_table = "[crudo].[archivo]"

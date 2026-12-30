@@ -66,7 +66,7 @@ def _initial(catalog, item, repository) -> dict:
     if catalog.slug == "plantas":
         initial["categories"] = repository.plant_category_ids(item)
     if catalog.slug == "categorias":
-        initial |= {"kind": item.kind, "frequency": item.frequency, "deadline_day": item.deadline_day}
+        initial["kind"] = item.kind
     return initial
 
 

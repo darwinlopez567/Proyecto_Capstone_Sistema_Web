@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from django.urls import NoReverseMatch, reverse
 
+from core.module_permissions import Action
 from core.modules import Module
 
 
@@ -14,6 +15,7 @@ class MenuItem:
     url_name: str
     icon: str
     module: str | None = None
+    action: str = Action.VIEW
 
 
 MENU = [
@@ -34,6 +36,14 @@ MENU = [
         [
             MenuItem("Estructuras", "structures:index", "columns", Module.STRUCTURES),
             MenuItem("Reglas de validación", "rules:index", "check", Module.RULES),
+            MenuItem(
+                "Calendario de entregas",
+                "monitoring:schedules",
+                "calendar",
+                Module.MONITORING,
+                Action.CONFIGURE,
+            ),
+            MenuItem("Cierre y archivos", "monitoring:settings", "lock", Module.MONITORING, Action.CONFIGURE),
             MenuItem("Usuarios y permisos", "users:index", "users", Module.USERS),
             MenuItem("Trazabilidad", "audit:index", "shield", Module.AUDIT),
         ],
@@ -42,7 +52,7 @@ MENU = [
 
 
 def _entry(item: MenuItem, user, current_path: str) -> dict | None:
-    if item.module and not user.has_module_permission(item.module):
+    if item.module and not user.has_module_permission(item.module, item.action):
         return None
     try:
         url = reverse(item.url_name)

@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% block title %}Descargar combinado{% endblock %}
+{% block page_title %}Histórico y reproceso{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'history:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al histórico</a>
+    <h1>Descargar combinado</h1>
+    <p>Un solo Excel con los datos vigentes de todas las plantas de una categoría, sin importar quién los cargó.</p>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <section class="card card-body">
+    {% include "partials/form_field.html" with field=form.category %}
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.start %}
+      {% include "partials/form_field.html" with field=form.end %}
+    </div>
+    <p class="field-help">Sin fechas se incluyen todos los datos. Solo salen las filas válidas, con las columnas de la estructura vigente.</p>
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">El Excel se arma en el momento y no se guarda. Con muchas filas tarda unos segundos.</p>
+    <button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="download" size=18 %}Descargar Excel</button>
+  </div>
+</form>
+{% endblock %}

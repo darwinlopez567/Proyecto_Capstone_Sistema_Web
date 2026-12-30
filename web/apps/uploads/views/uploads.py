@@ -7,18 +7,24 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.uploads.forms import UploadForm
-from apps.uploads.services import NewUpload, period_options, upload_limits, upload_scope
-from apps.uploads.services.factory import execution_service, upload_service, verification_service
+from apps.uploads.services import NewUpload, closed_periods, period_options, upload_limits, upload_scope
+from apps.uploads.services.factory import (
+    execution_service,
+    no_data_service,
+    overlap_service,
+    upload_service,
+    verification_service,
+)
 from core.decorators import module_permission_required
 from core.infrastructure import EltUnavailableError
+from core.models import Category
 from core.module_permissions import Action
 from core.modules import Module
 
 
-def _form_data(scope, limits) -> dict:
+def _form_data(scope, limits, closed) -> dict:
     """Datos que usa el formulario para habilitar los pasos en orden."""
     return {
-        "categories_by_plant": scope.categories_by_plant,
         "plants": {plant.pk: plant.name for plant in scope.plants},
         "max_historic": limits.max_historic,
         "historic_left": {
@@ -27,13 +33,14 @@ def _form_data(scope, limits) -> dict:
         },
         "categories": {
             c.pk: {
-                "frequency": c.frequency,
-                "frequency_label": c.get_frequency_display().lower(),
                 "ready": c.pk in scope.ready_ids,
             }
             for c in scope.categories
         },
+        "frequencies": {plant.pk: scope.frequencies_by_plant.get(plant.pk, {}) for plant in scope.plants},
+        "frequency_labels": {value: label.lower() for value, label in Category.Frequency.choices},
         "periods": period_options(timezone.localdate()),
+        "closed": closed.by_plant(),
     }
 
 
@@ -42,6 +49,7 @@ def upload_list(request):
     context = {
         "uploads": upload_service().pending(request.user),
         "executions": execution_service().recent(request.user),
+        "periods": no_data_service().recent(request.user),
         "can_execute": request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
     }
     return render(request, "uploads/index.html", context)
@@ -51,11 +59,13 @@ def upload_list(request):
 def upload_create(request):
     scope = upload_scope(request.user)
     limits = upload_limits(request.user, [plant.pk for plant in scope.plants])
+    closed = closed_periods(request.user, timezone.localdate())
     form = UploadForm(
         request.POST or None,
         request.FILES or None,
         scope=scope,
         limits=limits,
+        closed=closed,
         initial={"plants": scope.plants if scope.all_selected else []},
     )
     if request.method == "POST" and form.is_valid():
@@ -71,7 +81,7 @@ def upload_create(request):
         file_id = upload_service().register(upload, request.user)
         messages.success(request, "El archivo se guardó. Todavía no se ha procesado ningún dato.")
         return redirect("uploads:pending", file_id=file_id)
-    context = {"form": form, "scope": scope, "form_data": _form_data(scope, limits)}
+    context = {"form": form, "scope": scope, "form_data": _form_data(scope, limits, closed)}
     return render(request, "uploads/form.html", context)
 
 
@@ -102,7 +112,15 @@ def upload_verification(request, file_id: int):
         result = verification_service().verify(file_id)
     except EltUnavailableError:
         return render(request, "uploads/_verification_failed.html", status=503)
-    return render(request, "uploads/_verification.html", {"upload": upload, "result": result})
+    context = {"upload": upload, "result": result}
+    if result.can_run:
+        # Las plantas que no vienen en el Excel no pierden sus datos: no se avisan.
+        with_rows = {count.load_id for count in result.loads if count.rows}
+        loads = [load for load in upload.loads if load.pk in with_rows]
+        service = overlap_service()
+        context["overlaps"] = service.find(loads, (result.first_date, result.last_date))
+        context["reviewed"] = ",".join(str(overlap.load_id) for overlap in service.find(upload.loads))
+    return render(request, "uploads/_verification.html", context)
 
 
 @require_POST

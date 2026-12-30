@@ -1,0 +1,24 @@
+<section class="card table-card section-gap overlap-card" role="alert">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">{% include "partials/icon.html" with name="alert" size=18 %}Estas fechas ya tienen datos cargados</h2>
+      <p class="muted">Si continúa, los datos de su Excel reemplazan a los de estas fechas. Hágalo solo si es una corrección o una versión más completa.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Planta</th><th>Fechas ya cargadas</th><th>Filas</th><th>Quién las cargó</th></tr></thead>
+      <tbody>
+        {% for item in overlaps %}
+          <tr>
+            <td><span class="cell-main">{{ item.plant }}</span></td>
+            <td>{{ item.first_day|date:"d/m/Y" }}{% if item.days > 1 %} al {{ item.last_day|date:"d/m/Y" }}<span class="cell-sub">{{ item.days }} días con datos</span>{% endif %}</td>
+            <td>{{ item.rows }}</td>
+            <td><span class="cell-main">{% if item.user_id == request.user.pk %}Usted{% else %}{{ item.user }}{% endif %}</span><span class="cell-sub">{{ item.loaded_at|date:"d/m/Y H:i" }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <label class="check overlap-check"><input type="checkbox" data-accept-replace><span>Entiendo y quiero reemplazar los datos de estas fechas.</span></label>
+</section>
