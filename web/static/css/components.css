@@ -300,3 +300,9 @@ a.light:focus-visible { outline: none; box-shadow: var(--focus); }
 .overlap-card .card-title { display: flex; align-items: center; gap: 8px; }
 .overlap-card .card-title .icon { color: var(--warning); }
 .overlap-check { margin: 0; padding: 16px 20px; border-top: 1px solid var(--border); font-weight: 600; }
+
+/* Reproceso con otras reglas */
+.changed-rows { min-width: 720px; }
+.changed-rows td { vertical-align: top; }
+.changed-rows td:last-child { overflow-wrap: anywhere; }
+@media (min-width: 1100px) { .page-header > .header-actions { flex-shrink: 0; } }

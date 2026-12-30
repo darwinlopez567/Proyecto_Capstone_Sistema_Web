@@ -7,7 +7,12 @@
     <h1>Histórico de cargas</h1>
     <p>Todas las cargas que se han hecho. Una nueva carga del mismo periodo deja la anterior como reemplazada.</p>
   </div>
-  {% if can_combine %}<a class="btn btn-outline" href="{% url 'history:combined' %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar combinado</a>{% endif %}
+  {% if is_admin %}
+  <div class="header-actions">
+    <a class="btn btn-outline" href="{% url 'history:combined' %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar combinado</a>
+    <a class="btn btn-secondary" href="{% url 'history:reprocesses' %}">{% include "partials/icon.html" with name="history" size=18 %}Reprocesar</a>
+  </div>
+  {% endif %}
 </div>
 
 <form method="get" class="card filters history-filters" novalidate>
@@ -36,7 +41,7 @@
           <td><span class="cell-main">{{ row.file.name|default:"Sin archivo" }}</span><span class="cell-sub">{{ row.load.created_at|date:"d/m/Y H:i" }} · {{ row.user }}</span></td>
           <td><span class="cell-main">{{ row.plant }}</span><span class="cell-sub">{{ row.category }}</span></td>
           <td>{{ row.load.period_text }}</td>
-          <td class="nowrap">{% if row.load.total_rows is not None %}{{ row.load.valid_rows|default_if_none:0 }} / {{ row.load.total_rows }}{% else %}—{% endif %}{% if row.versions %}<span class="cell-sub">{{ row.versions }}</span>{% endif %}</td>
+          <td class="nowrap">{% if row.load.total_rows is not None %}{{ row.load.valid_rows|default_if_none:0 }} / {{ row.load.total_rows }}{% else %}—{% endif %}{% if row.versions %}<span class="cell-sub">{{ row.versions }}</span>{% endif %}{% if row.load.reprocessed_at %}<span class="cell-sub">Reprocesada el {{ row.load.reprocessed_at|date:"d/m/Y" }}</span>{% endif %}</td>
           <td><span class="badge badge-{{ row.validity.1 }}">{{ row.validity.0 }}</span><span class="cell-sub">{% if row.no_data %}El archivo no trae filas de esta planta{% else %}{{ row.load.get_status_display }}{% endif %}</span></td>
           <td>
             <div class="actions">

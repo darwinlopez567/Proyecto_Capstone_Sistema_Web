@@ -17,7 +17,11 @@
           return;
         }
         if (!response.ok) return;
-        return response.text().then(function (html) { box.innerHTML = html; });
+        return response.text().then(function (html) {
+          box.innerHTML = html;
+          // La pantalla con el resultado completo se pide al servidor.
+          if ("reload" in box.dataset && !box.querySelector("[data-running]")) window.location.reload();
+        });
       })
       .catch(function () {})
       .then(schedule);

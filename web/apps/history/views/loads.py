@@ -28,7 +28,7 @@ def load_list(request):
         "page": page,
         "rows": history_service().describe(request.user, list(page.object_list)),
         "query": query.urlencode(),
-        "can_combine": request.user.role == Role.ADMIN,
+        "is_admin": request.user.role == Role.ADMIN,
     }
     return render(request, "history/index.html", context)
 

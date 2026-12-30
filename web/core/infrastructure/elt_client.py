@@ -27,6 +27,14 @@ class EltClient:
         """Pide ejecutar las cargas del archivo; el ELT responde enseguida y sigue en segundo plano."""
         self._request("POST", f"/archivos/{file_id}/procesar", accepted=(requests.codes.conflict,))
 
+    def compare_reprocess(self, reprocess_id: int) -> None:
+        """Pide comparar los datos guardados con otra versión de reglas, en segundo plano."""
+        self._request("POST", f"/reprocesos/{reprocess_id}/comparar", accepted=(requests.codes.conflict,))
+
+    def apply_reprocess(self, reprocess_id: int) -> None:
+        """Pide guardar el resultado de una comparación, en segundo plano."""
+        self._request("POST", f"/reprocesos/{reprocess_id}/aplicar", accepted=(requests.codes.conflict,))
+
     def _request(self, method: str, path: str, accepted: tuple = ()) -> requests.Response:
         url, timeout = self._base_url + path, (CONNECT_TIMEOUT, READ_TIMEOUT)
         try:

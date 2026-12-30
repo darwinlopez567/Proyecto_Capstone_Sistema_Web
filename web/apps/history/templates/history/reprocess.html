@@ -1,0 +1,134 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Reproceso de {{ reprocess.category }}{% endblock %}
+{% block page_title %}Histórico y reproceso{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'history:reprocesses' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a reprocesos</a>
+    <h1>{{ reprocess.category }} con las reglas v{{ reprocess.rule_version.number }}</h1>
+    <p><span class="badge badge-{{ reprocess.tone }}">{{ reprocess.get_status_display }}</span> {{ reprocess.created_at|date:"d/m/Y H:i" }} · {{ reprocess.user.get_full_name|default:reprocess.user.email }}</p>
+  </div>
+  {% if rows %}<a class="btn btn-outline" href="{% url 'history:reprocess_download' reprocess.pk %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar filas que cambian</a>{% endif %}
+</div>
+
+{% if reprocess.is_running %}
+<div data-execution="{% url 'history:reprocess_status' reprocess.pk %}" data-reload aria-live="polite">{% include "history/_reprocess_progress.html" %}</div>
+{% elif reprocess.status == "FALLIDO" %}
+<div class="alert alert-error" role="alert">
+  {% include "partials/icon.html" with name="alert-circle" size=18 %}
+  <p><strong>El reproceso no terminó.</strong> {{ reprocess.message|default:"" }}</p>
+  <a class="btn btn-outline btn-sm" href="{% url 'history:reprocesses' %}?category={{ reprocess.category_id }}&amp;version={{ reprocess.rule_version_id }}">Comparar otra vez</a>
+</div>
+{% elif reprocess.is_applied %}
+<div class="alert alert-success" role="status">
+  {% include "partials/icon.html" with name="check-circle" size=18 %}
+  <p><strong>Resultado aplicado el {{ reprocess.applied_at|date:"d/m/Y H:i" }}.</strong> Los datos vigentes ya son los de las reglas v{{ reprocess.rule_version.number }}.</p>
+</div>
+{% elif reprocess.status == "DESCARTADO" %}
+<div class="alert alert-info" role="status">
+  {% include "partials/icon.html" with name="info" size=18 %}
+  <p><strong>Comparación descartada.</strong> Los datos no cambiaron.</p>
+</div>
+{% elif comparison %}
+<div class="alert alert-{{ comparison.has_changes|yesno:'warning,info' }}" role="status">
+  {% include "partials/icon.html" with name="info" size=18 %}
+  <p>{% if comparison.has_changes %}<strong>Todavía no se ha cambiado ningún dato.</strong> Revise la comparación y decida si aplica el resultado nuevo.{% else %}<strong>El resultado es el mismo.</strong> Ninguna fila cambia con estas reglas.{% endif %}</p>
+</div>
+{% endif %}
+
+{% if comparison %}
+{% with total=comparison.total %}
+<div class="stats">
+  <div class="card stat"><strong>{{ total.rows }}</strong><span>Filas revisadas en {{ comparison.loads }} carga{{ comparison.loads|pluralize }}</span></div>
+  <div class="card stat"><strong>{{ total.valid_before }} → {{ total.valid_after }}</strong><span>Filas válidas, antes y después</span></div>
+  <div class="card stat{% if total.recovered %} tone-green{% endif %}"><strong>{{ total.recovered }}</strong><span>Pasan de rechazadas a válidas</span></div>
+  <div class="card stat{% if total.rejected %} tone-red{% endif %}"><strong>{{ total.rejected }}</strong><span>Pasan de válidas a rechazadas</span></div>
+</div>
+{% endwith %}
+
+{% if reprocess.is_compared %}
+<div class="card card-body form-footer section-gap">
+  <p class="muted">Al aplicar, este resultado reemplaza al anterior en los indicadores, el monitoreo y Power BI.{% if not reprocess.rule_version.is_current %} Las cargas nuevas seguirán usando las reglas vigentes.{% endif %}</p>
+  <div class="footer-actions">
+    <form method="post" action="{% url 'history:reprocess_discard' reprocess.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline">Descartar</button></form>
+    <form method="post" action="{% url 'history:reprocess_apply' reprocess.pk %}" data-confirm="{% if comparison.has_changes %}En {{ reprocess.category }}, filas que pasan a válidas: {{ comparison.total.recovered }}. Filas que pasan a rechazadas: {{ comparison.total.rejected }}.{% else %}Los datos de {{ reprocess.category }} quedarán registrados con las reglas v{{ reprocess.rule_version.number }}.{% endif %} Si luego quiere volver atrás, reprocese con la versión de reglas anterior.">{% csrf_token %}<button type="submit" class="btn btn-primary">Aplicar resultado</button></form>
+  </div>
+</div>
+{% endif %}
+
+<section class="card table-card section-gap">
+  <div class="card-head"><div><h2 class="card-title">Resultado por planta</h2></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Planta</th><th>Filas</th><th>Válidas antes</th><th>Válidas después</th><th>A válidas</th><th>A rechazadas</th><th>Con advertencia</th><th>Reglas anteriores</th></tr></thead>
+      <tbody>
+        {% for item in comparison.plants %}
+        <tr>
+          <td><span class="cell-main">{{ item.plant }}</span></td>
+          <td>{{ item.rows }}</td>
+          <td>{{ item.valid_before }}</td>
+          <td>{{ item.valid_after }}</td>
+          <td>{% if item.recovered %}<span class="badge badge-green">+{{ item.recovered }}</span>{% else %}0{% endif %}</td>
+          <td>{% if item.rejected %}<span class="badge badge-red">−{{ item.rejected }}</span>{% else %}0{% endif %}</td>
+          <td class="nowrap">{{ item.warnings_before }} → {{ item.warnings_after }}</td>
+          <td>{{ item.previous_rules }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if comparison.problems %}
+<section class="card table-card section-gap">
+  <div class="card-head"><div><h2 class="card-title">Por qué cambia</h2><p class="muted">Filas rechazadas por cada regla, antes y después.</p></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Columna</th><th>Regla</th><th>Antes</th><th>Después</th><th>Diferencia</th></tr></thead>
+      <tbody>
+        {% for item in comparison.problems %}
+        <tr><td>{{ item.column }}</td><td>{{ item.rule }}</td><td>{{ item.before }}</td><td>{{ item.after }}</td><td><span class="badge badge-{% if item.difference > 0 %}red{% else %}green{% endif %}">{% if item.difference > 0 %}+{% endif %}{{ item.difference }}</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if comparison.has_changes %}
+<form method="get" class="card filters history-filters section-gap" id="filas" novalidate>
+  {% include "partials/form_field.html" with field=form.change %}
+  {% include "partials/form_field.html" with field=form.plant %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'history:reprocess' reprocess.pk %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+  </div>
+</form>
+<section class="card table-card">
+  <div class="card-head"><div><h2 class="card-title">Filas que cambian</h2><p class="muted">El número de fila es el del Excel que se cargó.</p></div></div>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table changed-rows">
+      <thead><tr><th>Fila</th><th>Planta y archivo</th><th>Cambio</th><th>Motivo</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><span class="cell-main">{{ row.number }}</span></td>
+          <td><span class="cell-main">{{ row.plant }}</span><span class="cell-sub">{{ row.file }}</span></td>
+          <td><span class="badge badge-{{ row.was_valid|yesno:'red,green' }}">{{ row.was_valid|yesno:"A rechazada,A válida" }}</span></td>
+          <td>{% if not row.was_valid %}<span class="cell-sub">Antes se rechazaba por:</span>{% endif %}{{ row.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">Ninguna fila cambia con los filtros seleccionados.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/execution.js' %}" defer></script>{% endblock %}

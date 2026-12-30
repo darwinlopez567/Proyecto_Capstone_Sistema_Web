@@ -37,6 +37,7 @@ class Load(models.Model):
     message = models.CharField("mensaje", max_length=1000, null=True, db_column="mensaje")
     processed_at = models.DateTimeField("fecha de ejecución", null=True, db_column="procesado_en")
 
+    reprocessed_at = models.DateTimeField("fecha de reproceso", null=True, db_column="reprocesado_en")
     error_file_id = models.IntegerField("archivo de errores", null=True, db_column="archivo_errores_id")
     errors_downloaded_at = models.DateTimeField(
         "descarga de errores", null=True, db_column="errores_descargados_en"
