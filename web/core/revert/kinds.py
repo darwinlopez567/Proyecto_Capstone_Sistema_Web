@@ -289,6 +289,31 @@ class ScheduleKind(Kind):
         return f"{self.label} de {category.name}" if category else super().title(pk)
 
 
+class SettingsKind(Kind):
+    """Parámetros de la pantalla «Cierre y archivos»."""
+
+    label = "Cierre y archivos"
+
+    def capture(self, pk):
+        from core.parameters import get_int_parameter
+        from core.system_settings import SETTINGS
+
+        return {key: get_int_parameter(key, setting.default) for key, setting in SETTINGS.items()}
+
+    def restore(self, pk, data):
+        from core.parameters import save_parameters
+
+        save_parameters(data)
+
+    def describe(self, data):
+        from core.system_settings import describe
+
+        return describe(data)
+
+    def title(self, pk):
+        return self.label
+
+
 KINDS: dict[str, Kind] = {
     "usuario": UserKind(),
     "planta": CatalogKind("Plant", "Planta"),
@@ -298,4 +323,5 @@ KINDS: dict[str, Kind] = {
     "estructura": VersionKind("estructura"),
     "reglas": VersionKind("reglas"),
     "entregas": ScheduleKind(),
+    "configuracion": SettingsKind(),
 }

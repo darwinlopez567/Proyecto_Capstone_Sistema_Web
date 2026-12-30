@@ -16,6 +16,10 @@ CREATE TABLE crudo.archivo (
     creado_en     DATETIME2(0) NOT NULL CONSTRAINT DF_archivo_creado DEFAULT SYSDATETIME()
 );
 GO
+-- Al dejar de conservarse un Excel se vacía su contenido y queda el registro del archivo.
+IF COL_LENGTH(N'crudo.archivo', N'eliminado_en') IS NULL
+    ALTER TABLE crudo.archivo ADD eliminado_en DATETIME2(0) NULL;
+GO
 IF OBJECT_ID(N'crudo.carga', N'U') IS NULL
 CREATE TABLE crudo.carga (
     carga_id              INT IDENTITY(1,1) CONSTRAINT PK_carga PRIMARY KEY,
