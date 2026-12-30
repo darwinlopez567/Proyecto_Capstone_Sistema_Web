@@ -4,6 +4,7 @@
   var source = document.getElementById("no-data-options");
   if (!form || !source) return;
   var data = JSON.parse(source.textContent);
+  var closing = window.closedPeriods(data);
   var plants = Array.from(form.querySelectorAll("[name='plants']"));
   var allPlants = form.querySelector("[data-all-plants]");
   var category = form.querySelector("[name='category']");
@@ -34,18 +35,13 @@
     if (category.selectedIndex === -1) category.value = "";
   }
 
-  function closedUntil() {
-    return plantIds().map(function (id) { return (data.closed[id] || {})[category.value] || ""; }).sort().pop() || "";
-  }
-
   function refreshPeriods() {
     var selected = period.value || data.period;
     var frequency = plantIds().map(frequencyOf).find(Boolean);
-    var closed = closedUntil();
     var options = (data.periods[frequency] || []).map(function (item) {
-      var isClosed = item.start <= closed;
-      var option = new Option(item.label + (isClosed ? " (cerrado)" : ""), item.start);
-      option.disabled = isClosed;
+      var shown = closing.label(item, plantIds(), category.value);
+      var option = new Option(shown.text, item.start);
+      option.disabled = shown.closed;
       return option;
     });
     period.replaceChildren.apply(period, [new Option("Seleccione el periodo", "")].concat(options));

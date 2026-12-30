@@ -41,6 +41,7 @@ def _form_data(scope, limits, closed) -> dict:
         "frequency_labels": {value: label.lower() for value, label in Category.Frequency.choices},
         "periods": period_options(timezone.localdate()),
         "closed": closed.by_plant(),
+        "reopened": closed.reopened_by_plant(),
     }
 
 

@@ -83,6 +83,7 @@ class NoDataForm(StyledFormMixin, forms.Form):
             "periods": self.periods,
             "period": self["period"].value() or "",
             "closed": self.closed.by_plant(),
+            "reopened": self.closed.reopened_by_plant(),
         }
 
     def clean(self):
@@ -111,7 +112,7 @@ class NoDataForm(StyledFormMixin, forms.Form):
             self.add_error("period", "Seleccione un periodo de la lista.")
             return
         data["start"], data["end"] = date.fromisoformat(option["start"]), date.fromisoformat(option["end"])
-        closed = self.closed.problem(data["plants"], data["category"], [data["start"]])
+        closed = self.closed.problem(data["plants"], data["category"], [(data["start"], data["end"])])
         if closed:
             self.add_error("period", closed)
             return

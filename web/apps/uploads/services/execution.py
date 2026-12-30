@@ -173,7 +173,7 @@ class ExecutionService:
         names = {
             upload.plant_names[load.plant_id]
             for load in upload.loads
-            if closed.is_closed((load.plant_id, load.category_id), load.period_start)
+            if closed.is_closed((load.plant_id, load.category_id), load.period_start, load.period_end)
         }
         if names:
             raise ExecutionNotAllowedError(

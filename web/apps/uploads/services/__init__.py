@@ -1,4 +1,4 @@
-from .closing import ClosedPeriods, closed_periods, closing_day, grace_days
+from .closing import ClosedPeriods, Window, closed_periods, closing_day, grace_days, open_windows
 from .deliveries import DeliveryService, DeliveryStatus, PeriodDelivery
 from .error_files import ErrorFile, ErrorFileService
 from .execution import Execution, ExecutionNotAllowedError, ExecutionService
@@ -27,7 +27,9 @@ __all__ = [
     "UploadLimits",
     "UploadScope",
     "UploadService",
+    "Window",
     "closed_periods",
+    "open_windows",
     "closing_day",
     "grace_days",
     "last_allowed_day",

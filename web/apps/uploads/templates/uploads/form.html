@@ -109,4 +109,4 @@
 {{ form_data|json_script:"upload-data" }}
 {% endif %}
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/upload-form.js' %}" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/closed-periods.js' %}" defer></script><script src="{% static 'js/upload-form.js' %}" defer></script>{% endblock %}

@@ -110,8 +110,7 @@ class UploadForm(StyledFormMixin, forms.Form):
 
     def _check_closed(self, data: dict) -> None:
         if data.get("category") and data.get("plants") and data.get("ranges"):
-            starts = [start for start, _ in data["ranges"]]
-            problem = self.closed.problem(data["plants"], data["category"], starts)
+            problem = self.closed.problem(data["plants"], data["category"], data["ranges"])
             if problem:
                 self.add_error("mode", problem)
 

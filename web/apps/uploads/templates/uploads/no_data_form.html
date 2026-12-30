@@ -58,4 +58,4 @@
 {{ form.script_data|json_script:"no-data-options" }}
 {% endif %}
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/no-data-form.js' %}" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/closed-periods.js' %}" defer></script><script src="{% static 'js/no-data-form.js' %}" defer></script>{% endblock %}

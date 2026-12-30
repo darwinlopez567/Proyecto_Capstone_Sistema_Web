@@ -13,9 +13,11 @@ from apps.uploads.services import (
     NoDataService,
     PeriodDelivery,
     UploadScope,
+    Window,
     closing_day,
     grace_days,
     month_option,
+    open_windows,
     period_options,
 )
 from core.delivery_rules import DeliveryRule
@@ -83,6 +85,7 @@ class HistoryRow:
     delivery: PeriodDelivery
     closes_on: date | None = None
     is_closed: bool = False
+    reopened_until: date | None = None
 
 
 def recent_weeks(today: date) -> list[Period]:
@@ -92,6 +95,11 @@ def recent_weeks(today: date) -> list[Period]:
 def _is_closed(rule: DeliveryRule, start: date, grace: int, today: date) -> bool:
     closes_on = closing_day(rule, start, grace)
     return closes_on is not None and today > closes_on
+
+
+def _reopened_until(windows: list[Window], start: date) -> date | None:
+    """Último día para cargar un periodo reabierto; None si no se reabrió."""
+    return max((item.until for item in windows if item.start <= start <= item.end), default=None)
 
 
 class BoardService:
@@ -109,7 +117,7 @@ class BoardService:
         found |= self.deliveries.statuses(ids, MONTHLY, month.start, month.end)
         with_data = self.deliveries.with_data(ids, week.start, week.end)
         rules = self.catalogs.delivery_rules()
-        grace = grace_days()
+        grace, windows = grace_days(), open_windows(today)
 
         def cell(plant: Plant, category: Category) -> Cell:
             rule = rules.get(plant.pk, {}).get(category.pk)
@@ -125,6 +133,7 @@ class BoardService:
                 status,
                 deadline,
                 is_closed=_is_closed(rule, start, grace, today),
+                is_reopened=_reopened_until(windows.get(pair, []), start) is not None,
                 is_today=deadline == today,
                 has_data=pair in with_data,
             )
@@ -158,7 +167,7 @@ class BoardService:
         options = period_options(today)[WEEKLY if rule.frequency == WEEKLY else MONTHLY]
         periods = [Period.of(option) for option in options]
         limits = [(period.start, period.end) for period in periods]
-        grace = grace_days()
+        grace, windows = grace_days(), open_windows(today).get((plant.pk, category.pk), [])
         deliveries = self.deliveries.history(plant.pk, category.pk, limits)
         return [
             HistoryRow(
@@ -168,6 +177,7 @@ class BoardService:
                 delivery,
                 closing_day(rule, period.start, grace),
                 _is_closed(rule, period.start, grace, today),
+                _reopened_until(windows, period.start),
             )
             for period, delivery in zip(periods, deliveries, strict=True)
         ]

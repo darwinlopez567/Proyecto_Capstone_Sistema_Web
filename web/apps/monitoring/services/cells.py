@@ -52,6 +52,7 @@ class Cell:
     status: CellStatus
     deadline: date | None = None
     is_closed: bool = False
+    is_reopened: bool = False
     is_today: bool = False
     has_data: bool = False
 
@@ -60,6 +61,8 @@ class Cell:
         if self.status == CellStatus.DUE:
             return "Vence hoy" if self.is_today else f"Vence {self.deadline:%d/%m}"
         if self.status == CellStatus.OVERDUE:
+            if self.is_reopened:
+                return "Reabierto"
             if self.is_closed:
                 return "Cerrado"
             return f"Venció {self.deadline:%d/%m}"

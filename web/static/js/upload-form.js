@@ -4,6 +4,7 @@
   var source = document.getElementById("upload-data");
   if (!form || !source) return;
   var data = JSON.parse(source.textContent);
+  var closing = window.closedPeriods(data);
   var plants = Array.from(form.querySelectorAll("[name='plants']"));
   var allPlants = form.querySelector("[data-all-plants]");
   var category = form.querySelector("[name='category']");
@@ -69,13 +70,29 @@
 
   // Última fecha cerrada entre las plantas elegidas; vacío si no hay ninguna.
   function closedUntil() {
-    return plantIds().filter(delivers).map(function (id) {
-      return (data.closed[id] || {})[category.value] || "";
-    }).sort().pop() || "";
+    return plantIds().filter(delivers).map(function (id) { return closing.until(id, category.value); }).sort().pop() || "";
+  }
+
+  function closedText() {
+    var reopened = [];
+    plantIds().filter(delivers).forEach(function (id) {
+      closing.windows(id, category.value).forEach(function (item) {
+        var text = data.plants[id] + " del " + shortDate(item.start) + " al " + shortDate(item.end);
+        if (reopened.indexOf(text) === -1) reopened.push(text);
+      });
+    });
+    return "Los datos hasta el " + shortDate(closedUntil()) + " ya están cerrados. " +
+      (reopened.length ? "Solo está reabierto: " + reopened.join(", ") + ". " : "") +
+      "Pida la reapertura en «Monitoreo y alertas», pestaña «Pedir reapertura».";
+  }
+
+  function shortDate(day) {
+    return day.split("-").reverse().join("/");
   }
 
   function periodsKey() {
-    return category.value + chosenFrequencies().join() + closedUntil();
+    var windows = plantIds().map(function (id) { return closing.windows(id, category.value); });
+    return category.value + chosenFrequencies().join() + closedUntil() + JSON.stringify(windows.filter(function (items) { return items.length; }));
   }
 
   function refreshPlants() {
@@ -113,15 +130,15 @@
   }
 
   function refreshPeriods(keepDates) {
-    var closed = closedUntil();
+    var ids = plantIds().filter(delivers);
     shownPeriods = periodsKey();
     var options = chosenFrequencies().reduce(function (all, name) { return all.concat(data.periods[name]); }, []);
     rows.forEach(function (row, position) {
       row.period.replaceChildren(new Option("Otras fechas", ""));
       options.forEach(function (item, index) {
-        var isClosed = item.start <= closed;
-        var option = new Option(item.label + (isClosed ? " (cerrado)" : ""), String(index));
-        option.disabled = isClosed;
+        var shown = closing.label(item, ids, category.value);
+        var option = new Option(shown.text, String(index));
+        option.disabled = shown.closed;
         option.dataset.start = item.start;
         option.dataset.end = item.end;
         row.period.add(option);
@@ -149,10 +166,10 @@
     var months = Number(form.dataset.maxMonths);
     if (!row.start.value || !row.end.value) return "";
     if (row.start.value > row.end.value) return "La fecha final no puede ser anterior a la inicial.";
-    var closed = closedUntil();
-    if (row.start.value <= closed) {
-      return "Los datos hasta el " + closed.split("-").reverse().join("/") + " ya están cerrados. Pida la reapertura en «Monitoreo y alertas», pestaña «Pedir reapertura».";
-    }
+    var isClosed = plantIds().filter(delivers).some(function (id) {
+      return closing.isClosed(id, category.value, row.start.value, row.end.value);
+    });
+    if (isClosed) return closedText();
     if (months && row.end.value > lastAllowedDay(row.start.value, months)) {
       return "El rango no puede pasar de " + months + " meses.";
     }
