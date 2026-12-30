@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.uploads.services import ExecutionNotAllowedError
-from apps.uploads.services.factory import execution_service, upload_service
+from apps.uploads.services.factory import execution_service, overlap_service, upload_service
 from core.decorators import module_permission_required
 from core.infrastructure import EltUnavailableError
 from core.module_permissions import Action
@@ -29,7 +29,12 @@ def _start(request, upload) -> None:
 @module_permission_required(Module.UPLOADS, Action.EXECUTE)
 def upload_execute(request, file_id: int):
     upload = upload_service().find_pending(request.user, file_id)
-    if upload is not None:
+    if upload is not None and overlap_service().appeared(upload.loads, request.POST.get("reviewed", "")):
+        messages.warning(
+            request,
+            "Alguien cargó datos de esas fechas mientras usted revisaba. Lea el aviso antes de ejecutar.",
+        )
+    elif upload is not None:
         _start(request, upload)
     # La pantalla de la carga pendiente lleva a la ejecución si ya empezó.
     return redirect("uploads:pending", file_id=file_id)

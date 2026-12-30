@@ -17,10 +17,9 @@
     {% include "partials/form_field.html" with field=form.name %}
     {% if form.kind %}
       {% include "partials/form_field.html" with field=form.kind %}
-      {% include "partials/form_field.html" with field=form.frequency %}
-      {% include "partials/form_field.html" with field=form.deadline_day %}
     {% endif %}
   </div>
+  {% if form.kind %}<p class="field-help">La frecuencia y el plazo de entrega se configuran en Calendario de entregas.</p>{% endif %}
   {% if form.categories %}
   <div class="form-group">
     <p class="form-label">{{ form.categories.label }}</p>

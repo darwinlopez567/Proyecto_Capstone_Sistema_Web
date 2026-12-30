@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Cierre y archivos{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Cierre y archivos</h1>
+    <p>Cuándo se cierra un periodo que no se entregó y qué archivos Excel se conservan.</p>
+  </div>
+</div>
+
+<form method="post" novalidate data-loading-form>
+  {% csrf_token %}
+  <section class="card card-body">
+    <h2 class="card-title">Cierre automático</h2>
+    <p class="muted">Pasados los días de gracia, el periodo se cierra solo y las plantas ya no pueden cargar esas fechas ni declararlas sin datos. El administrador sí puede.</p>
+    <div class="form-grid">{% include "partials/form_field.html" with field=form.dias_gracia_entrega %}</div>
+    <p class="field-help">Las fechas límite se definen en el <a href="{% url 'monitoring:schedules' %}">calendario de entregas</a>. Lo que se entrega cuando hay datos no se cierra.</p>
+  </section>
+
+  <section class="card card-body section-gap">
+    <h2 class="card-title">Archivos Excel</h2>
+    <p class="muted">Los datos cargados no se borran nunca. Aquí solo se decide qué pasa con los Excel que subieron los usuarios.</p>
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.conservar_solo_ultimo_excel %}
+      {% include "partials/form_field.html" with field=form.tamano_max_archivo_mb %}
+    </div>
+    <p class="field-help">Con la primera opción queda el último Excel de cada usuario por planta y categoría. El anterior se borra cuando la carga nueva termina bien, y no se puede recuperar.</p>
+    <p class="field-help"><strong>Hoy hay {{ usage.files }} Excel guardado{{ usage.files|pluralize }} ({{ usage.size|filesizeformat }}).</strong>{% if usage.removable_files %} {{ usage.removable_files }} ({{ usage.removable_size|filesizeformat }}) ya {{ usage.removable_files|pluralize:"tiene,tienen" }} una versión más nueva y {{ usage.removable_files|pluralize:"se borra,se borran" }} con la primera opción.{% endif %}</p>
+  </section>
+
+  <div class="card card-body form-footer">
+    <p class="muted">Cada cambio queda en Trazabilidad.</p>
+    <button type="submit" class="btn btn-secondary"><span class="spinner" aria-hidden="true"></span><span>Guardar</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}

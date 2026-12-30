@@ -26,6 +26,14 @@ def make_user(django_user_model):
 
 
 @pytest.fixture
+def periods_open(db):
+    """Un plazo de gracia muy largo, para probar con fechas fijas que ya pasaron."""
+    from core.models import Parameter
+
+    Parameter.objects.create(key="dias_gracia_entrega", value="3650")
+
+
+@pytest.fixture
 def user(make_user):
     return make_user()
 

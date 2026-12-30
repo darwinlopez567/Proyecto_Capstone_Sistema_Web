@@ -3,12 +3,15 @@
 import json
 from dataclasses import dataclass
 
+from django.utils import timezone
+
 from apps.uploads.models import Load
 from apps.uploads.repositories import LoadRepository
 from core.infrastructure import EltClient
 from core.interfaces import AuditEntry, AuditLogger
 from core.modules import Module
 
+from .closing import closed_periods
 from .groups import UploadGroup, group_uploads
 from .limits import upload_limits
 
@@ -152,6 +155,7 @@ class ExecutionService:
         if not all(user.can_access_plant(load.plant_id) for load in upload.loads):
             raise ExecutionNotAllowedError("Ya no tiene asignada la planta de esta carga.")
         if not upload.load.is_historic:
+            self._check_open(upload, user)
             return
         limits = upload_limits(user, [load.plant_id for load in upload.loads])
         for load in upload.loads:
@@ -163,3 +167,16 @@ class ExecutionService:
                     f"{upload.plant_names[load.plant_id]} ya usó sus {limits.max_historic} cargas históricas "
                     "de esta categoría. Pida al administrador que la ejecute."
                 )
+
+    def _check_open(self, upload: UploadGroup, user) -> None:
+        closed = closed_periods(user, timezone.localdate())
+        names = {
+            upload.plant_names[load.plant_id]
+            for load in upload.loads
+            if closed.is_closed((load.plant_id, load.category_id), load.period_start)
+        }
+        if names:
+            raise ExecutionNotAllowedError(
+                f"El periodo se cerró antes de ejecutar esta carga: {', '.join(sorted(names))}. "
+                "Pida la reapertura en «Monitoreo y alertas», pestaña «Pedir reapertura»."
+            )

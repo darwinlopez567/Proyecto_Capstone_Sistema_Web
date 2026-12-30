@@ -76,6 +76,8 @@ uvicorn main:app --port 8001         # servicio ELT
 
 Los valores que cambian según la empresa se guardan en la tabla `config.parametro` y no en el código. Por ejemplo: intentos fallidos antes del bloqueo, minutos de inactividad antes de cerrar la sesión, vigencia del código de recuperación y frecuencia de envío de correos. Si un parámetro no existe, el sistema usa un valor por defecto.
 
+Los días de gracia para el cierre de los periodos, la conservación de los Excel originales y el tamaño máximo de un Excel se cambian en la pantalla «Cierre y archivos». Si se conserva solo el último Excel de cada usuario, las tareas programadas borran los anteriores; las filas cargadas no se borran.
+
 ## Estructura del repositorio
 
 ```
