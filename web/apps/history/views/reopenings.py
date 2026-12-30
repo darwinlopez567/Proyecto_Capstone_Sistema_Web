@@ -59,7 +59,7 @@ def reopening_create(request):
             form.add_error("period", "Otra persona acaba de pedir la reapertura de este periodo.")
         else:
             messages.success(request, "Se envió la solicitud. El administrador la revisará.")
-            return redirect("history:reopenings")
+            return redirect("monitoring:reopenings")
     context = {"form": form, "is_admin": request.user.role == Role.ADMIN}
     return render(request, "history/reopening_form.html", context)
 
@@ -73,4 +73,4 @@ def reopening_cancel(request, request_id: int):
         messages.success(request, "Se canceló la solicitud.")
     else:
         messages.error(request, "Solo puede cancelar sus propias solicitudes que sigan pendientes.")
-    return redirect("history:reopenings")
+    return redirect("monitoring:reopenings")

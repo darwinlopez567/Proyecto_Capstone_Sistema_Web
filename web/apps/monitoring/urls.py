@@ -1,5 +1,6 @@
 from django.urls import path
 
+from apps.history import views as history_views
 from apps.monitoring import views
 
 app_name = "monitoring"
@@ -10,4 +11,7 @@ urlpatterns = [
     path("cierre/", views.closing_settings, name="settings"),
     path("calendario/", views.schedule_list, name="schedules"),
     path("calendario/<int:category_id>/", views.schedule_edit, name="schedule_edit"),
+    path("reaperturas/", history_views.reopening_list, name="reopenings"),
+    path("reaperturas/nueva/", history_views.reopening_create, name="reopening_create"),
+    path("reaperturas/<int:request_id>/cancelar/", history_views.reopening_cancel, name="reopening_cancel"),
 ]

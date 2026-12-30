@@ -18,7 +18,6 @@ def test_menu_only_shows_registered_routes(make_user):
         "Carga y ejecución ELT",
         "Archivos con errores",
         "Histórico y reproceso",
-        "Reapertura de periodos",
         "Estructuras",
         "Reglas de validación",
         "Calendario de entregas",
@@ -37,7 +36,6 @@ def test_menu_hides_modules_without_permission(user):
         "Carga y ejecución ELT",
         "Archivos con errores",
         "Histórico y reproceso",
-        "Reapertura de periodos",
     ]
 
 

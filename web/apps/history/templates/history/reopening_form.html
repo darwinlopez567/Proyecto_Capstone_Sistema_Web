@@ -1,11 +1,11 @@
 {% extends "layouts/app.html" %}
 {% load static %}
 {% block title %}Pedir reapertura{% endblock %}
-{% block page_title %}Reapertura de periodos{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <a class="back-link" href="{% url 'history:reopenings' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a las solicitudes</a>
+    <a class="back-link" href="{% url 'monitoring:reopenings' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a las solicitudes</a>
     <h1>Pedir reapertura</h1>
     <p>Úselo cuando necesita cargar o corregir datos de un periodo que ya se cerró.</p>
   </div>

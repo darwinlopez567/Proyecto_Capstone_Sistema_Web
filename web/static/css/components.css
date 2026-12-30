@@ -116,6 +116,10 @@ select.form-control {
 .alert li + li { margin-top: 4px; }
 .table .btn-link[disabled] { opacity: .35; cursor: default; }
 .badge + .badge { margin-left: 4px; }
+.page-tabs { display: flex; gap: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.page-tab { padding: 10px 2px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.page-tab:hover { color: var(--text); text-decoration: none; }
+.page-tab.is-active { border-color: var(--red); color: var(--purple-dark); }
 .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .subtab { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted); font-size: 14px; font-weight: 600; }
 .subtab:hover { color: var(--text); text-decoration: none; }

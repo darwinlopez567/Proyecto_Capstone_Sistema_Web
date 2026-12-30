@@ -8,11 +8,12 @@ from django.utils import timezone
 from apps.audit.models import AuditLog
 from apps.history.models import ReopeningRequest
 from apps.uploads.services import period_options
+from core.menu import build_menu
 from core.models import PlantCategory
 
 pytestmark = pytest.mark.django_db
-LIST = reverse("history:reopenings")
-CREATE = reverse("history:reopening_create")
+LIST = reverse("monitoring:reopenings")
+CREATE = reverse("monitoring:reopening_create")
 REASON = "El laboratorio entregó tarde los resultados."
 
 
@@ -118,7 +119,7 @@ def test_list_filters_by_status(client, analyst, make_request):
 
 def test_only_the_author_cancels_while_pending(client, analyst, admin, make_request):
     item = make_request()
-    url = reverse("history:reopening_cancel", args=[item.pk])
+    url = reverse("monitoring:reopening_cancel", args=[item.pk])
     client.force_login(admin)
     client.post(url)
     item.refresh_from_db()
@@ -133,7 +134,7 @@ def test_only_the_author_cancels_while_pending(client, analyst, admin, make_requ
 
 def test_cannot_cancel_from_another_plant(client, make_user, catalog, make_request):
     client.force_login(make_user("otra@pronaca.com", plants=[catalog["pifo"]]))
-    url = reverse("history:reopening_cancel", args=[make_request().pk])
+    url = reverse("monitoring:reopening_cancel", args=[make_request().pk])
     assert client.post(url).status_code == 404
 
 
@@ -147,3 +148,15 @@ def test_monitoring_links_to_the_request(client, analyst, catalog):
     client.post(CREATE, payload(catalog))
     page = client.get(url).text
     assert f"period={start}" not in page and "Reapertura pedida, sin respuesta" in page
+
+
+def test_reopenings_are_a_tab_of_monitoring(client, analyst):
+    client.force_login(analyst)
+    for url in (reverse("monitoring:index"), LIST):
+        page = client.get(url).text
+        assert 'class="page-tabs"' in page and f'href="{LIST}"' in page
+    menu = [item for section in build_menu(analyst, LIST) for item in section["items"]]
+    assert [item["label"] for item in menu if item["active"]] == ["Monitoreo y alertas"]
+    analyst._permissions_cache = {"reapertura": {"ver"}}
+    labels = [item["label"] for section in build_menu(analyst, LIST) for item in section["items"]]
+    assert labels == ["Inicio", "Reapertura de periodos"]

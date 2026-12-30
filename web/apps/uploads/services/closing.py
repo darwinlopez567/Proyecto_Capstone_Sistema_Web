@@ -65,7 +65,7 @@ class ClosedPeriods:
         )
         return (
             f"El periodo ya se cerró: {names}. Elija fechas posteriores o pida la "
-            "reapertura en «Reapertura de periodos»."
+            "reapertura en «Monitoreo y alertas», pestaña «Reapertura de periodos»."
         )
 
 

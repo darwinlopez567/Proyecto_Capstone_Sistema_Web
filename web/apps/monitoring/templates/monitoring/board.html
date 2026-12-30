@@ -1,7 +1,9 @@
 {% extends "layouts/app.html" %}
+{% load monitoring_tabs %}
 {% block title %}Monitoreo de entregas{% endblock %}
 {% block page_title %}Monitoreo y alertas{% endblock %}
 {% block content %}
+{% monitoring_tabs user "index" %}
 <div class="page-header">
   <div>
     <h1>Monitoreo de entregas</h1>

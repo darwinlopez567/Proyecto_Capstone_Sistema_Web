@@ -16,6 +16,7 @@ class MenuItem:
     icon: str
     module: str | None = None
     action: str = Action.VIEW
+    inside: str | None = None
 
 
 MENU = [
@@ -27,7 +28,14 @@ MENU = [
             MenuItem("Carga y ejecución ELT", "uploads:index", "upload", Module.UPLOADS),
             MenuItem("Archivos con errores", "uploads:errors", "alert", Module.ERRORS),
             MenuItem("Histórico y reproceso", "history:index", "history", Module.HISTORY),
-            MenuItem("Reapertura de periodos", "history:reopenings", "unlock", Module.REOPENINGS),
+            # Es una pestaña de Monitoreo: solo sale aquí para quien no puede ver ese módulo.
+            MenuItem(
+                "Reapertura de periodos",
+                "monitoring:reopenings",
+                "unlock",
+                Module.REOPENINGS,
+                inside=Module.MONITORING,
+            ),
         ],
     ),
     ("Análisis", [MenuItem("Indicadores", "indicators:index", "chart", Module.INDICATORS)]),
@@ -53,6 +61,8 @@ MENU = [
 
 def _entry(item: MenuItem, user, current_path: str) -> dict | None:
     if item.module and not user.has_module_permission(item.module, item.action):
+        return None
+    if item.inside and user.has_module_permission(item.inside):
         return None
     try:
         url = reverse(item.url_name)

@@ -37,7 +37,7 @@
               {% elif row.status == "sin_datos" %}{{ row.delivery.declaration.reason }}<span class="cell-sub">{{ row.delivery.declaration.user.get_full_name }}, {{ row.delivery.declaration.created_at|date:"d/m/Y H:i" }}</span>
               {% else %}<span class="muted">Sin filas cargadas</span>{% endif %}
               {% if row.is_closed and row.delivery.start in requested %}<span class="cell-sub">Reapertura pedida, sin respuesta</span>
-              {% elif row.is_closed and can_reopen %}<br><a class="btn-link" href="{% url 'history:reopening_create' %}?plant={{ plant.pk }}&amp;category={{ category.pk }}&amp;period={{ row.delivery.start|date:"Y-m-d" }}">Pedir reapertura</a>{% endif %}
+              {% elif row.is_closed and can_reopen %}<br><a class="btn-link" href="{% url 'monitoring:reopening_create' %}?plant={{ plant.pk }}&amp;category={{ category.pk }}&amp;period={{ row.delivery.start|date:"Y-m-d" }}">Pedir reapertura</a>{% endif %}
             </td>
           </tr>
         {% endfor %}

@@ -1,14 +1,16 @@
 {% extends "layouts/app.html" %}
+{% load monitoring_tabs %}
 {% block title %}Reapertura de periodos{% endblock %}
-{% block page_title %}Reapertura de periodos{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
 {% block content %}
+{% monitoring_tabs user "reopenings" %}
 <div class="page-header">
   <div>
     <h1>Reapertura de periodos</h1>
     <p>Solicitudes para volver a cargar datos de un periodo que ya se cerró.</p>
   </div>
   {% if can_request %}
-    <a class="btn btn-primary" href="{% url 'history:reopening_create' %}">{% include "partials/icon.html" with name="plus" size=18 %}Pedir reapertura</a>
+    <a class="btn btn-primary" href="{% url 'monitoring:reopening_create' %}">{% include "partials/icon.html" with name="plus" size=18 %}Pedir reapertura</a>
   {% endif %}
 </div>
 
@@ -34,7 +36,7 @@
             <td>
               <div class="actions">
                 {% if can_request and item.is_pending and item.user_id == user.pk %}
-                  <form method="post" action="{% url 'history:reopening_cancel' item.pk %}" data-confirm="Se cancelará la solicitud de {{ item.plant }}, {{ item.category }}, del {{ item.period_text }}. El periodo seguirá cerrado.">
+                  <form method="post" action="{% url 'monitoring:reopening_cancel' item.pk %}" data-confirm="Se cancelará la solicitud de {{ item.plant }}, {{ item.category }}, del {{ item.period_text }}. El periodo seguirá cerrado.">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-link" aria-label="Cancelar la solicitud de {{ item.plant }}, {{ item.category }}">Cancelar</button>
                   </form>
