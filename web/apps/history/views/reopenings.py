@@ -58,6 +58,8 @@ def _render_list(request, template: str, tabs: list[tuple[str, str]]):
         "status": status,
         "query": f"estado={status}",
         "can_request": _can_request(request.user),
+        "can_load": request.user.role != Role.ADMIN
+        and request.user.has_module_permission(Module.UPLOADS, Action.EXECUTE),
         "can_answer": request.user.role == Role.ADMIN,
         "window_end": window_end(timezone.localdate()),
     }

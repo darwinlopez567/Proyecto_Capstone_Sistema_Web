@@ -45,6 +45,19 @@ def _form_data(scope, limits, closed) -> dict:
     }
 
 
+def _reopened(request, scope, closed):
+    """Periodo reabierto que viene en el enlace: planta, categoría y ventana."""
+    plant_id, category_id = request.GET.get("plant", ""), request.GET.get("category", "")
+    plant = next((item for item in scope.plants if str(item.pk) == plant_id), None)
+    category = next((item for item in scope.categories if str(item.pk) == category_id), None)
+    if not plant or not category:
+        return None
+    for window in closed.windows.get((plant.pk, category.pk), []):
+        if window.start.isoformat() == request.GET.get("start"):
+            return {"plant": plant, "category": category, "window": window}
+    return None
+
+
 @module_permission_required(Module.UPLOADS)
 def upload_list(request):
     context = {
@@ -61,13 +74,22 @@ def upload_create(request):
     scope = upload_scope(request.user)
     limits = upload_limits(request.user, [plant.pk for plant in scope.plants])
     closed = closed_periods(request.user, timezone.localdate())
+    reopened = _reopened(request, scope, closed)
+    initial = {"plants": scope.plants if scope.all_selected else []}
+    if reopened:
+        window = reopened["window"]
+        initial = {
+            "plants": [reopened["plant"]],
+            "category": reopened["category"],
+            "range": {"start": window.start, "end": window.end},
+        }
     form = UploadForm(
         request.POST or None,
         request.FILES or None,
         scope=scope,
         limits=limits,
         closed=closed,
-        initial={"plants": scope.plants if scope.all_selected else []},
+        initial=initial,
     )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
@@ -82,7 +104,8 @@ def upload_create(request):
         file_id = upload_service().register(upload, request.user)
         messages.success(request, "El archivo se guardó. Todavía no se ha procesado ningún dato.")
         return redirect("uploads:pending", file_id=file_id)
-    context = {"form": form, "scope": scope, "form_data": _form_data(scope, limits, closed)}
+    context = {"form": form, "scope": scope, "reopened": reopened}
+    context["form_data"] = _form_data(scope, limits, closed)
     return render(request, "uploads/form.html", context)
 
 

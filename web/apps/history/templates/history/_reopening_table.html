@@ -25,8 +25,8 @@
                     <button type="submit" class="btn btn-secondary btn-sm" aria-label="Aprobar la solicitud de {{ item.plant }}, {{ item.category }}">Aprobar</button>
                   </form>
                   <a class="btn btn-outline btn-sm" href="{% url 'monitoring:reopening_reject' item.pk %}" aria-label="Rechazar la solicitud de {{ item.plant }}, {{ item.category }}">Rechazar</a>
-                {% elif can_request and item.is_open %}
-                  <a class="btn-link" href="{% url 'uploads:create' %}">Cargar</a>
+                {% elif can_load and item.is_open %}
+                  <a class="btn-link" href="{% url 'uploads:create' %}?plant={{ item.plant_id }}&amp;category={{ item.category_id }}&amp;start={{ item.period_start|date:"Y-m-d" }}">Cargar Excel</a>
                 {% endif %}
                 {% if can_request and item.is_pending and item.user_id == user.pk %}
                   <form method="post" action="{% url 'monitoring:reopening_cancel' item.pk %}" data-confirm="Se cancelará la solicitud de {{ item.plant }}, {{ item.category }}, del {{ item.period_text }}. El periodo seguirá cerrado.">

@@ -57,7 +57,9 @@ class UploadForm(StyledFormMixin, forms.Form):
         self.limits = limits
         self.closed = closed
         data = self.data if self.is_bound else None
-        self.ranges = range_formset(data, count=limits.max_ranges, max_months=limits.max_months)
+        self.ranges = range_formset(
+            data, count=limits.max_ranges, max_months=limits.max_months, first=self.initial.get("range")
+        )
         self.max_mb = get_int_parameter("tamano_max_archivo_mb", 50)
         self.fields["plants"].queryset = Plant.objects.filter(pk__in=[p.pk for p in scope.plants])
         self.fields["category"].queryset = Category.objects.filter(pk__in=[c.pk for c in scope.categories])

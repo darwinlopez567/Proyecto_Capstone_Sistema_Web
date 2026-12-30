@@ -124,3 +124,32 @@ def test_plant_loads_a_reopened_week_until_the_window_ends(client, owner, plant,
     request.save()
     client.post(CREATE, payload(catalog, **dates(6)))
     assert Load.objects.count() == 1
+
+
+def test_reopened_link_fills_the_form(client, owner, plant, category, catalog):
+    start = timezone.localdate() - timedelta(weeks=6)
+    ReopeningRequest.objects.create(
+        plant=plant,
+        category=category,
+        user=owner,
+        period_start=start,
+        period_end=start + timedelta(days=1),
+        reason="Resultados con retraso",
+        status="APROBADA",
+        open_until=timezone.localdate(),
+    )
+    client.force_login(owner)
+    link = {"plant": plant.pk, "category": category.pk, "start": start.isoformat()}
+    page = client.get(CREATE, link)
+    form = page.context["form"]
+    assert form["category"].value() == category.pk
+    first = form.ranges.forms[0]
+    assert (first["start"].value(), first["end"].value()) == (start, start + timedelta(days=1))
+    assert "Periodo reabierto" in page.text
+    client.post(
+        f"{CREATE}?plant={plant.pk}&category={category.pk}&start={start}", payload(catalog, **dates(6))
+    )
+    assert Load.objects.get().period_start == start
+    # Sin una reapertura vigente el formulario se abre vacío.
+    for wrong in ({"start": "2020-01-06"}, {"start": "x"}, {"plant": "999"}, {"category": "x"}):
+        assert "Periodo reabierto" not in client.get(CREATE, link | wrong).text
