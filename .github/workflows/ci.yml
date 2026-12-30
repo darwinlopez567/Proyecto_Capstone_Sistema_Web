@@ -386,7 +386,7 @@ jobs:
           from apps.history.models import ReopeningRequest
           from apps.history.services import AlreadyRequestedError, NewRequest
           from apps.history.services.factory import reopening_service
-          from apps.uploads.services import upload_scope
+          from apps.uploads.services import closed_periods, upload_scope
           from apps.users.models import User
           from core.models import PlantCategory
           from core.permissions import Role
@@ -408,8 +408,22 @@ jobs:
               pass
           assert service.cancel(request, planta) and not service.cancel(request, planta)
           assert '2026-12-14' in periods()
-          service.request(data, planta)
+          admin = User.objects.create(email='responde@prueba.com', role=Role.ADMIN)
+          pair, week = (item.plant_id, item.category_id), (data.start, data.end)
+          assert closed_periods(planta, today).is_closed(pair, *week)
+          approved = service.request(data, planta)
+          assert service.approve(approved, admin, today) == date(2027, 1, 1)
+          assert service.approve(approved, admin, today) is None and not service.reject(approved, admin, 'Tarde')
+          assert not closed_periods(planta, date(2027, 1, 1)).is_closed(pair, *week)
+          assert closed_periods(planta, date(2027, 1, 2)).is_closed(pair, *week)
+          assert closed_periods(planta, today).is_closed(pair, date(2026, 12, 13), data.end)
+          other = NewRequest(item.plant, item.category, date(2026, 12, 7), date(2026, 12, 13), 'Otro retraso')
+          other = service.request(other, planta)
+          assert service.reject(other, admin, 'Ya está cargado')
+          other.refresh_from_db()
+          assert (other.status, other.answer, other.open_until) == ('RECHAZADA', 'Ya está cargado', None)
           ReopeningRequest.objects.filter(user=planta).delete()
+          admin.delete()
           planta.delete()
           print('Solicitudes de reapertura correctas')
           "

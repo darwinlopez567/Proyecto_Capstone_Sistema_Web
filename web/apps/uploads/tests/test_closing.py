@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.history.models import ReopeningRequest
 from apps.uploads.models import Load, NoDataPeriod
 from apps.uploads.services import closed_periods, period_options
 from apps.uploads.services.closing import closed_until
@@ -100,3 +101,26 @@ def test_closed_period_cannot_be_declared_without_data(client, owner, catalog, c
     response = client.post(reverse("uploads:no_data_create"), data)
     assert "El periodo ya se cerró" in response.content.decode()
     assert not NoDataPeriod.objects.exists()
+
+
+def test_plant_loads_a_reopened_week_until_the_window_ends(client, owner, plant, category, catalog):
+    start = timezone.localdate() - timedelta(weeks=6)
+    request = ReopeningRequest.objects.create(
+        plant=plant,
+        category=category,
+        user=owner,
+        period_start=start,
+        period_end=start,
+        reason="Resultados con retraso",
+        status="APROBADA",
+        open_until=timezone.localdate(),
+    )
+    client.force_login(owner)
+    client.post(CREATE, payload(catalog, **dates(6)))
+    assert Load.objects.count() == 1
+    response = client.post(CREATE, payload(catalog, **dates(7)))
+    assert "Solo está reabierto: ABA Puembo del" in response.content.decode()
+    request.open_until -= timedelta(days=1)
+    request.save()
+    client.post(CREATE, payload(catalog, **dates(6)))
+    assert Load.objects.count() == 1
