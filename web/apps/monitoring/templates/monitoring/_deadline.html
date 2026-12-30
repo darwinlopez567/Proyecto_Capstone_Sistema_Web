@@ -1,0 +1,9 @@
+<div class="deadline" data-deadline="SEMANAL" hidden>
+  <span>Hasta el</span>{{ form.weekday }}{{ form.week }}
+  {% for error in form.weekday.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+  {% for error in form.week.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>
+<div class="deadline" data-deadline="MENSUAL" hidden>
+  <span>Hasta el día</span>{{ form.month_day }}<span>del mes siguiente</span>
+  {% for error in form.month_day.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>

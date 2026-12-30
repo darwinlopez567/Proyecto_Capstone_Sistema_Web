@@ -12,7 +12,7 @@ from core.repositories import CatalogRepository
 class UploadScope:
     plants: list[Plant]
     categories: list[Category]
-    categories_by_plant: dict[int, list[int]]
+    frequencies_by_plant: dict[int, dict[int, str]]
     ready_ids: set[int]
     all_selected: bool  # el usuario de planta empieza con todas sus plantas marcadas
 
@@ -22,7 +22,7 @@ class UploadScope:
 
     def plants_for(self, category: Category, chosen: list[Plant]) -> list[Plant]:
         """De las plantas elegidas, las que entregan la categoría."""
-        return [plant for plant in chosen if category.pk in self.categories_by_plant.get(plant.pk, [])]
+        return [plant for plant in chosen if category.pk in self.frequencies_by_plant.get(plant.pk, {})]
 
 
 def upload_scope(user) -> UploadScope:
@@ -36,8 +36,8 @@ def upload_scope(user) -> UploadScope:
     categories = catalogs.active_categories()
     if user.role == Role.PLANT_USER:
         categories = categories.filter(pk__in=user.categories.values("pk"))
-    mapping = catalogs.categories_by_plant()
-    delivered = {pk for plant in plants for pk in mapping.get(plant.pk, [])}
+    mapping = catalogs.frequencies_by_plant()
+    delivered = {pk for plant in plants for pk in mapping.get(plant.pk, {})}
     categories = [category for category in categories if category.pk in delivered]
     ready = StructureVersion.objects.filter(is_current=True).values_list("category_id", flat=True)
     return UploadScope(plants, categories, mapping, set(ready), all_selected=allowed is not None)

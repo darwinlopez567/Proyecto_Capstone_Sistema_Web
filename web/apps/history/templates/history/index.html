@@ -5,8 +5,9 @@
 <div class="page-header">
   <div>
     <h1>Histórico de cargas</h1>
-    <p>Cada archivo se guarda tal como se subió. Una nueva carga del mismo periodo deja la anterior como reemplazada.</p>
+    <p>Todas las cargas que se han hecho. Una nueva carga del mismo periodo deja la anterior como reemplazada.</p>
   </div>
+  {% if can_combine %}<a class="btn btn-outline" href="{% url 'history:combined' %}">{% include "partials/icon.html" with name="download" size=18 %}Descargar combinado</a>{% endif %}
 </div>
 
 <form method="get" class="card filters history-filters" novalidate>
@@ -41,6 +42,8 @@
             <div class="actions">
               {% if row.can_download %}
                 <a href="{% url 'history:download' row.load.pk %}" aria-label="Descargar {{ row.file.name }}">Descargar</a>
+              {% elif row.file.removed_at %}
+                <span class="muted" title="El usuario ya subió un Excel más nuevo. Los datos de esta carga siguen guardados.">Ya no se conserva</span>
               {% elif row.file %}
                 <span class="muted" title="El archivo puede tener datos de otras plantas. Pídalo al Administrador.">No disponible</span>
               {% endif %}

@@ -8,6 +8,7 @@ from django.db import transaction
 from apps.uploads.models import Load
 from apps.users.models import UserCategory, UserPlant
 from core.models import Category, Plant, PlantCategory
+from core.repositories import CatalogRepository
 
 
 class CatalogAdminRepository:
@@ -59,8 +60,7 @@ class CatalogAdminRepository:
                 setattr(item, field, value)
             item.save()
         if categories is not None and isinstance(item, Plant):
-            PlantCategory.objects.filter(plant=item).delete()
-            PlantCategory.objects.bulk_create(PlantCategory(plant=item, category=c) for c in categories)
+            CatalogRepository().set_plant_categories(item, [category.pk for category in categories])
         return item
 
     def set_active(self, item, active: bool) -> None:

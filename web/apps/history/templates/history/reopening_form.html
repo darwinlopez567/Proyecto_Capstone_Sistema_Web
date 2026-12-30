@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Pedir reapertura{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'monitoring:reopenings' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a las solicitudes</a>
+    <h1>Pedir reapertura</h1>
+    <p>Úselo cuando necesita cargar o corregir datos de un periodo que ya se cerró.</p>
+  </div>
+</div>
+
+{% if not form.available %}
+  <section class="card empty-state">
+    <p>{% if is_admin %}El administrador puede cargar cualquier periodo sin pedir la reapertura.{% else %}No hay periodos cerrados que pueda pedir ahora.{% endif %}</p>
+  </section>
+{% else %}
+<form method="post" novalidate data-loading-form data-reopening-form>
+  {% csrf_token %}
+  <section class="card card-body">
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.plant %}
+      {% include "partials/form_field.html" with field=form.category %}
+    </div>
+    {% include "partials/form_field.html" with field=form.period %}
+    {% include "partials/form_field.html" with field=form.reason %}
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">El periodo sigue cerrado hasta que el administrador responda.</p>
+    <button type="submit" class="btn btn-secondary" data-submit><span class="spinner" aria-hidden="true"></span><span>Enviar solicitud</span></button>
+  </div>
+</form>
+{{ form.script_data|json_script:"reopening-options" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/reopening-form.js' %}" defer></script>{% endblock %}

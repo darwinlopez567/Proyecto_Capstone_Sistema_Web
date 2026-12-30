@@ -50,18 +50,18 @@ WHEN NOT MATCHED THEN INSERT (nombre) VALUES (o.nombre);
 GO
 MERGE config.categoria AS d
 USING (VALUES
-    (N'Antibióticos',       'CUMPLIMIENTO', 'SEMANAL',  5),
-    (N'Físico-químico',     'CUMPLIMIENTO', 'SEMANAL',  5),
-    (N'Metales pesados',    'CUMPLIMIENTO', 'EVENTUAL', NULL),
-    (N'Micotoxinas',        'CUMPLIMIENTO', 'SEMANAL',  5),
-    (N'Microbiología',      'CUMPLIMIENTO', 'SEMANAL',  5),
-    (N'Pesticidas',         'CUMPLIMIENTO', 'EVENTUAL', NULL),
-    (N'Índices de calidad', 'INDICADOR',    'SEMANAL',  1),
-    (N'Índices de costos',  'INDICADOR',    'MENSUAL',  NULL)
-) AS o(nombre, tipo, frecuencia, dia_limite)
+    (N'Antibióticos',       'CUMPLIMIENTO', 'SEMANAL',  5, NULL),
+    (N'Físico-químico',     'CUMPLIMIENTO', 'SEMANAL',  5, NULL),
+    (N'Metales pesados',    'CUMPLIMIENTO', 'EVENTUAL', NULL, NULL),
+    (N'Micotoxinas',        'CUMPLIMIENTO', 'SEMANAL',  5, NULL),
+    (N'Microbiología',      'CUMPLIMIENTO', 'SEMANAL',  5, NULL),
+    (N'Pesticidas',         'CUMPLIMIENTO', 'EVENTUAL', NULL, NULL),
+    (N'Índices de calidad', 'INDICADOR',    'SEMANAL',  1, NULL),
+    (N'Índices de costos',  'INDICADOR',    'MENSUAL',  NULL, 5)
+) AS o(nombre, tipo, frecuencia, dia_limite, dia_limite_mes)
 ON d.nombre = o.nombre
-WHEN NOT MATCHED THEN INSERT (nombre, tipo, frecuencia, dia_limite)
-    VALUES (o.nombre, o.tipo, o.frecuencia, o.dia_limite);
+WHEN NOT MATCHED THEN INSERT (nombre, tipo, frecuencia, dia_limite, dia_limite_mes)
+    VALUES (o.nombre, o.tipo, o.frecuencia, o.dia_limite, o.dia_limite_mes);
 GO
 -- Datos de prueba: plantas que entregan cada categoría de análisis.
 INSERT INTO config.planta_categoria (planta_id, categoria_id)

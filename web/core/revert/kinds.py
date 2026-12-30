@@ -159,12 +159,9 @@ class CatalogKind(Kind):
             setattr(item, field, data[field])
         item.save(update_fields=self._fields())
         if self.model_name == "Plant":
-            from core.models import PlantCategory
+            from core.repositories import CatalogRepository
 
-            PlantCategory.objects.filter(plant=item).delete()
-            PlantCategory.objects.bulk_create(
-                PlantCategory(plant=item, category_id=c) for c in data.get("categories", [])
-            )
+            CatalogRepository().set_plant_categories(item, data.get("categories", []))
 
     def undo_create(self, pk):
         item = self._model().objects.get(pk=pk)
@@ -253,6 +250,70 @@ class VersionKind(Kind):
         return f"{self.label} de {category.name}" if category else super().title(pk)
 
 
+class ScheduleKind(Kind):
+    """Calendario de entregas de una categoría: regla general y plantas (pk = categoría)."""
+
+    label = "Calendario de entregas"
+
+    def _repository(self):
+        from apps.monitoring.repositories import ScheduleRepository
+
+        return ScheduleRepository()
+
+    def capture(self, pk):
+        schedule = self._repository().get(pk)
+        if schedule is None:
+            return None
+        plants = {str(plant_id): rule and rule.fields() for plant_id, rule in schedule.plants.items()}
+        return {"general": schedule.general.fields(), "plants": plants}
+
+    def restore(self, pk, data):
+        self._repository().save(pk, self._schedule(data))
+
+    def _schedule(self, data):
+        from apps.monitoring.repositories import Schedule
+        from core.delivery_rules import DeliveryRule
+
+        plants = {int(pk): rule and DeliveryRule.load(rule) for pk, rule in data["plants"].items()}
+        return Schedule(DeliveryRule.load(data["general"]), plants)
+
+    def describe(self, data):
+        from core.models import Plant
+
+        return self._schedule(data).describe(dict(Plant.objects.values_list("id", "name")))
+
+    def title(self, pk):
+        from core.models import Category
+
+        category = Category.objects.filter(pk=pk).first()
+        return f"{self.label} de {category.name}" if category else super().title(pk)
+
+
+class SettingsKind(Kind):
+    """Parámetros de la pantalla «Cierre y archivos»."""
+
+    label = "Cierre y archivos"
+
+    def capture(self, pk):
+        from core.parameters import get_int_parameter
+        from core.system_settings import SETTINGS
+
+        return {key: get_int_parameter(key, setting.default) for key, setting in SETTINGS.items()}
+
+    def restore(self, pk, data):
+        from core.parameters import save_parameters
+
+        save_parameters(data)
+
+    def describe(self, data):
+        from core.system_settings import describe
+
+        return describe(data)
+
+    def title(self, pk):
+        return self.label
+
+
 KINDS: dict[str, Kind] = {
     "usuario": UserKind(),
     "planta": CatalogKind("Plant", "Planta"),
@@ -261,4 +322,6 @@ KINDS: dict[str, Kind] = {
     "linea": CatalogKind("Line", "Línea"),
     "estructura": VersionKind("estructura"),
     "reglas": VersionKind("reglas"),
+    "entregas": ScheduleKind(),
+    "configuracion": SettingsKind(),
 }
