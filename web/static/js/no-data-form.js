@@ -34,10 +34,20 @@
     if (category.selectedIndex === -1) category.value = "";
   }
 
+  function closedUntil() {
+    return plantIds().map(function (id) { return (data.closed[id] || {})[category.value] || ""; }).sort().pop() || "";
+  }
+
   function refreshPeriods() {
     var selected = period.value || data.period;
     var frequency = plantIds().map(frequencyOf).find(Boolean);
-    var options = (data.periods[frequency] || []).map(function (item) { return new Option(item.label, item.start); });
+    var closed = closedUntil();
+    var options = (data.periods[frequency] || []).map(function (item) {
+      var isClosed = item.start <= closed;
+      var option = new Option(item.label + (isClosed ? " (cerrado)" : ""), item.start);
+      option.disabled = isClosed;
+      return option;
+    });
     period.replaceChildren.apply(period, [new Option("Seleccione el periodo", "")].concat(options));
     period.value = selected;
     if (period.selectedIndex === -1) period.value = "";

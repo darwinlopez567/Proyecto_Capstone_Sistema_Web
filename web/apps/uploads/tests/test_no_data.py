@@ -118,7 +118,7 @@ def test_declared_period_is_saved_with_its_reason_and_is_not_missing(client, ana
     assert REASON in entry.new_value and "ABA Puembo" in entry.new_value
 
 
-def test_monthly_category_uses_the_whole_month(client, analyst, catalog):
+def test_monthly_category_uses_the_whole_month(client, analyst, catalog, periods_open):
     client.force_login(analyst)
     month = option("MENSUAL", 1)
     client.post(CREATE, payload(catalog, category=catalog["costs"].pk, period=month["start"]))

@@ -7,6 +7,7 @@ from core.repositories import CatalogRepository
 
 from .board import BoardService
 from .schedules import ScheduleService
+from .settings import SettingsService
 
 
 def schedule_service() -> ScheduleService:
@@ -15,3 +16,7 @@ def schedule_service() -> ScheduleService:
 
 def board_service() -> BoardService:
     return BoardService(delivery_service(), no_data_service(), CatalogRepository())
+
+
+def settings_service() -> SettingsService:
+    return SettingsService(get_audit_logger())

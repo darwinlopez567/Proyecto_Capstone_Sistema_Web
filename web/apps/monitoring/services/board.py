@@ -13,6 +13,8 @@ from apps.uploads.services import (
     NoDataService,
     PeriodDelivery,
     UploadScope,
+    closing_day,
+    grace_days,
     month_option,
     period_options,
 )
@@ -79,10 +81,17 @@ class HistoryRow:
     status: CellStatus
     deadline: date | None
     delivery: PeriodDelivery
+    closes_on: date | None = None
+    is_closed: bool = False
 
 
 def recent_weeks(today: date) -> list[Period]:
     return [Period.of(option) for option in period_options(today)[WEEKLY]]
+
+
+def _is_closed(rule: DeliveryRule, start: date, grace: int, today: date) -> bool:
+    closes_on = closing_day(rule, start, grace)
+    return closes_on is not None and today > closes_on
 
 
 class BoardService:
@@ -100,6 +109,7 @@ class BoardService:
         found |= self.deliveries.statuses(ids, MONTHLY, month.start, month.end)
         with_data = self.deliveries.with_data(ids, week.start, week.end)
         rules = self.catalogs.delivery_rules()
+        grace = grace_days()
 
         def cell(plant: Plant, category: Category) -> Cell:
             rule = rules.get(plant.pk, {}).get(category.pk)
@@ -109,7 +119,15 @@ class BoardService:
             pair = (plant.pk, category.pk)
             status = cell_status(found.get(pair, DeliveryStatus.MISSING), rule, start, today)
             deadline = rule.deadline(start)
-            return Cell(plant, category, status, deadline, deadline == today, pair in with_data)
+            return Cell(
+                plant,
+                category,
+                status,
+                deadline,
+                is_closed=_is_closed(rule, start, grace, today),
+                is_today=deadline == today,
+                has_data=pair in with_data,
+            )
 
         rows = [Row(plant, [cell(plant, category) for category in scope.categories]) for plant in plants]
         return Board(week, month, scope.categories, rows, self._reasons(user, rows, rules, periods))
@@ -140,6 +158,7 @@ class BoardService:
         options = period_options(today)[WEEKLY if rule.frequency == WEEKLY else MONTHLY]
         periods = [Period.of(option) for option in options]
         limits = [(period.start, period.end) for period in periods]
+        grace = grace_days()
         deliveries = self.deliveries.history(plant.pk, category.pk, limits)
         return [
             HistoryRow(
@@ -147,6 +166,8 @@ class BoardService:
                 cell_status(delivery.status, rule, period.start, today),
                 rule.deadline(period.start),
                 delivery,
+                closing_day(rule, period.start, grace),
+                _is_closed(rule, period.start, grace, today),
             )
             for period, delivery in zip(periods, deliveries, strict=True)
         ]

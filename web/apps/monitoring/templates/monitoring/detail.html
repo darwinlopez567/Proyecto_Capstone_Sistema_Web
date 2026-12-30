@@ -31,7 +31,7 @@
           <tr>
             <td><span class="cell-main">{{ row.label }}</span></td>
             <td><span class="badge badge-{{ row.status.tone }}">{{ row.status.label }}</span></td>
-            <td class="nowrap">{{ row.deadline|date:"d/m/Y"|default:"Sin plazo" }}</td>
+            <td class="nowrap">{{ row.deadline|date:"d/m/Y"|default:"Sin plazo" }}{% if row.closes_on %}<span class="cell-sub">{{ row.is_closed|yesno:"Se cerró,Se cierra" }} el {{ row.closes_on|date:"d/m/Y" }}</span>{% endif %}</td>
             <td class="reason">
               {% if row.delivery.rows %}{{ row.delivery.rows }} fila{{ row.delivery.rows|pluralize }} válida{{ row.delivery.rows|pluralize }}<span class="cell-sub">Última carga: {{ row.delivery.loaded_at|date:"d/m/Y H:i" }}</span>
               {% elif row.status == "sin_datos" %}{{ row.delivery.declaration.reason }}<span class="cell-sub">{{ row.delivery.declaration.user.get_full_name }}, {{ row.delivery.declaration.created_at|date:"d/m/Y H:i" }}</span>

@@ -5,6 +5,7 @@ from apps.uploads.repositories import (
     ErrorFileRepository,
     LoadRepository,
     NoDataRepository,
+    OriginalFileRepository,
 )
 from core.audit import get_audit_logger
 from core.infrastructure import DatabaseFileStorage, EltClient
@@ -16,6 +17,8 @@ from .error_emails import ErrorEmailService
 from .error_files import ErrorFileService
 from .execution import ExecutionService
 from .no_data import NoDataService
+from .overlaps import OverlapService
+from .retention import RetentionService
 from .uploads import UploadService
 from .verification import VerificationService
 
@@ -46,3 +49,11 @@ def delivery_service() -> DeliveryService:
 
 def no_data_service() -> NoDataService:
     return NoDataService(NoDataRepository(), get_audit_logger())
+
+
+def retention_service() -> RetentionService:
+    return RetentionService(OriginalFileRepository(), get_audit_logger())
+
+
+def overlap_service() -> OverlapService:
+    return OverlapService(LoadRepository())

@@ -129,7 +129,7 @@ select.form-control {
 .check-columns { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .page-actions { margin-top: 18px; }
 form > .card + .card, form > .grid + .card, form > .card + .grid, form > .alert + .grid, form > .alert + .card { margin-top: 18px; }
-.muted + .check-list, .muted + .tag-list { margin-top: 12px; }
+.muted + .check-list, .muted + .tag-list, .muted + .form-grid { margin-top: 12px; }
 .btn-sm { padding: 7px 14px; font-size: 14px; }
 .alert > p { flex: 1; }
 .alert > form { flex-shrink: 0; }
@@ -292,3 +292,7 @@ a.light:focus-visible { outline: none; box-shadow: var(--focus); }
 .light-table tbody th { background: var(--surface); color: var(--text); font-size: 14px; vertical-align: middle; }
 .light-table tbody tr:last-child th { border-bottom: 0; }
 .light-table td:last-child { padding-right: 16px; }
+.overlap-card { border-left: 4px solid #D9A514; }
+.overlap-card .card-title { display: flex; align-items: center; gap: 8px; }
+.overlap-card .card-title .icon { color: var(--warning); }
+.overlap-check { margin: 0; padding: 16px 20px; border-top: 1px solid var(--border); font-weight: 600; }

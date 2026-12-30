@@ -3,10 +3,11 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.uploads.forms import NoDataForm
-from apps.uploads.services import AlreadyDeclaredError, NewDeclaration, upload_scope
+from apps.uploads.services import AlreadyDeclaredError, NewDeclaration, closed_periods, upload_scope
 from apps.uploads.services.factory import delivery_service, no_data_service
 from core.decorators import module_permission_required
 from core.module_permissions import Action
@@ -34,6 +35,7 @@ def no_data_create(request):
         scope=scope,
         frequencies=scope.frequencies_by_plant,
         deliveries=delivery_service(),
+        closed=closed_periods(request.user, timezone.localdate()),
     )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data

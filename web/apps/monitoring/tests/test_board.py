@@ -108,12 +108,13 @@ def test_matrix_shows_each_state(admin, catalog):
     add_rows(catalog, admin, date(2026, 12, 27))
     add_rows(catalog, admin, date(2026, 12, 22), "pesticides")
     declare(catalog, admin, date(2026, 12, 1), date(2026, 12, 31), "costs")
-    board = build(admin, date(2027, 1, 10))
+    board = build(admin, date(2027, 1, 4))
     assert texts(board) == {
         "ABA Puembo": ["Entregado", "No hay datos", "Con datos"],
         "Congelados Pifo": ["Venció 01/01", "No aplica", "Cuando haya datos"],
     }
     assert (board.up_to_date, board.expected, board.percent) == (2, 3, 66)
+    assert texts(build(admin, date(2027, 1, 5)))["Congelados Pifo"][0] == "Cerrado"
     assert [item.reason for item in board.reasons] == [REASON]
     assert texts(build(admin))["Congelados Pifo"][0] == "Vence hoy"
 

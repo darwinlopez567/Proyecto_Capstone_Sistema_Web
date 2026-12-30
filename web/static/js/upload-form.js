@@ -67,6 +67,17 @@
     }).join("; ") + ".";
   }
 
+  // Última fecha cerrada entre las plantas elegidas; vacío si no hay ninguna.
+  function closedUntil() {
+    return plantIds().filter(delivers).map(function (id) {
+      return (data.closed[id] || {})[category.value] || "";
+    }).sort().pop() || "";
+  }
+
+  function periodsKey() {
+    return category.value + chosenFrequencies().join() + closedUntil();
+  }
+
   function refreshPlants() {
     if (!allPlants) return;
     var count = plantIds().length;
@@ -102,12 +113,15 @@
   }
 
   function refreshPeriods(keepDates) {
-    shownPeriods = category.value + chosenFrequencies().join();
+    var closed = closedUntil();
+    shownPeriods = periodsKey();
     var options = chosenFrequencies().reduce(function (all, name) { return all.concat(data.periods[name]); }, []);
     rows.forEach(function (row, position) {
       row.period.replaceChildren(new Option("Otras fechas", ""));
       options.forEach(function (item, index) {
-        var option = new Option(item.label, String(index));
+        var isClosed = item.start <= closed;
+        var option = new Option(item.label + (isClosed ? " (cerrado)" : ""), String(index));
+        option.disabled = isClosed;
         option.dataset.start = item.start;
         option.dataset.end = item.end;
         row.period.add(option);
@@ -135,6 +149,10 @@
     var months = Number(form.dataset.maxMonths);
     if (!row.start.value || !row.end.value) return "";
     if (row.start.value > row.end.value) return "La fecha final no puede ser anterior a la inicial.";
+    var closed = closedUntil();
+    if (row.start.value <= closed) {
+      return "Los datos hasta el " + closed.split("-").reverse().join("/") + " ya están cerrados. Pida al administrador que los cargue.";
+    }
     if (months && row.end.value > lastAllowedDay(row.start.value, months)) {
       return "El rango no puede pasar de " + months + " meses.";
     }
@@ -222,8 +240,7 @@
 
   function plantsChanged() {
     refreshCategories();
-    var found = category.value + chosenFrequencies().join();
-    if (found !== shownPeriods) refreshPeriods();
+    if (periodsKey() !== shownPeriods) refreshPeriods();
     refresh();
   }
   plants.forEach(function (input) {

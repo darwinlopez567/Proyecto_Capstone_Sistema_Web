@@ -3,7 +3,7 @@ from datetime import date
 from django import forms
 from django.utils import timezone
 
-from apps.uploads.services import DeliveryService, DeliveryStatus, UploadScope, period_options
+from apps.uploads.services import ClosedPeriods, DeliveryService, DeliveryStatus, UploadScope, period_options
 from core.forms import StyledFormMixin
 from core.models import Category, Plant
 
@@ -38,10 +38,19 @@ class NoDataForm(StyledFormMixin, forms.Form):
         },
     )
 
-    def __init__(self, *args, scope: UploadScope, frequencies: dict, deliveries: DeliveryService, **kwargs):
+    def __init__(
+        self,
+        *args,
+        scope: UploadScope,
+        frequencies: dict,
+        deliveries: DeliveryService,
+        closed: ClosedPeriods,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         self.scope = scope
         self.deliveries = deliveries
+        self.closed = closed
         self.periods = {name: items for name, items in period_options(timezone.localdate()).items() if items}
         plant_ids = {plant.pk for plant in scope.plants}
         category_ids = {category.pk for category in scope.categories}
@@ -73,6 +82,7 @@ class NoDataForm(StyledFormMixin, forms.Form):
             "plants": {plant.pk: plant.name for plant in self.scope.plants},
             "periods": self.periods,
             "period": self["period"].value() or "",
+            "closed": self.closed.by_plant(),
         }
 
     def clean(self):
@@ -101,6 +111,10 @@ class NoDataForm(StyledFormMixin, forms.Form):
             self.add_error("period", "Seleccione un periodo de la lista.")
             return
         data["start"], data["end"] = date.fromisoformat(option["start"]), date.fromisoformat(option["end"])
+        closed = self.closed.problem(data["plants"], data["category"], [data["start"]])
+        if closed:
+            self.add_error("period", closed)
+            return
         ids = [plant.pk for plant in data["plants"]]
         statuses = self.deliveries.statuses(ids, frequency, data["start"], data["end"])
         problems = {
