@@ -325,6 +325,57 @@ jobs:
           user.delete()
           print('Semáforo de entregas correcto')
           "
+      - name: Cierre de periodos y conservación de archivos en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date, timedelta
+          from django.utils import timezone
+          from openpyxl import load_workbook
+          from apps.history.services.factory import combined_service
+          from apps.monitoring.services.factory import settings_service
+          from apps.uploads.models import Load, LoadRow
+          from apps.uploads.services import closed_periods
+          from apps.uploads.services.factory import overlap_service, retention_service
+          from apps.users.models import User
+          from core.infrastructure import DatabaseFileStorage
+          from core.models import FileRecord, PlantCategory
+          from core.permissions import Role
+          admin = User.objects.create(email='cierre@prueba.com', role=Role.ADMIN)
+          item = PlantCategory.objects.select_related('plant', 'category').get(plant__name='ABA Puembo', category__name='Antibióticos')
+          pair, today = (item.plant_id, item.category_id), date(2026, 12, 29)
+          planta = User.objects.create(email='planta_cierre@prueba.com', role=Role.PLANT_USER)
+          planta.plants.add(item.plant)
+          assert closed_periods(planta, today).until[pair] == date(2026, 12, 20)
+          original = settings_service().current()
+          assert original['dias_gracia_entrega'] == 3
+          assert settings_service().save(original | {'dias_gracia_entrega': 4}, admin)
+          assert closed_periods(planta, today).until[pair] == date(2026, 12, 13)
+          assert settings_service().save(original, admin)
+          loads = []
+          for hours in (1, 2):
+              file_id = DatabaseFileStorage().save(f'cierre{hours}.xlsx', b'original', 'application/x')
+              load = Load.objects.create(plant_id=pair[0], category_id=pair[1], user_id=admin.pk, original_file_id=file_id,
+                  period_start=date(2025, 3, 3), period_end=date(2025, 3, 9), status='VALIDADA', is_current=hours == 2,
+                  processed_at=timezone.now() + timedelta(hours=hours))
+              LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=date(2025, 3, 4))
+              loads.append(load)
+          assert [found.load_id for found in overlap_service().find(loads[:1])] == [loads[1].pk]
+          assert retention_service().usage().removable_files == 1
+          assert retention_service().clean(timezone.now()) == 1
+          contents = [bytes(FileRecord.objects.get(pk=load.original_file_id).content) for load in loads]
+          assert contents == [b'', b'original'] and LoadRow.objects.filter(load__in=loads).count() == 2
+          combined = load_workbook(combined_service().build(item.category, date(2025, 3, 3), date(2025, 3, 9), admin))
+          assert combined.active.max_row >= 1
+          LoadRow.objects.filter(load__in=loads).delete()
+          Load.objects.filter(pk__in=[load.pk for load in loads]).delete()
+          FileRecord.objects.filter(pk__in=[load.original_file_id for load in loads]).delete()
+          planta.delete()
+          admin.delete()
+          print('Cierre y conservación correctos')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:

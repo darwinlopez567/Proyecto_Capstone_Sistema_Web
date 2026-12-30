@@ -21,6 +21,7 @@ def test_menu_only_shows_registered_routes(make_user):
         "Estructuras",
         "Reglas de validación",
         "Calendario de entregas",
+        "Cierre y archivos",
         "Usuarios y permisos",
         "Trazabilidad",
     ]
