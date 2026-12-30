@@ -3,6 +3,7 @@
 -- carga            : cada carga de una planta/categoría/periodo y su estado
 -- periodo_sin_datos: periodos en los que una planta declaró que no tuvo datos y por qué
 -- solicitud_reapertura: pedidos para volver a abrir un periodo cerrado
+-- reproceso        : datos guardados que se validan otra vez con otra versión de reglas
 -- fila             : cada fila del Excel guardada como JSON, sin transformar
 USE CalidadPronaca;
 GO
@@ -157,4 +158,71 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_reapertura_pendiente'
     CREATE UNIQUE INDEX UX_reapertura_pendiente
         ON crudo.solicitud_reapertura(planta_id, categoria_id, periodo_inicio, periodo_fin)
         WHERE estado = 'PENDIENTE';
+GO
+-- Última vez que un reproceso cambió el resultado de la carga.
+IF COL_LENGTH(N'crudo.carga', N'reprocesado_en') IS NULL
+    ALTER TABLE crudo.carga ADD reprocesado_en DATETIME2(0) NULL;
+GO
+-- Reproceso: compara el resultado guardado con el de otra versión de reglas y, si se aprueba, lo aplica.
+IF OBJECT_ID(N'crudo.reproceso', N'U') IS NULL
+CREATE TABLE crudo.reproceso (
+    reproceso_id     INT IDENTITY(1,1) CONSTRAINT PK_reproceso PRIMARY KEY,
+    categoria_id     INT NOT NULL CONSTRAINT FK_reproceso_categoria REFERENCES config.categoria(categoria_id),
+    regla_version_id INT NOT NULL CONSTRAINT FK_reproceso_regla REFERENCES config.regla_version(regla_version_id),
+    usuario_id       INT NOT NULL,
+    estado           VARCHAR(20) NOT NULL CONSTRAINT DF_reproceso_estado DEFAULT 'PENDIENTE'
+        CONSTRAINT CK_reproceso_estado CHECK (estado IN
+            ('PENDIENTE', 'COMPARANDO', 'COMPARADO', 'APLICANDO', 'APLICADO', 'DESCARTADO', 'FALLIDO')),
+    avance           TINYINT NOT NULL CONSTRAINT DF_reproceso_avance DEFAULT 0,
+    mensaje          NVARCHAR(500) NULL,
+    creado_en        DATETIME2(0) NOT NULL CONSTRAINT DF_reproceso_creado DEFAULT SYSUTCDATETIME(),
+    comparado_en     DATETIME2(0) NULL,
+    aplicado_en      DATETIME2(0) NULL
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_reproceso_abierto')
+    CREATE UNIQUE INDEX UX_reproceso_abierto ON crudo.reproceso(categoria_id)
+        WHERE estado IN ('PENDIENTE', 'COMPARANDO', 'COMPARADO', 'APLICANDO');
+GO
+IF OBJECT_ID(N'crudo.reproceso_carga', N'U') IS NULL
+CREATE TABLE crudo.reproceso_carga (
+    reproceso_carga_id        INT IDENTITY(1,1) CONSTRAINT PK_reproceso_carga PRIMARY KEY,
+    reproceso_id              INT NOT NULL CONSTRAINT FK_rc_reproceso REFERENCES crudo.reproceso(reproceso_id),
+    carga_id                  INT NOT NULL CONSTRAINT FK_rc_carga REFERENCES crudo.carga(carga_id),
+    regla_version_anterior_id INT NULL CONSTRAINT FK_rc_regla REFERENCES config.regla_version(regla_version_id),
+    filas                     INT NOT NULL,
+    validas_antes             INT NOT NULL,
+    validas_despues           INT NOT NULL,
+    advertencias_antes        INT NOT NULL,
+    advertencias_despues      INT NOT NULL,
+    rechazadas_nuevas         INT NOT NULL,
+    recuperadas               INT NOT NULL,
+    CONSTRAINT UQ_reproceso_carga UNIQUE (reproceso_id, carga_id)
+);
+GO
+-- Filas rechazadas por cada columna y tipo de regla, antes y después.
+IF OBJECT_ID(N'crudo.reproceso_motivo', N'U') IS NULL
+CREATE TABLE crudo.reproceso_motivo (
+    reproceso_motivo_id INT IDENTITY(1,1) CONSTRAINT PK_reproceso_motivo PRIMARY KEY,
+    reproceso_id        INT NOT NULL CONSTRAINT FK_rm_reproceso REFERENCES crudo.reproceso(reproceso_id),
+    columna             NVARCHAR(150) NULL,
+    tipo_regla          VARCHAR(40) NULL,
+    filas_antes         INT NOT NULL,
+    filas_despues       INT NOT NULL
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_reproceso_motivo')
+    CREATE INDEX IX_reproceso_motivo ON crudo.reproceso_motivo(reproceso_id);
+GO
+-- Solo las filas que cambian de resultado, con el motivo por el que se rechazan o se rechazaban.
+IF OBJECT_ID(N'crudo.reproceso_fila', N'U') IS NULL
+CREATE TABLE crudo.reproceso_fila (
+    reproceso_fila_id BIGINT IDENTITY(1,1) CONSTRAINT PK_reproceso_fila PRIMARY KEY,
+    reproceso_id      INT NOT NULL CONSTRAINT FK_rf_reproceso REFERENCES crudo.reproceso(reproceso_id),
+    carga_id          INT NOT NULL CONSTRAINT FK_rf_carga REFERENCES crudo.carga(carga_id),
+    numero_fila       INT NOT NULL,
+    valida_antes      BIT NOT NULL,
+    motivo            NVARCHAR(1000) NOT NULL,
+    CONSTRAINT UQ_reproceso_fila UNIQUE (reproceso_id, carga_id, numero_fila)
+);
 GO
