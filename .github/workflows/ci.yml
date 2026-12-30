@@ -376,6 +376,43 @@ jobs:
           admin.delete()
           print('Cierre y conservación correctos')
           "
+      - name: Solicitudes de reapertura en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.history.models import ReopeningRequest
+          from apps.history.services import AlreadyRequestedError, NewRequest
+          from apps.history.services.factory import reopening_service
+          from apps.uploads.services import upload_scope
+          from apps.users.models import User
+          from core.models import PlantCategory
+          from core.permissions import Role
+          item = PlantCategory.objects.select_related('plant', 'category').get(plant__name='ABA Puembo', category__name='Antibióticos')
+          planta = User.objects.create(email='reapertura@prueba.com', role=Role.PLANT_USER)
+          planta.plants.add(item.plant)
+          planta.categories.add(item.category)
+          service, today = reopening_service(), date(2026, 12, 29)
+          available = lambda: service.available(planta, upload_scope(planta), today)[item.plant_id][item.category_id]
+          periods = lambda: [period['start'] for period in available()]
+          assert '2026-12-14' in periods() and '2026-12-21' not in periods()
+          data = NewRequest(item.plant, item.category, date(2026, 12, 14), date(2026, 12, 20), 'Resultados con retraso')
+          request = service.request(data, planta)
+          assert request.is_pending and '2026-12-14' not in periods()
+          try:
+              service.request(data, planta)
+              raise SystemExit('Se pidió dos veces el mismo periodo')
+          except AlreadyRequestedError:
+              pass
+          assert service.cancel(request, planta) and not service.cancel(request, planta)
+          assert '2026-12-14' in periods()
+          service.request(data, planta)
+          ReopeningRequest.objects.filter(user=planta).delete()
+          planta.delete()
+          print('Solicitudes de reapertura correctas')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:
