@@ -34,7 +34,12 @@ class ReopeningRepository:
     def create(self, **fields) -> ReopeningRequest:
         return ReopeningRequest.objects.create(**fields)
 
-    def resolve(self, request: ReopeningRequest, status: str, user_id: int) -> bool:
+    def pending_count(self) -> int:
+        return ReopeningRequest.objects.filter(status=Status.PENDING).count()
+
+    def resolve(self, request: ReopeningRequest, status: str, user_id: int, **answer) -> bool:
         """Cierra la solicitud. Devuelve False si otra persona ya la había respondido."""
         pending = ReopeningRequest.objects.filter(pk=request.pk, status=Status.PENDING)
-        return bool(pending.update(status=status, resolved_at=timezone.now(), resolved_by_id=user_id))
+        return bool(
+            pending.update(status=status, resolved_at=timezone.now(), resolved_by_id=user_id, **answer)
+        )

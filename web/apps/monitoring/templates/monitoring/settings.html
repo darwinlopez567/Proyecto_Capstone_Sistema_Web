@@ -15,7 +15,7 @@
   <section class="card card-body">
     <h2 class="card-title">Cierre automático</h2>
     <p class="muted">Pasados los días de gracia, el periodo se cierra solo y las plantas ya no pueden cargar esas fechas ni declararlas sin datos. El administrador sí puede.</p>
-    <div class="form-grid">{% include "partials/form_field.html" with field=form.dias_gracia_entrega %}</div>
+    <div class="form-grid">{% include "partials/form_field.html" with field=form.dias_gracia_entrega %}{% include "partials/form_field.html" with field=form.dias_ventana_reapertura %}</div>
     <p class="field-help">Las fechas límite se definen en el <a href="{% url 'monitoring:schedules' %}">calendario de entregas</a>. Lo que se entrega cuando hay datos no se cierra.</p>
   </section>
 

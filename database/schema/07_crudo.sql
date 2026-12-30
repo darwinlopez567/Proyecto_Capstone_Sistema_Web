@@ -144,8 +144,14 @@ CREATE TABLE crudo.solicitud_reapertura (
     creado_en      DATETIME2(0) NOT NULL CONSTRAINT DF_reapertura_creado DEFAULT SYSUTCDATETIME(),
     resuelto_en    DATETIME2(0) NULL,
     resuelto_por   INT NULL,
+    respuesta      NVARCHAR(500) NULL,
+    abierto_hasta  DATE NULL,
     CONSTRAINT CK_reapertura_periodo CHECK (periodo_inicio <= periodo_fin)
 );
+GO
+-- Respuesta del administrador y último día en que la planta puede cargar el periodo aprobado.
+IF COL_LENGTH(N'crudo.solicitud_reapertura', N'abierto_hasta') IS NULL
+    ALTER TABLE crudo.solicitud_reapertura ADD respuesta NVARCHAR(500) NULL, abierto_hasta DATE NULL;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_reapertura_pendiente')
     CREATE UNIQUE INDEX UX_reapertura_pendiente

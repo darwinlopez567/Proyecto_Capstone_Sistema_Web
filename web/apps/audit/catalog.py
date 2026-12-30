@@ -24,6 +24,8 @@ ACTIONS = {
     "declarar_sin_datos": ("Declaró un periodo sin datos", "blue"),
     "anular_sin_datos": ("Anuló un periodo sin datos", "red"),
     "solicitar_reapertura": ("Pidió reabrir un periodo", "amber"),
+    "aprobar_reapertura": ("Aprobó una reapertura", "green"),
+    "rechazar_reapertura": ("Rechazó una reapertura", "red"),
     "cancelar_reapertura": ("Canceló una solicitud de reapertura", "red"),
     "ejecutar_carga": ("Mandó a ejecutar una carga", "blue"),
     "descargar_errores": ("Descargó archivo de errores", "blue"),

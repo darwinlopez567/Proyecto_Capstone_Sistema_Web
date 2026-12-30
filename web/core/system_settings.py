@@ -17,6 +17,7 @@ def _amount(singular: str, plural: str) -> Callable[[int], str]:
 
 SETTINGS = {
     "dias_gracia_entrega": Setting("Días de gracia", 3, _amount("día", "días")),
+    "dias_ventana_reapertura": Setting("Días para cargar un periodo reabierto", 3, _amount("día", "días")),
     "conservar_solo_ultimo_excel": Setting(
         "Excel originales",
         1,

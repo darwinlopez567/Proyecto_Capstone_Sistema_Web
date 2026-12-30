@@ -8,17 +8,26 @@
   {% if requests %}
   <div class="table-wrap">
     <table class="table no-data-table">
-      <thead><tr><th>Planta y categoría</th><th>Periodo</th><th>Motivo</th><th>Pedida por</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <thead><tr><th>Planta y categoría</th><th>Periodo</th><th>Motivo</th><th>Pedida por</th><th>Estado</th><th aria-label="Acciones"></th></tr></thead>
       <tbody>
         {% for item in requests %}
           <tr{% if item.status == "CANCELADA" %} class="is-muted"{% endif %}>
             <td><span class="cell-main">{{ item.plant }}</span><span class="cell-sub">{{ item.category }}</span></td>
             <td class="nowrap">{{ item.period_text }}</td>
-            <td class="reason">{{ item.reason }}</td>
+            <td class="reason">{{ item.reason }}{% if item.answer %}<span class="cell-sub">Respuesta: {{ item.answer }}</span>{% endif %}</td>
             <td><span class="cell-main">{{ item.user.get_full_name|default:item.user.email }}</span><span class="cell-sub nowrap">{{ item.created_at|date:"d/m/Y H:i" }}</span></td>
-            <td><span class="badge badge-{{ item.tone }}">{{ item.get_status_display }}</span>{% if item.resolved_at %}<span class="cell-sub nowrap">{{ item.resolved_at|date:"d/m/Y H:i" }}</span>{% endif %}</td>
+            <td><span class="badge badge-{{ item.tone }}">{{ item.get_status_display }}</span>{% if item.open_until %}<span class="cell-sub">{{ item.is_open|yesno:"Abierto hasta el,Se cerró el" }} {{ item.open_until|date:"d/m/Y" }}</span>{% elif item.resolved_at %}<span class="cell-sub nowrap">{{ item.resolved_at|date:"d/m/Y H:i" }}</span>{% endif %}</td>
             <td>
               <div class="actions">
+                {% if can_answer and item.is_pending %}
+                  <form method="post" action="{% url 'monitoring:reopening_approve' item.pk %}" data-confirm="La planta {{ item.plant }} podrá cargar {{ item.category }} del {{ item.period_text }} hasta el {{ window_end|date:"d/m/Y" }}. Después se cierra otra vez.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm" aria-label="Aprobar la solicitud de {{ item.plant }}, {{ item.category }}">Aprobar</button>
+                  </form>
+                  <a class="btn btn-outline btn-sm" href="{% url 'monitoring:reopening_reject' item.pk %}" aria-label="Rechazar la solicitud de {{ item.plant }}, {{ item.category }}">Rechazar</a>
+                {% elif can_request and item.is_open %}
+                  <a class="btn-link" href="{% url 'uploads:create' %}">Cargar</a>
+                {% endif %}
                 {% if can_request and item.is_pending and item.user_id == user.pk %}
                   <form method="post" action="{% url 'monitoring:reopening_cancel' item.pk %}" data-confirm="Se cancelará la solicitud de {{ item.plant }}, {{ item.category }}, del {{ item.period_text }}. El periodo seguirá cerrado.">
                     {% csrf_token %}

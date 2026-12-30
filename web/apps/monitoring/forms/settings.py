@@ -20,6 +20,12 @@ class SettingsForm(StyledFormMixin, forms.Form):
     dias_gracia_entrega = _whole_number(
         "Días de gracia", 0, 60, "Días para cargar después de la fecha límite del calendario de entregas."
     )
+    dias_ventana_reapertura = _whole_number(
+        "Días para cargar un periodo reabierto",
+        1,
+        30,
+        "Se cuentan después del día en que se aprueba la solicitud.",
+    )
     conservar_solo_ultimo_excel = forms.TypedChoiceField(
         label="Excel originales",
         choices=[(1, "Conservar el último de cada usuario"), (0, "No borrar nunca")],

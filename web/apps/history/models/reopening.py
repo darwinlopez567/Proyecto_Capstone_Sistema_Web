@@ -41,6 +41,9 @@ class ReopeningRequest(models.Model):
         related_name="+",
     )
 
+    answer = models.CharField("respuesta", max_length=500, null=True, db_column="respuesta")
+    open_until = models.DateField("último día para cargar", null=True, db_column="abierto_hasta")
+
     class Meta:
         managed = False
         db_table = "[crudo].[solicitud_reapertura]"
@@ -64,6 +67,11 @@ class ReopeningRequest(models.Model):
     @property
     def is_pending(self) -> bool:
         return self.status == self.Status.PENDING
+
+    @property
+    def is_open(self) -> bool:
+        """Se aprobó y la planta todavía puede cargar."""
+        return self.status == self.Status.APPROVED and self.open_until >= timezone.localdate()
 
     @property
     def tone(self) -> str:

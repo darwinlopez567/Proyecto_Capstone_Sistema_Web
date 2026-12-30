@@ -1,8 +1,9 @@
-# Solicitud de reapertura de un periodo cerrado (HU-23): la planta explica por qué necesita cargarlo.
+# Reapertura de un periodo cerrado: la planta explica por qué necesita cargarlo (HU-23) y el
+# administrador la aprueba por unos días o la rechaza (HU-24).
 
 import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import IntegrityError, transaction
 
@@ -12,8 +13,15 @@ from apps.uploads.services import UploadScope, closed_periods, period_options
 from core.interfaces import AuditEntry, AuditLogger
 from core.models import Category, Plant
 from core.modules import Module
+from core.parameters import get_int_parameter
 
 Status = ReopeningRequest.Status
+WINDOW_DAYS = 3
+
+
+def window_end(today: date) -> date:
+    """Último día para cargar un periodo que se aprueba hoy."""
+    return today + timedelta(days=get_int_parameter("dias_ventana_reapertura", WINDOW_DAYS))
 
 
 class AlreadyRequestedError(Exception):
@@ -27,6 +35,10 @@ class NewRequest:
     start: date
     end: date
     reason: str
+
+
+def _limits(period: dict) -> tuple[date, date]:
+    return date.fromisoformat(period["start"]), date.fromisoformat(period["end"])
 
 
 class ReopeningService:
@@ -48,8 +60,8 @@ class ReopeningService:
                 periods = [
                     period
                     for period in options.get(frequency, [])
-                    if closed.is_closed((plant.pk, category_id), date.fromisoformat(period["start"]))
-                    and (plant.pk, category_id, date.fromisoformat(period["start"])) not in pending
+                    if closed.is_closed((plant.pk, category_id), *_limits(period))
+                    and (plant.pk, category_id, _limits(period)[0]) not in pending
                 ]
                 if periods:
                     result.setdefault(plant.pk, {})[category_id] = periods
@@ -81,13 +93,29 @@ class ReopeningService:
             self._log(user, "cancelar_reapertura", request)
         return cancelled
 
-    def _log(self, user, action: str, request: ReopeningRequest) -> None:
+    @transaction.atomic
+    def approve(self, request: ReopeningRequest, user, today: date) -> date | None:
+        """Abre el periodo por unos días. Devuelve el último, o None si la solicitud ya no está pendiente."""
+        until = window_end(today)
+        if not self.requests.resolve(request, Status.APPROVED, user.pk, open_until=until):
+            return None
+        self._log(user, "aprobar_reapertura", request, {"Abierto hasta": f"{until:%d/%m/%Y}"})
+        return until
+
+    @transaction.atomic
+    def reject(self, request: ReopeningRequest, user, answer: str) -> bool:
+        rejected = self.requests.resolve(request, Status.REJECTED, user.pk, answer=answer)
+        if rejected:
+            self._log(user, "rechazar_reapertura", request, {"Respuesta": answer})
+        return rejected
+
+    def _log(self, user, action: str, request: ReopeningRequest, extra: dict | None = None) -> None:
         details = {
             "Planta": request.plant.name,
             "Categoría": request.category.name,
             "Periodo": request.period_text,
             "Motivo": request.reason,
-        }
+        } | (extra or {})
         entry = AuditEntry(
             user.pk,
             Module.REOPENINGS,

@@ -9,7 +9,12 @@ from core.permissions import Role
 
 pytestmark = pytest.mark.django_db
 URL = reverse("monitoring:settings")
-VALUES = {"dias_gracia_entrega": 3, "conservar_solo_ultimo_excel": 1, "tamano_max_archivo_mb": 50}
+VALUES = {
+    "dias_gracia_entrega": 3,
+    "dias_ventana_reapertura": 3,
+    "conservar_solo_ultimo_excel": 1,
+    "tamano_max_archivo_mb": 50,
+}
 
 
 @pytest.fixture

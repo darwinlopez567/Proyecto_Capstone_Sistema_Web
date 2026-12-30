@@ -1,6 +1,7 @@
 from django import template
 from django.urls import reverse
 
+from apps.history.services.factory import reopening_service
 from core.modules import Module
 from core.permissions import Role
 
@@ -14,7 +15,9 @@ def monitoring_tabs(user, current: str):
     if user.has_module_permission(Module.MONITORING):
         tabs.append(("Monitoreo", "index"))
     if user.role == Role.ADMIN:
-        tabs.append(("Solicitudes de reapertura", "reopening_inbox"))
+        pending = reopening_service().requests.pending_count()
+        label = "Solicitudes de reapertura" + (f" ({pending})" if pending else "")
+        tabs.append((label, "reopening_inbox"))
     elif user.has_module_permission(Module.REOPENINGS):
         tabs.append(("Pedir reapertura", "reopenings"))
     if len(tabs) < 2:

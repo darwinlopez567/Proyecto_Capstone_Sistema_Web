@@ -67,3 +67,19 @@ class ReopeningForm(StyledFormMixin, forms.Form):
         else:
             data["start"], data["end"] = (date.fromisoformat(period[key]) for key in ("start", "end"))
         return data
+
+
+class RejectionForm(StyledFormMixin, forms.Form):
+    answer = forms.CharField(
+        label="¿Por qué se rechaza?",
+        min_length=MIN_REASON,
+        max_length=500,
+        widget=forms.Textarea(
+            attrs={"rows": 3, "placeholder": "Ejemplo: esos datos ya se cargaron en la semana 50."}
+        ),
+        help_text="La planta verá esta respuesta.",
+        error_messages={
+            "required": "Escriba por qué se rechaza.",
+            "min_length": f"Explique la respuesta con al menos {MIN_REASON} caracteres.",
+        },
+    )

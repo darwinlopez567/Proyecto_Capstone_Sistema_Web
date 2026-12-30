@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from apps.history.forms import ReopeningForm
 from apps.history.models import ReopeningRequest
-from apps.history.services import AlreadyRequestedError, NewRequest
+from apps.history.services import AlreadyRequestedError, NewRequest, window_end
 from apps.history.services.factory import reopening_service
 from apps.uploads.services import upload_scope
 from core.decorators import module_permission_required, role_required
@@ -58,6 +58,8 @@ def _render_list(request, template: str, tabs: list[tuple[str, str]]):
         "status": status,
         "query": f"estado={status}",
         "can_request": _can_request(request.user),
+        "can_answer": request.user.role == Role.ADMIN,
+        "window_end": window_end(timezone.localdate()),
     }
     return render(request, template, context)
 

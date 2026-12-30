@@ -15,4 +15,6 @@ urlpatterns = [
     path("reaperturas/solicitudes/", history_views.reopening_inbox, name="reopening_inbox"),
     path("reaperturas/nueva/", history_views.reopening_create, name="reopening_create"),
     path("reaperturas/<int:request_id>/cancelar/", history_views.reopening_cancel, name="reopening_cancel"),
+    path("reaperturas/<int:request_id>/aprobar/", history_views.reopening_approve, name="reopening_approve"),
+    path("reaperturas/<int:request_id>/rechazar/", history_views.reopening_reject, name="reopening_reject"),
 ]
