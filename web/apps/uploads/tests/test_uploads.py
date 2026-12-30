@@ -16,7 +16,7 @@ from core.module_permissions import Action
 from core.modules import Module
 from core.permissions import Role
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("periods_open")]
 CREATE = reverse("uploads:create")
 
 

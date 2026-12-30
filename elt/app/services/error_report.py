@@ -7,6 +7,7 @@ from openpyxl.styles import Font, PatternFill
 
 from app.domain.models import Violation
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HEADERS = ["Fila", "Columna", "Valor recibido", "Severidad", "Motivo", "Cómo corregirlo"]
 HEADER_FILL = PatternFill("solid", fgColor="D63B3B")
 

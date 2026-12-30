@@ -1,0 +1,18 @@
+{% extends "layouts/app.html" %}
+{% load monitoring_tabs %}
+{% block title %}Pedir reapertura{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+{% monitoring_tabs user "reopenings" %}
+<div class="page-header">
+  <div>
+    <h1>Pedir reapertura</h1>
+    <p>Solicitudes de sus plantas para volver a cargar un periodo que ya se cerró.</p>
+  </div>
+  {% if can_request %}
+    <a class="btn btn-primary" href="{% url 'monitoring:reopening_create' %}">{% include "partials/icon.html" with name="plus" size=18 %}Nueva solicitud</a>
+  {% endif %}
+</div>
+
+{% include "history/_reopening_table.html" %}
+{% endblock %}

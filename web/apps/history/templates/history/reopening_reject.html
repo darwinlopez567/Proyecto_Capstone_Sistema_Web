@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Rechazar solicitud{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'monitoring:reopening_inbox' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a las solicitudes</a>
+    <h1>Rechazar solicitud</h1>
+    <p>{{ item.plant }}, {{ item.category }}, del {{ item.period_text }}</p>
+  </div>
+</div>
+
+<form method="post" novalidate data-loading-form>
+  {% csrf_token %}
+  <section class="card card-body">
+    <p class="form-group"><strong>{{ item.user.get_full_name|default:item.user.email }} pidió la reapertura:</strong> {{ item.reason }}</p>
+    {% include "partials/form_field.html" with field=form.answer %}
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">El periodo seguirá cerrado para la planta.</p>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Rechazar solicitud</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}

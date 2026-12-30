@@ -219,6 +219,270 @@ jobs:
           load.delete()
           print('Archivos con errores correctos')
           "
+      - name: Periodos sin datos en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.uploads.models import Load, LoadRow, NoDataPeriod
+          from apps.uploads.services import AlreadyDeclaredError, NewDeclaration
+          from apps.uploads.services.factory import delivery_service, no_data_service
+          from apps.users.models import User
+          from core.models import PlantCategory
+          from core.permissions import Role
+          user = User.objects.create(email='sin_datos@prueba.com', role=Role.ADMIN)
+          item = PlantCategory.objects.filter(category__frequency='SEMANAL').select_related('plant', 'category').first()
+          start, end, pair = date(2025, 1, 6), date(2025, 1, 12), (item.plant_id, item.category_id)
+          status = lambda: delivery_service().statuses([item.plant_id], 'SEMANAL', start, end)[pair]
+          data = NewDeclaration([item.plant], item.category, start, end, 'No hubo producción')
+          assert status() == 'faltante'
+          period = no_data_service().declare(data, user)[0]
+          assert status() == 'sin_datos'
+          try:
+              no_data_service().declare(data, user)
+              raise SystemExit('Se declaró dos veces el mismo periodo')
+          except AlreadyDeclaredError:
+              pass
+          load = Load.objects.create(plant_id=pair[0], category_id=pair[1], user_id=user.pk, period_start=start,
+              period_end=end, status='VALIDADA')
+          LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=start)
+          assert status() == 'entregado'
+          assert no_data_service().periods.visible_to(user).get(pk=period.pk).has_data
+          LoadRow.objects.filter(load=load).delete()
+          load.delete()
+          assert no_data_service().cancel(period, user) and not no_data_service().cancel(period, user)
+          assert status() == 'faltante'
+          no_data_service().cancel(no_data_service().declare(data, user)[0], user)
+          NoDataPeriod.objects.filter(period_start=start).delete()
+          user.delete()
+          print('Periodos sin datos correctos')
+          "
+      - name: Calendario de entregas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from apps.monitoring.repositories import ScheduleRepository
+          from apps.monitoring.services.factory import schedule_service
+          from apps.users.models import User
+          from core.delivery_rules import DeliveryRule
+          from core.models import Category
+          from core.permissions import Role
+          from core.repositories import CatalogRepository
+          user = User.objects.create(email='calendario@prueba.com', role=Role.ADMIN)
+          category = Category.objects.get(name='Antibióticos')
+          original = ScheduleRepository().get(category.pk)
+          first, second, *others = original.plants
+          rules = {first: DeliveryRule('MENSUAL', month_day=31), second: DeliveryRule('EVENTUAL')}
+          general = DeliveryRule('SEMANAL', 3, same_week=True)
+          assert schedule_service().save(category, general, rules | dict.fromkeys(others[1:]), user)
+          found = {pk: items.get(category.pk) for pk, items in CatalogRepository().delivery_rules().items()}
+          assert found[first] == rules[first] and found[second] == rules[second]
+          assert found[others[0]] is None and found[others[1]] == general
+          assert schedule_service().save(category, original.general, original.plants, user)
+          assert ScheduleRepository().get(category.pk) == original
+          user.delete()
+          print('Calendario de entregas correcto')
+          "
+      - name: Semáforo de entregas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.monitoring.services import Period
+          from apps.monitoring.services.factory import board_service
+          from apps.uploads.models import Load, LoadRow, NoDataPeriod
+          from apps.uploads.services import upload_scope
+          from apps.users.models import User
+          from core.models import Category, Plant
+          from core.permissions import Role
+          user = User.objects.create(email='semaforo@prueba.com', role=Role.ADMIN)
+          plant, category = Plant.objects.get(name='ABA Puembo'), Category.objects.get(name='Micotoxinas')
+          start, end = date(2025, 1, 6), date(2025, 1, 12)
+          load = Load.objects.create(plant_id=plant.pk, category_id=category.pk, user_id=user.pk,
+              period_start=start, period_end=end, status='VALIDADA')
+          LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=start)
+          antibiotics = Category.objects.get(name='Antibióticos')
+          declared = NoDataPeriod.objects.create(plant=plant, category=antibiotics, user=user,
+              period_start=start, period_end=end, reason='No hubo producción')
+          scope = upload_scope(user)
+          board = board_service().build(user, scope, scope.plants, Period('Semana 2', start, end), date(2025, 1, 14))
+          cells = {cell.category.name: cell.text for row in board.rows if row.plant == plant for cell in row.cells}
+          assert cells['Micotoxinas'] == 'Entregado' and cells['Antibióticos'] == 'No hay datos'
+          assert cells['Microbiología'] == 'Vence 17/01' and cells['Pesticidas'] == 'Cuando haya datos'
+          assert [item.pk for item in board.reasons] == [declared.pk]
+          rule = board_service().rule(plant, category)
+          history = board_service().history(plant, category, rule, date(2025, 1, 14))
+          assert [row.delivery.rows for row in history[:3]] == [0, 1, 0]
+          declared.delete()
+          LoadRow.objects.filter(load=load).delete()
+          load.delete()
+          user.delete()
+          print('Semáforo de entregas correcto')
+          "
+      - name: Cierre de periodos y conservación de archivos en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date, timedelta
+          from django.utils import timezone
+          from openpyxl import load_workbook
+          from apps.history.services.factory import combined_service
+          from apps.monitoring.services.factory import settings_service
+          from apps.uploads.models import Load, LoadRow
+          from apps.uploads.services import closed_periods
+          from apps.uploads.services.factory import overlap_service, retention_service
+          from apps.users.models import User
+          from core.infrastructure import DatabaseFileStorage
+          from core.models import FileRecord, PlantCategory
+          from core.permissions import Role
+          admin = User.objects.create(email='cierre@prueba.com', role=Role.ADMIN)
+          item = PlantCategory.objects.select_related('plant', 'category').get(plant__name='ABA Puembo', category__name='Antibióticos')
+          pair, today = (item.plant_id, item.category_id), date(2026, 12, 29)
+          planta = User.objects.create(email='planta_cierre@prueba.com', role=Role.PLANT_USER)
+          planta.plants.add(item.plant)
+          assert closed_periods(planta, today).until[pair] == date(2026, 12, 20)
+          original = settings_service().current()
+          assert original['dias_gracia_entrega'] == 3
+          assert settings_service().save(original | {'dias_gracia_entrega': 4}, admin)
+          assert closed_periods(planta, today).until[pair] == date(2026, 12, 13)
+          assert settings_service().save(original, admin)
+          loads = []
+          for hours in (1, 2):
+              file_id = DatabaseFileStorage().save(f'cierre{hours}.xlsx', b'original', 'application/x')
+              load = Load.objects.create(plant_id=pair[0], category_id=pair[1], user_id=admin.pk, original_file_id=file_id,
+                  period_start=date(2025, 3, 3), period_end=date(2025, 3, 9), status='VALIDADA', is_current=hours == 2,
+                  processed_at=timezone.now() + timedelta(hours=hours))
+              LoadRow.objects.create(load=load, number=2, data='{}', is_valid=True, sampled_on=date(2025, 3, 4))
+              loads.append(load)
+          assert [found.load_id for found in overlap_service().find(loads[:1])] == [loads[1].pk]
+          assert retention_service().usage().removable_files == 1
+          assert retention_service().clean(timezone.now()) == 1
+          contents = [bytes(FileRecord.objects.get(pk=load.original_file_id).content) for load in loads]
+          assert contents == [b'', b'original'] and LoadRow.objects.filter(load__in=loads).count() == 2
+          combined = load_workbook(combined_service().build(item.category, date(2025, 3, 3), date(2025, 3, 9), admin))
+          assert combined.active.max_row >= 1
+          LoadRow.objects.filter(load__in=loads).delete()
+          Load.objects.filter(pk__in=[load.pk for load in loads]).delete()
+          FileRecord.objects.filter(pk__in=[load.original_file_id for load in loads]).delete()
+          planta.delete()
+          admin.delete()
+          print('Cierre y conservación correctos')
+          "
+      - name: Solicitudes de reapertura en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from apps.history.models import ReopeningRequest
+          from apps.history.services import AlreadyRequestedError, NewRequest
+          from apps.history.services.factory import reopening_service
+          from apps.uploads.services import closed_periods, upload_scope
+          from apps.users.models import User
+          from core.models import PlantCategory
+          from core.permissions import Role
+          item = PlantCategory.objects.select_related('plant', 'category').get(plant__name='ABA Puembo', category__name='Antibióticos')
+          planta = User.objects.create(email='reapertura@prueba.com', role=Role.PLANT_USER)
+          planta.plants.add(item.plant)
+          planta.categories.add(item.category)
+          service, today = reopening_service(), date(2026, 12, 29)
+          available = lambda: service.available(planta, upload_scope(planta), today)[item.plant_id][item.category_id]
+          periods = lambda: [period['start'] for period in available()]
+          assert '2026-12-14' in periods() and '2026-12-21' not in periods()
+          data = NewRequest(item.plant, item.category, date(2026, 12, 14), date(2026, 12, 20), 'Resultados con retraso')
+          request = service.request(data, planta)
+          assert request.is_pending and '2026-12-14' not in periods()
+          try:
+              service.request(data, planta)
+              raise SystemExit('Se pidió dos veces el mismo periodo')
+          except AlreadyRequestedError:
+              pass
+          assert service.cancel(request, planta) and not service.cancel(request, planta)
+          assert '2026-12-14' in periods()
+          admin = User.objects.create(email='responde@prueba.com', role=Role.ADMIN)
+          pair, week = (item.plant_id, item.category_id), (data.start, data.end)
+          assert closed_periods(planta, today).is_closed(pair, *week)
+          approved = service.request(data, planta)
+          assert service.approve(approved, admin, today) == date(2027, 1, 1)
+          assert service.approve(approved, admin, today) is None and not service.reject(approved, admin, 'Tarde')
+          assert not closed_periods(planta, date(2027, 1, 1)).is_closed(pair, *week)
+          assert closed_periods(planta, date(2027, 1, 2)).is_closed(pair, *week)
+          assert closed_periods(planta, today).is_closed(pair, date(2026, 12, 13), data.end)
+          other = NewRequest(item.plant, item.category, date(2026, 12, 7), date(2026, 12, 13), 'Otro retraso')
+          other = service.request(other, planta)
+          assert service.reject(other, admin, 'Ya está cargado')
+          other.refresh_from_db()
+          assert (other.status, other.answer, other.open_until) == ('RECHAZADA', 'Ya está cargado', None)
+          ReopeningRequest.objects.filter(user=planta).delete()
+          admin.delete()
+          planta.delete()
+          print('Solicitudes de reapertura correctas')
+          "
+      - name: Reproceso con otra versión de reglas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from types import SimpleNamespace
+          from django.utils import timezone
+          from openpyxl import load_workbook
+          from apps.history.models import Reprocess, ReprocessLoad, ReprocessProblem, ReprocessRow
+          from apps.history.repositories import ReprocessRepository
+          from apps.history.services import ReprocessRunningError, ReprocessService
+          from apps.rules.models import RuleVersion
+          from apps.uploads.models import Load, LoadRow
+          from apps.users.models import User
+          from core.audit import get_audit_logger
+          from core.models import Category, Plant
+          from core.permissions import Role
+          admin = User.objects.create(email='reproceso@prueba.com', role=Role.ADMIN)
+          category = Category.objects.get(name='Pesticidas')
+          version = RuleVersion.objects.create(category=category, number=1, published_at=timezone.now())
+          load = Load.objects.create(plant_id=Plant.objects.first().pk, category_id=category.pk, user_id=admin.pk,
+              period_start=date(2025, 1, 6), period_end=date(2025, 1, 12), status='CON_ERRORES')
+          for number, valid in [(2, True), (3, False)]:
+              LoadRow.objects.create(load=load, number=number, data='{}', is_valid=valid)
+          elt = SimpleNamespace(compare_reprocess=lambda pk: None)
+          service = ReprocessService(ReprocessRepository(), elt, get_audit_logger())
+          item = service.options()[category.pk]
+          assert (item['rows'], item['loads'], item['plants'], len(item['versions'])) == (2, 1, 1, 1)
+          first = service.start(category, version, admin)
+          try:
+              service.start(category, version, admin)
+              raise SystemExit('Se empezaron dos reprocesos de la misma categoría')
+          except ReprocessRunningError:
+              pass
+          Reprocess.objects.filter(pk=first.pk).update(status='COMPARADO')
+          second = service.start(category, version, admin)
+          first.refresh_from_db()
+          assert first.status == 'DESCARTADO'
+          ReprocessLoad.objects.create(reprocess=second, load=load, rows=2, valid_before=1, valid_after=2,
+              warnings_before=0, warnings_after=0, rejected=0, recovered=1)
+          ReprocessRow.objects.create(reprocess=second, load=load, number=3, was_valid=False, reason='pH: vacío')
+          ReprocessProblem.objects.create(reprocess=second, column='pH', rule_type='rango', rows_before=1, rows_after=0)
+          assert ReprocessRepository().all().get(pk=second.pk).recovered_total == 1
+          assert service.comparison(second).total.valid_after == 2
+          assert load_workbook(service.export(second, admin)).active.max_row == 2
+          for model in (ReprocessLoad, ReprocessRow, ReprocessProblem):
+              model.objects.filter(reprocess=second).delete()
+          Reprocess.objects.filter(user=admin).delete()
+          LoadRow.objects.filter(load=load).delete()
+          load.delete()
+          version.delete()
+          admin.delete()
+          print('Reproceso correcto')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:

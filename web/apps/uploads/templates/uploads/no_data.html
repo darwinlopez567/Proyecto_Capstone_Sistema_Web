@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% block title %}Periodos sin datos{% endblock %}
+{% block page_title %}Carga y ejecución ELT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'uploads:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver a cargas</a>
+    <h1>Periodos sin datos</h1>
+    <p>Semanas o meses en los que una planta no tuvo resultados, con su motivo. No cuentan como entregas faltantes.</p>
+  </div>
+  {% if can_execute %}
+    <a class="btn btn-primary" href="{% url 'uploads:no_data_create' %}">{% include "partials/icon.html" with name="plus" size=18 %}No hay datos</a>
+  {% endif %}
+</div>
+
+<section class="card table-card">
+  {% if periods %}
+    {% include "uploads/_no_data_table.html" %}
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state"><p>Todavía no se ha declarado ningún periodo sin datos.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

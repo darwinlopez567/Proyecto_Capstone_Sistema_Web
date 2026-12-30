@@ -9,6 +9,7 @@ from app.repositories.sql.config import SqlConfigRepository
 from app.repositories.sql.files import SqlFileRepository
 from app.repositories.sql.loads import SqlLoadRepository
 from app.repositories.sql.raw import SqlRawRepository
+from app.repositories.sql.reprocess import SqlReprocessRepository
 
 
 def create_db_engine(settings: Settings) -> Engine:
@@ -37,6 +38,7 @@ class SqlUnitOfWork(UnitOfWork):
             SqlCleanRepository(db),
             SqlAuditRepository(db),
         )
+        self.reprocess = SqlReprocessRepository(db)
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

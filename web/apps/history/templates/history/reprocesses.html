@@ -1,0 +1,61 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Reprocesar con otras reglas{% endblock %}
+{% block page_title %}Histórico y reproceso{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'history:index' %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al histórico</a>
+    <h1>Reprocesar con otras reglas</h1>
+    <p>Revisa otra vez los datos ya guardados de todas las plantas, sin subir ningún Excel.</p>
+  </div>
+</div>
+
+{% if options %}
+<form method="post" novalidate data-reprocess-form>
+  {% csrf_token %}
+  <section class="card card-body">
+    <div class="form-grid">
+      {% include "partials/form_field.html" with field=form.category %}
+      {% include "partials/form_field.html" with field=form.version %}
+    </div>
+    <p class="field-help" data-summary aria-live="polite">Se usan todos los datos vigentes de la categoría que elija.</p>
+  </section>
+  <div class="card card-body form-footer">
+    <p class="muted">Primero verá la comparación. Los datos no cambian hasta que usted la aplique.</p>
+    <button type="submit" class="btn btn-primary">Comparar resultados</button>
+  </div>
+</form>
+{{ options|json_script:"reprocess-options" }}
+{% else %}
+<div class="alert alert-info">{% include "partials/icon.html" with name="info" size=20 %}<p>Todavía no hay datos cargados de una categoría con reglas publicadas.</p></div>
+{% endif %}
+
+<section class="card table-card section-gap">
+  <div class="card-head"><div><h2 class="card-title">Reprocesos anteriores</h2></div></div>
+  {% if reprocesses %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Categoría</th><th>Reglas</th><th>Filas revisadas</th><th>Cambios</th><th>Hecho por</th><th>Estado</th><th aria-label="Acciones"></th></tr></thead>
+      <tbody>
+        {% for item in reprocesses %}
+        <tr>
+          <td><span class="cell-main">{{ item.category }}</span></td>
+          <td>v{{ item.rule_version.number }}</td>
+          <td>{{ item.row_total|default_if_none:"—" }}</td>
+          <td>{% if item.row_total is None %}—{% elif item.recovered_total or item.rejected_total %}{{ item.recovered_total }} a válidas<span class="cell-sub">{{ item.rejected_total }} a rechazadas</span>{% else %}Ninguno{% endif %}</td>
+          <td><span class="cell-main">{{ item.user.get_full_name|default:item.user.email }}</span><span class="cell-sub nowrap">{{ item.created_at|date:"d/m/Y H:i" }}</span></td>
+          <td><span class="badge badge-{{ item.tone }}">{{ item.get_status_display }}</span></td>
+          <td><div class="actions"><a class="btn-link" href="{% url 'history:reprocess' item.pk %}" aria-label="Ver el reproceso de {{ item.category }} del {{ item.created_at|date:'d/m/Y H:i' }}">Ver</a></div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="empty">Todavía no se ha hecho ningún reproceso.</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/reprocess-form.js' %}" defer></script>{% endblock %}

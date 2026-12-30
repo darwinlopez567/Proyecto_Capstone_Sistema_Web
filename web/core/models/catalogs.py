@@ -74,7 +74,7 @@ class Category(models.Model):
     class Frequency(models.TextChoices):
         WEEKLY = "SEMANAL", "Semanal"
         MONTHLY = "MENSUAL", "Mensual"
-        EVENTUAL = "EVENTUAL", "Eventual"
+        EVENTUAL = "EVENTUAL", "Cuando haya datos"
 
     class Weekday(models.IntegerChoices):
         MONDAY = 1, "Lunes"
@@ -100,6 +100,12 @@ class Category(models.Model):
     deadline_day = models.PositiveSmallIntegerField(
         "día límite de entrega", choices=Weekday.choices, null=True, blank=True, db_column="dia_limite"
     )
+    same_week = models.BooleanField(
+        "el plazo vence en la misma semana", default=False, db_column="limite_misma_semana"
+    )
+    month_day = models.PositiveSmallIntegerField(
+        "día límite del mes siguiente", null=True, blank=True, db_column="dia_limite_mes"
+    )
     is_active = models.BooleanField("activa", default=True, db_column="activo")
     powerbi_view = models.CharField(
         "vista en Power BI", max_length=128, null=True, blank=True, db_column="vista_powerbi"
@@ -114,11 +120,32 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def delivery_rule(self):
+        """Regla general de entrega; una planta puede tener otra (ver CatalogRepository.delivery_rules)."""
+        from core.delivery_rules import DeliveryRule
+
+        return DeliveryRule.of(self)
+
 
 class PlantCategory(models.Model):
+    """Categoría que entrega una planta. Si frequency está vacía se usa la regla general de la categoría."""
+
     pk = models.CompositePrimaryKey("plant", "category")
     plant = models.ForeignKey(Plant, on_delete=models.DO_NOTHING, db_column="planta_id")
     category = models.ForeignKey(Category, on_delete=models.DO_NOTHING, db_column="categoria_id")
+    frequency = models.CharField(
+        "frecuencia", max_length=10, choices=Category.Frequency.choices, null=True, db_column="frecuencia"
+    )
+    deadline_day = models.PositiveSmallIntegerField(
+        "día límite de entrega", choices=Category.Weekday.choices, null=True, db_column="dia_limite"
+    )
+    same_week = models.BooleanField(
+        "el plazo vence en la misma semana", default=False, db_column="limite_misma_semana"
+    )
+    month_day = models.PositiveSmallIntegerField(
+        "día límite del mes siguiente", null=True, db_column="dia_limite_mes"
+    )
 
     class Meta:
         managed = False

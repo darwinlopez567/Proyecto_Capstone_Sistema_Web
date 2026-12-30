@@ -11,6 +11,7 @@ from apps.history.repositories import LoadHistoryRepository
 from apps.history.services.factory import history_service
 from core.decorators import module_permission_required
 from core.modules import Module
+from core.permissions import Role
 
 PAGE_SIZE = 20
 
@@ -27,6 +28,7 @@ def load_list(request):
         "page": page,
         "rows": history_service().describe(request.user, list(page.object_list)),
         "query": query.urlencode(),
+        "is_admin": request.user.role == Role.ADMIN,
     }
     return render(request, "history/index.html", context)
 

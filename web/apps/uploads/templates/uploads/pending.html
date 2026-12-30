@@ -33,7 +33,7 @@
         {% csrf_token %}
         <button type="submit" class="btn btn-outline btn-danger">Descartar carga</button>
       </form>
-      <form method="post" action="{% url 'uploads:execute' upload.file.pk %}" data-loading-form>
+      <form method="post" id="execute-form" action="{% url 'uploads:execute' upload.file.pk %}" data-loading-form>
         {% csrf_token %}
         <button type="submit" class="btn btn-primary" data-execute disabled><span class="spinner" aria-hidden="true"></span>Ejecutar</button>
       </form>
