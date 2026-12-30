@@ -427,6 +427,62 @@ jobs:
           planta.delete()
           print('Solicitudes de reapertura correctas')
           "
+      - name: Reproceso con otra versión de reglas en SQL Server
+        working-directory: web
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          python manage.py shell -c "
+          from datetime import date
+          from types import SimpleNamespace
+          from django.utils import timezone
+          from openpyxl import load_workbook
+          from apps.history.models import Reprocess, ReprocessLoad, ReprocessProblem, ReprocessRow
+          from apps.history.repositories import ReprocessRepository
+          from apps.history.services import ReprocessRunningError, ReprocessService
+          from apps.rules.models import RuleVersion
+          from apps.uploads.models import Load, LoadRow
+          from apps.users.models import User
+          from core.audit import get_audit_logger
+          from core.models import Category, Plant
+          from core.permissions import Role
+          admin = User.objects.create(email='reproceso@prueba.com', role=Role.ADMIN)
+          category = Category.objects.get(name='Pesticidas')
+          version = RuleVersion.objects.create(category=category, number=1, published_at=timezone.now())
+          load = Load.objects.create(plant_id=Plant.objects.first().pk, category_id=category.pk, user_id=admin.pk,
+              period_start=date(2025, 1, 6), period_end=date(2025, 1, 12), status='CON_ERRORES')
+          for number, valid in [(2, True), (3, False)]:
+              LoadRow.objects.create(load=load, number=number, data='{}', is_valid=valid)
+          elt = SimpleNamespace(compare_reprocess=lambda pk: None)
+          service = ReprocessService(ReprocessRepository(), elt, get_audit_logger())
+          item = service.options()[category.pk]
+          assert (item['rows'], item['loads'], item['plants'], len(item['versions'])) == (2, 1, 1, 1)
+          first = service.start(category, version, admin)
+          try:
+              service.start(category, version, admin)
+              raise SystemExit('Se empezaron dos reprocesos de la misma categoría')
+          except ReprocessRunningError:
+              pass
+          Reprocess.objects.filter(pk=first.pk).update(status='COMPARADO')
+          second = service.start(category, version, admin)
+          first.refresh_from_db()
+          assert first.status == 'DESCARTADO'
+          ReprocessLoad.objects.create(reprocess=second, load=load, rows=2, valid_before=1, valid_after=2,
+              warnings_before=0, warnings_after=0, rejected=0, recovered=1)
+          ReprocessRow.objects.create(reprocess=second, load=load, number=3, was_valid=False, reason='pH: vacío')
+          ReprocessProblem.objects.create(reprocess=second, column='pH', rule_type='rango', rows_before=1, rows_after=0)
+          assert ReprocessRepository().all().get(pk=second.pk).recovered_total == 1
+          assert service.comparison(second).total.valid_after == 2
+          assert load_workbook(service.export(second, admin)).active.max_row == 2
+          for model in (ReprocessLoad, ReprocessRow, ReprocessProblem):
+              model.objects.filter(reprocess=second).delete()
+          Reprocess.objects.filter(user=admin).delete()
+          LoadRow.objects.filter(load=load).delete()
+          load.delete()
+          version.delete()
+          admin.delete()
+          print('Reproceso correcto')
+          "
       - name: Prueba de integración del ELT
         working-directory: elt
         env:
