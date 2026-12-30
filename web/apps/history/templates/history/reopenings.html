@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% block title %}Reapertura de periodos{% endblock %}
+{% block page_title %}Reapertura de periodos{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reapertura de periodos</h1>
+    <p>Solicitudes para volver a cargar datos de un periodo que ya se cerró.</p>
+  </div>
+  {% if can_request %}
+    <a class="btn btn-primary" href="{% url 'history:reopening_create' %}">{% include "partials/icon.html" with name="plus" size=18 %}Pedir reapertura</a>
+  {% endif %}
+</div>
+
+<nav class="subtabs" aria-label="Estado de las solicitudes">
+  {% for value, label in tabs %}
+    <a class="subtab{% if value == status %} is-active{% endif %}" href="?{% if value %}estado={{ value }}{% endif %}"{% if value == status %} aria-current="page"{% endif %}>{{ label }}{% if value %}s{% endif %}</a>
+  {% endfor %}
+</nav>
+
+<section class="card table-card">
+  {% if requests %}
+  <div class="table-wrap">
+    <table class="table no-data-table">
+      <thead><tr><th>Planta y categoría</th><th>Periodo</th><th>Motivo</th><th>Pedida por</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for item in requests %}
+          <tr{% if item.status == "CANCELADA" %} class="is-muted"{% endif %}>
+            <td><span class="cell-main">{{ item.plant }}</span><span class="cell-sub">{{ item.category }}</span></td>
+            <td class="nowrap">{{ item.period_text }}</td>
+            <td class="reason">{{ item.reason }}</td>
+            <td><span class="cell-main">{{ item.user.get_full_name|default:item.user.email }}</span><span class="cell-sub nowrap">{{ item.created_at|date:"d/m/Y H:i" }}</span></td>
+            <td><span class="badge badge-{{ item.tone }}">{{ item.get_status_display }}</span>{% if item.resolved_at %}<span class="cell-sub nowrap">{{ item.resolved_at|date:"d/m/Y H:i" }}</span>{% endif %}</td>
+            <td>
+              <div class="actions">
+                {% if can_request and item.is_pending and item.user_id == user.pk %}
+                  <form method="post" action="{% url 'history:reopening_cancel' item.pk %}" data-confirm="Se cancelará la solicitud de {{ item.plant }}, {{ item.category }}, del {{ item.period_text }}. El periodo seguirá cerrado.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link" aria-label="Cancelar la solicitud de {{ item.plant }}, {{ item.category }}">Cancelar</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state"><p>{% if status %}No hay solicitudes en este estado.{% else %}Todavía no se ha pedido ninguna reapertura.{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

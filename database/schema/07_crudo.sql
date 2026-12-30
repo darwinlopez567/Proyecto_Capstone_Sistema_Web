@@ -2,6 +2,7 @@
 -- archivo          : archivos originales y de errores (en la BD, no en disco)
 -- carga            : cada carga de una planta/categoría/periodo y su estado
 -- periodo_sin_datos: periodos en los que una planta declaró que no tuvo datos y por qué
+-- solicitud_reapertura: pedidos para volver a abrir un periodo cerrado
 -- fila             : cada fila del Excel guardada como JSON, sin transformar
 USE CalidadPronaca;
 GO
@@ -127,4 +128,27 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_sin_datos_vigente')
     CREATE UNIQUE INDEX UX_sin_datos_vigente
         ON crudo.periodo_sin_datos(planta_id, categoria_id, periodo_inicio, periodo_fin)
         WHERE anulado_en IS NULL;
+GO
+-- Solicitudes para volver a abrir un periodo cerrado. Solo puede haber una pendiente por periodo.
+IF OBJECT_ID(N'crudo.solicitud_reapertura', N'U') IS NULL
+CREATE TABLE crudo.solicitud_reapertura (
+    solicitud_id   INT IDENTITY(1,1) CONSTRAINT PK_solicitud_reapertura PRIMARY KEY,
+    planta_id      INT NOT NULL CONSTRAINT FK_reapertura_planta REFERENCES config.planta(planta_id),
+    categoria_id   INT NOT NULL CONSTRAINT FK_reapertura_categoria REFERENCES config.categoria(categoria_id),
+    periodo_inicio DATE NOT NULL,
+    periodo_fin    DATE NOT NULL,
+    motivo         NVARCHAR(500) NOT NULL,
+    estado         VARCHAR(20) NOT NULL CONSTRAINT DF_reapertura_estado DEFAULT 'PENDIENTE'
+        CONSTRAINT CK_reapertura_estado CHECK (estado IN ('PENDIENTE', 'APROBADA', 'RECHAZADA', 'CANCELADA')),
+    usuario_id     INT NOT NULL,
+    creado_en      DATETIME2(0) NOT NULL CONSTRAINT DF_reapertura_creado DEFAULT SYSUTCDATETIME(),
+    resuelto_en    DATETIME2(0) NULL,
+    resuelto_por   INT NULL,
+    CONSTRAINT CK_reapertura_periodo CHECK (periodo_inicio <= periodo_fin)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_reapertura_pendiente')
+    CREATE UNIQUE INDEX UX_reapertura_pendiente
+        ON crudo.solicitud_reapertura(planta_id, categoria_id, periodo_inicio, periodo_fin)
+        WHERE estado = 'PENDIENTE';
 GO
