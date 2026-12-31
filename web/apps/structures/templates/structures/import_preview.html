@@ -18,10 +18,51 @@
   <div class="card stat tone-red"><strong>{{ changes.removed|length }}</strong><span>Ya no vienen</span></div>
 </div>
 
+{% if sql %}
+<div class="modal" id="sql-modal" role="dialog" aria-modal="true" aria-labelledby="sql-modal-title">
+  <div class="modal-card">
+    {% if sql.complete %}
+      <span class="modal-icon is-ok">{% include "partials/icon.html" with name="check-circle" size=24 %}</span>
+      <h2 id="sql-modal-title">Todas las columnas están conectadas</h2>
+      <p>Las {{ sql.fields|length }} columnas del Excel se conectan con su campo de la tabla SQL {{ sql.table }} y no sobra ninguna.</p>
+    {% else %}
+      <span class="modal-icon">{% include "partials/icon.html" with name="alert-circle" size=24 %}</span>
+      <h2 id="sql-modal-title">Hay columnas sin conectar</h2>
+      <p>{{ sql.fields|length }} columnas se conectan con la tabla SQL {{ sql.table }}.</p>
+      {% if sql.missing %}
+        <p><strong>Columnas del Excel sin campo ({{ sql.missing|length }}):</strong></p>
+        <ul class="tag-list modal-list">{% for name in sql.missing %}<li class="badge badge-red">{{ name }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if sql.unused %}
+        <p><strong>Campos del SQL sin columna en el Excel ({{ sql.unused|length }}):</strong></p>
+        <ul class="tag-list modal-list">{% for name in sql.unused %}<li class="badge badge-amber">{{ name }}</li>{% endfor %}</ul>
+      {% endif %}
+    {% endif %}
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" data-sql-close>Entendido</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <form method="post" action="{% url 'structures:column_import_apply' category.pk %}" data-loading-form>
   {% csrf_token %}
   {% if data.warnings %}
     <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<ul>{% for warning in data.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% if sql and not sql.complete %}
+  <section class="card card-body">
+    <h2 class="card-title">Conexión con la tabla SQL {{ sql.table }}</h2>
+    {% if sql.missing %}
+    <p class="muted">Estas columnas del Excel no encontraron su campo. Puede aplicarlas igual y elegir el campo en «Nombres para Power BI».</p>
+    <ul class="tag-list">{% for name in sql.missing %}<li class="badge badge-red">{{ name }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if sql.unused %}
+    <p class="muted">Campos de la tabla que no vienen en este Excel ({{ sql.unused|length }}).</p>
+    <ul class="tag-list">{% for name in sql.unused %}<li class="badge badge-amber">{{ name }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
   {% endif %}
 
   {% if changes.removed %}
@@ -93,4 +134,4 @@
   </div>
 </form>
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/sql-check.js' %}" defer></script>{% endblock %}

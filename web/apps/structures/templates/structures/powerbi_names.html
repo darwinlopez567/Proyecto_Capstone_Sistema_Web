@@ -25,23 +25,25 @@
     <div class="card-head">
       <div>
         <h2 class="card-title">Columnas</h2>
-        <p class="muted">Escriba cada nombre tal como lo usa el tablero (mayúsculas y guiones bajos incluidos). Las columnas de las versiones nuevas conservan estos nombres.</p>
+        <p class="muted">Escriba cada nombre tal como lo usa el tablero (mayúsculas y guiones bajos incluidos).{% if sql_table %} Al escribir se proponen los campos de la tabla SQL {{ sql_table }}.{% endif %} Las columnas de las versiones nuevas conservan estos nombres.</p>
       </div>
     </div>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>#</th><th>Columna en el Excel</th><th>Tipo</th><th>Nombre en Power BI</th></tr></thead>
+        <thead><tr><th>#</th><th>Columna en el Excel</th><th>Tipo</th><th>Nombre en Power BI</th><th>Campo SQL</th></tr></thead>
         <tbody>
           {% for column in columns %}
           <tr>
             <td class="muted">{{ column.order }}</td>
             <td><span class="cell-main">{{ column.name }}</span></td>
             <td class="nowrap">{{ column.get_data_type_display }}</td>
-            <td><input class="form-control" type="text" name="col_{{ column.pk }}" value="{{ column.current_name }}" maxlength="128" aria-label="Nombre en Power BI de {{ column.name }}"></td>
+            <td><input class="form-control" type="text" name="col_{{ column.pk }}" value="{{ column.current_name }}" maxlength="128"{% if sql_fields %} list="sql-fields"{% endif %} aria-label="Nombre en Power BI de {{ column.name }}"></td>
+            <td>{% if column.sql_field %}<span class="badge badge-green">Conectada</span>{% elif sql_fields %}<span class="badge badge-red">Sin campo</span>{% else %}<span class="muted">—</span>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+      {% if sql_fields %}<datalist id="sql-fields">{% for name in sql_fields %}<option value="{{ name }}">{% endfor %}</datalist>{% endif %}
     </div>
   </section>
 

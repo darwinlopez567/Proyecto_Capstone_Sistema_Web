@@ -9,6 +9,7 @@ from apps.structures.services.factory import powerbi_service
 from apps.structures.services.powerbi_names import default_column_name
 from apps.structures.services.powerbi_service import PowerBIError
 from apps.structures.services.powerbi_views import view_name
+from apps.structures.services.sql_fields import connect_columns, july_table
 from core.models import Category
 
 from .structures import can_configure
@@ -37,5 +38,18 @@ def powerbi_names(request, category_id):
         else:
             messages.success(request, "Se guardaron los nombres para Power BI.")
             return redirect("structures:draft", category_id=category.pk)
-    context = {"category": category, "draft": draft, "columns": columns, "view": view}
+    table = july_table(category)
+    connection = connect_columns(
+        category, [c.name for c in columns], {c.name: c.current_name for c in columns}
+    )
+    for column in columns:
+        column.sql_field = connection.fields.get(column.name) if connection else None
+    context = {
+        "category": category,
+        "draft": draft,
+        "columns": columns,
+        "view": view,
+        "sql_table": table[0] if table else "",
+        "sql_fields": table[1] if table else [],
+    }
     return render(request, "structures/powerbi_names.html", context)

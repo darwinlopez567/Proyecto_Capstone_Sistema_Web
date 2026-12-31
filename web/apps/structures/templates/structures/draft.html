@@ -24,6 +24,9 @@
     {% else %}
       <div class="alert alert-success">{% include "partials/icon.html" with name="check-circle" size=20 %}<p>La estructura está lista para publicarse.</p></div>
     {% endif %}
+    {% if review.sql_ok %}
+      <div class="alert alert-info">{% include "partials/icon.html" with name="check-circle" size=20 %}<p>{{ review.sql_ok }}</p></div>
+    {% endif %}
     {% if review.warnings %}
       <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<ul>{% for warning in review.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
     {% endif %}

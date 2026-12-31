@@ -161,17 +161,22 @@ def compare_with_columns(existing: list, detected: list[dict]) -> dict:
     }
 
 
-def merge_columns(existing: list, detected: list[dict]) -> list[dict]:
-    """Columnas finales en el orden del archivo; las que ya existían conservan su configuración."""
+def merge_columns(existing: list, detected: list[dict], sql_fields: dict | None = None) -> list[dict]:
+    """Columnas finales en el orden del archivo; las que ya existían conservan su configuración.
+
+    sql_fields trae el campo de la tabla SQL de julio de cada columna: ese es su nombre en Power BI.
+    """
     current = {c.name.casefold(): c for c in existing}
+    sql_fields = sql_fields or {}
     merged = []
     for item in detected:
         source = current.get(item["name"].casefold())
         if source is not None:
             fields = {"data_type": source.data_type, "role": source.role, "required": source.required}
-            fields["powerbi_name"] = source.powerbi_name or default_column_name(item["name"])
+            saved = source.powerbi_name
         else:
             fields = {"data_type": item["data_type"], "role": item["role"], "required": item["required"]}
-            fields["powerbi_name"] = default_column_name(item["name"])
+            saved = None
+        fields["powerbi_name"] = sql_fields.get(item["name"]) or saved or default_column_name(item["name"])
         merged.append({"name": item["name"], **fields})
     return merged

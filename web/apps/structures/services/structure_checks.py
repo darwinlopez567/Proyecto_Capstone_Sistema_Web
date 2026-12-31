@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from apps.structures.models import ColumnRole, DataType
 from core.models import Category
 
+from .sql_fields import connect_columns
+
 # Columnas numéricas que solo repiten la fecha; el servicio ELT usa el mismo criterio.
 CALENDAR_COLUMN = re.compile(r"(?:n[°º.]?\s*)?(?:año|mes|semana|día|dia)", re.IGNORECASE)
 DATE_ROLES = (ColumnRole.SAMPLING_DATE, ColumnRole.ANALYSIS_DATE)
@@ -16,6 +18,7 @@ DATE_ROLES = (ColumnRole.SAMPLING_DATE, ColumnRole.ANALYSIS_DATE)
 class StructureReview:
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    sql_ok: str = ""
 
     @property
     def can_publish(self) -> bool:
@@ -108,4 +111,39 @@ def review_structure(category: Category, columns: list, analyses: list) -> Struc
             review.warnings.append("Columnas C/NC sin análisis asociado: " + ", ".join(loose) + ".")
     if not any(c.required for c in columns):
         review.warnings.append("Ninguna columna es obligatoria.")
+    _check_sql(review, category, columns)
     return review
+
+
+def short_list(names: list[str], limit: int = 10) -> str:
+    shown = ", ".join(f"«{name}»" for name in names[:limit])
+    return shown + (f" y {len(names) - limit} más" if len(names) > limit else "")
+
+
+def _check_sql(review: StructureReview, category: Category, columns: list) -> None:
+    """Avisa qué columnas no se conectan con un campo de la tabla SQL de julio de la categoría."""
+    connection = connect_columns(
+        category, [c.name for c in columns], {c.name: c.powerbi_name for c in columns}
+    )
+    if connection is None:
+        return
+    table = connection.table
+    if connection.missing:
+        review.warnings.append(
+            f"Columnas sin campo en la tabla SQL {table}: {short_list(connection.missing)}. "
+            "Revise el nombre en el Excel o elija el campo en «Nombres para Power BI»."
+        )
+    if connection.unused:
+        review.warnings.append(
+            f"{len(connection.unused)} campos de la tabla SQL {table} no tienen columna: "
+            f"{short_list(connection.unused)}."
+        )
+    renamed = [
+        c.name for c in columns if c.name in connection.fields and c.powerbi_name != connection.fields[c.name]
+    ]
+    if renamed:
+        review.warnings.append(
+            f"Columnas con un nombre para Power BI distinto de su campo SQL: {short_list(renamed)}."
+        )
+    if connection.complete and not renamed:
+        review.sql_ok = f"Todas las columnas se conectan con su campo de la tabla SQL {table}."

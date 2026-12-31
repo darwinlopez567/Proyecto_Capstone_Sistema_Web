@@ -16,6 +16,7 @@ from core.revert import payload, snapshot
 from .header_import import compare_with_columns, merge_columns
 from .powerbi_names import default_column_name
 from .powerbi_views import PowerBIViews
+from .sql_fields import connect_columns, july_table, matching_field
 from .structure_checks import StructureReview, review_structure
 
 
@@ -139,7 +140,9 @@ class StructureService:
                 "a mano solo se agregan columnas nuevas."
             )
         self._check_column(draft, fields["name"], fields.get("role"))
-        fields.setdefault("powerbi_name", default_column_name(fields["name"]))
+        table = july_table(draft.category)
+        sql_field = matching_field(fields["name"], table[1]) if table else None
+        fields.setdefault("powerbi_name", sql_field or default_column_name(fields["name"]))
         column = self.repository.add_column(draft, **fields)
         self._log(admin, "editar_estructura", draft, new={"Agregó": describe_column(column)})
         return column
@@ -190,7 +193,11 @@ class StructureService:
         existing = list(self.repository.columns(draft))
         changes = compare_with_columns(existing, detected)
         with transaction.atomic():
-            self.repository.replace_columns(draft, merge_columns(existing, detected))
+            names = [item["name"] for item in detected]
+            saved = {c.name: c.powerbi_name for c in existing}
+            connection = connect_columns(draft.category, names, saved)
+            sql_fields = connection.fields if connection else {}
+            self.repository.replace_columns(draft, merge_columns(existing, detected, sql_fields))
             self.repository.save_settings(draft, **settings)
             created = [
                 self.repository.save_analysis(None, draft.category, **fields).name
