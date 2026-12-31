@@ -40,6 +40,8 @@ ACTIONS = {
     "descargar_reproceso": ("Descargó las filas de un reproceso", "blue"),
     "eliminar_original": ("Se borró un Excel ya reemplazado", "purple"),
     "configurar_cierre": ("Configuró el cierre y los archivos", "blue"),
+    "configurar_antes": ("Cambió los datos de antes del sistema", "blue"),
+    "marcar_patogenos": ("Cambió los análisis de patógenos", "blue"),
     "configurar_entregas": ("Configuró el calendario de entregas", "blue"),
     "crear_catalogo": ("Creó elemento de catálogo", "amber"),
     "editar_catalogo": ("Editó elemento de catálogo", "blue"),

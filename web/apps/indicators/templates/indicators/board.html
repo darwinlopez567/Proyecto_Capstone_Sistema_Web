@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Indicadores{% endblock %}
+{% block page_title %}Indicadores{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/indicators.css' %}">{% endblock %}
+{% block content %}
+<div data-indicators>
+  <nav class="page-tabs" aria-label="Tipos de indicadores">
+    {% for name, label in tabs %}
+      <a class="page-tab{% if name == tab %} is-active{% endif %}" href="{% url 'indicators:'|add:name %}{% if shared_query %}?{{ shared_query }}{% endif %}"{% if name == tab %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if is_empty %}
+    <section class="card empty-state"><p>Aún no hay datos. Los indicadores aparecen cuando se ejecuta la primera carga.</p></section>
+  {% else %}
+  <form method="get" class="indicators" data-indicator-filters>
+    {% include "indicators/_filters.html" with filters=filters %}
+    <div class="kpis">
+      {% for card in cards %}
+        <div class="card kpi">
+          <p>{{ card.title }}</p>
+          {% if card.value %}<strong>{{ card.value }}</strong>{% else %}<span class="kpi-empty">Aún no hay datos</span>{% endif %}
+          {% if card.note %}<span class="kpi-note{% if card.tone %} is-{{ card.tone }}{% endif %}">{% if card.tone == "ok" %}✓ {% elif card.tone == "warn" %}▲ {% elif card.tone == "bad" %}✕ {% endif %}{{ card.note }}</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="charts charts-{{ charts|length }}">
+      {% for chart in charts %}{% include "indicators/_chart.html" %}{% endfor %}
+    </div>
+    {% if analysis_charts %}
+    <h2 class="charts-title">Cumplimiento por análisis</h2>
+    {% include "indicators/_filters.html" with filters=analysis_filters %}
+    <div class="charts charts-pairs">
+      {% for chart in analysis_charts %}{% include "indicators/_chart.html" %}{% endfor %}
+    </div>
+    {% endif %}
+    <noscript><button type="submit" class="btn btn-secondary">Ver</button></noscript>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/charts.js' %}" defer></script><script src="{% static 'js/indicators.js' %}" defer></script>{% endblock %}

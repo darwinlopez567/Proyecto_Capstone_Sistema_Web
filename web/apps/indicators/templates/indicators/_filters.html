@@ -1,0 +1,16 @@
+<div class="card filters">
+  {% for filter in filters %}
+    <div class="form-group">
+      {% if filter.fixed %}
+        <span class="form-label">{{ filter.label }}</span>
+        <span class="form-control filter-fixed">{{ filter.fixed }}</span>
+      {% else %}
+        <label class="form-label" for="filter-{{ filter.name }}">{{ filter.label }}</label>
+        <select class="form-control" name="{{ filter.name }}" id="filter-{{ filter.name }}">
+          {% if filter.all_label %}<option value="">{{ filter.all_label }}</option>{% endif %}
+          {% for value, text in filter.options %}<option value="{{ value|stringformat:'d' }}"{% if value == filter.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>

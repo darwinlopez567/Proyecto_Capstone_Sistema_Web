@@ -52,6 +52,13 @@ MENU = [
                 Action.CONFIGURE,
             ),
             MenuItem("Cierre y archivos", "monitoring:settings", "lock", Module.MONITORING, Action.CONFIGURE),
+            MenuItem(
+                "Datos para indicadores",
+                "indicators:settings",
+                "chart",
+                Module.INDICATORS,
+                Action.CONFIGURE,
+            ),
             MenuItem("Usuarios y permisos", "users:index", "users", Module.USERS),
             MenuItem("Trazabilidad", "audit:index", "shield", Module.AUDIT),
         ],
