@@ -18,10 +18,12 @@ def test_menu_only_shows_registered_routes(make_user):
         "Carga y ejecución ELT",
         "Archivos con errores",
         "Histórico y reproceso",
+        "Indicadores",
         "Estructuras",
         "Reglas de validación",
         "Calendario de entregas",
         "Cierre y archivos",
+        "Datos para indicadores",
         "Usuarios y permisos",
         "Trazabilidad",
     ]
