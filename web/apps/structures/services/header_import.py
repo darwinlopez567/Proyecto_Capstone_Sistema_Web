@@ -164,7 +164,7 @@ def compare_with_columns(existing: list, detected: list[dict]) -> dict:
 def merge_columns(existing: list, detected: list[dict], sql_fields: dict | None = None) -> list[dict]:
     """Columnas finales en el orden del archivo; las que ya existían conservan su configuración.
 
-    sql_fields trae el campo de la tabla SQL de julio de cada columna: ese es su nombre en Power BI.
+    sql_fields trae el campo de la tabla SQL de julio de cada columna: se guarda como su campo.
     """
     current = {c.name.casefold(): c for c in existing}
     sql_fields = sql_fields or {}

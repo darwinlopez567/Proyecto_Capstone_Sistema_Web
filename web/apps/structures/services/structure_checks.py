@@ -131,7 +131,7 @@ def _check_sql(review: StructureReview, category: Category, columns: list) -> No
     if connection.missing:
         review.warnings.append(
             f"Columnas sin campo en la tabla SQL {table}: {short_list(connection.missing)}. "
-            "Revise el nombre en el Excel o elija el campo en «Nombres para Power BI»."
+            "Revise el nombre en el Excel o elija el campo en «Conexión Excel con SQL»."
         )
     if connection.unused:
         review.warnings.append(
@@ -143,7 +143,8 @@ def _check_sql(review: StructureReview, category: Category, columns: list) -> No
     ]
     if renamed:
         review.warnings.append(
-            f"Columnas con un nombre para Power BI distinto de su campo SQL: {short_list(renamed)}."
+            f"Columnas que aún no guardan su campo SQL: {short_list(renamed)}. "
+            "Guárdelas en «Conexión Excel con SQL»."
         )
     if connection.complete and not renamed:
         review.sql_ok = f"Todas las columnas se conectan con su campo de la tabla SQL {table}."

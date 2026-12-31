@@ -27,7 +27,7 @@ def quote_text(text: str) -> str:
 
 
 def view_name(category: Category) -> str:
-    """Vista elegida; si no hay, la tabla de julio de la categoría, para que Power BI la encuentre."""
+    """Vista elegida; si no hay, la tabla de julio de la categoría, con los nombres del modelo de julio."""
     if category.powerbi_view:
         return category.powerbi_view
     table = july_table(category)

@@ -1,55 +1,78 @@
 {% extends "layouts/app.html" %}
-{% block title %}Nombres para Power BI · {{ category.name }}{% endblock %}
+{% block title %}Conexión Excel con SQL · {{ category.name }}{% endblock %}
 {% block page_title %}Estructuras{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
     <a class="back-link" href="{% url 'structures:draft' category.pk %}">{% include "partials/icon.html" with name="arrow-left" size=16 %}Volver al borrador</a>
-    <h1>Nombres para Power BI · {{ category.name }}</h1>
-    <p>Versión {{ draft.number }}. El tablero lee la vista <strong>dbo.{{ view }}</strong>, con una columna por cada columna del Excel.</p>
+    <h1>Conexión Excel con SQL · {{ category.name }}</h1>
+    <p>Versión {{ draft.number }}. Cada columna del Excel se guarda en un campo de la tabla <strong>dbo.{{ view }}</strong>.</p>
   </div>
 </div>
 
 <form method="post" novalidate data-loading-form>
   {% csrf_token %}
+  {% if sql_table %}
+  <div class="stats">
+    <div class="card stat"><strong>{{ columns|length }}</strong><span>Columnas del Excel</span></div>
+    <div class="card stat tone-blue"><strong>{{ connected }}</strong><span>Conectadas</span></div>
+    <div class="card stat tone-red"><strong>{{ missing }}</strong><span>Sin campo</span></div>
+    <div class="card stat tone-amber"><strong>{{ unused|length }}</strong><span>Campos del SQL sin columna</span></div>
+  </div>
+  {% if unused %}
   <section class="card card-body">
-    <h2 class="card-title">Vista de la categoría</h2>
-    <p class="muted card-intro">Use el mismo nombre de la tabla que tenía el tablero, por ejemplo Antibioticos o Fisico_Quimico. Si ya hay una versión vigente, el cambio se aplica al guardar.</p>
+    <h2 class="card-title">Campos de la tabla {{ sql_table }} sin columna</h2>
+    <p class="muted">No vienen en esta estructura. Si una planta los llena, agregue la columna con el mismo nombre del Excel.</p>
+    <ul class="tag-list">{% for name in unused %}<li class="badge badge-amber">{{ name }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% else %}
+  <section class="card card-body">
+    <h2 class="card-title">Tabla SQL de la categoría</h2>
+    <p class="muted card-intro">Esta categoría no tiene tabla en el modelo de julio. Escriba el nombre de la tabla y de cada campo (sin tildes, con guiones bajos). Si ya hay una versión vigente, el cambio se aplica al guardar.</p>
     <div class="form-group">
-      <label class="form-label" for="view">Nombre de la vista</label>
+      <label class="form-label" for="view">Nombre de la tabla SQL</label>
       <input class="form-control" type="text" id="view" name="view" value="{{ view }}" maxlength="128" required>
     </div>
   </section>
+  {% endif %}
 
   <section class="card table-card">
     <div class="card-head">
       <div>
         <h2 class="card-title">Columnas</h2>
-        <p class="muted">Escriba cada nombre tal como lo usa el tablero (mayúsculas y guiones bajos incluidos).{% if sql_table %} Al escribir se proponen los campos de la tabla SQL {{ sql_table }}.{% endif %} Las columnas de las versiones nuevas conservan estos nombres.</p>
+        <p class="muted">{% if sql_table %}Elija el campo de la tabla {{ sql_table }} de cada columna. El sistema ya propone el que tiene el mismo nombre, aunque cambien mayúsculas, tildes o paréntesis.{% else %}Las columnas de las versiones nuevas conservan estos nombres.{% endif %}</p>
       </div>
     </div>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>#</th><th>Columna en el Excel</th><th>Tipo</th><th>Nombre en Power BI</th><th>Campo SQL</th></tr></thead>
+        <thead><tr><th>#</th><th>Columna del Excel</th><th>Campo SQL</th>{% if sql_table %}<th>Estado</th>{% endif %}</tr></thead>
         <tbody>
           {% for column in columns %}
           <tr>
             <td class="muted">{{ column.order }}</td>
-            <td><span class="cell-main">{{ column.name }}</span></td>
-            <td class="nowrap">{{ column.get_data_type_display }}</td>
-            <td><input class="form-control" type="text" name="col_{{ column.pk }}" value="{{ column.current_name }}" maxlength="128"{% if sql_fields %} list="sql-fields"{% endif %} aria-label="Nombre en Power BI de {{ column.name }}"></td>
-            <td>{% if column.sql_field %}<span class="badge badge-green">Conectada</span>{% elif sql_fields %}<span class="badge badge-red">Sin campo</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td><span class="cell-main">{{ column.name }}</span><span class="muted"> · {{ column.get_data_type_display }}</span></td>
+            {% if sql_table %}
+            <td>
+              <select class="form-control" name="col_{{ column.pk }}" aria-label="Campo SQL de {{ column.name }}">
+                <option value="">Sin campo</option>
+                {% for name in sql_fields %}<option value="{{ name }}"{% if name == column.sql_field %} selected{% endif %}>{{ name }}</option>{% endfor %}
+              </select>
+            </td>
+            <td>{% if column.sql_field %}<span class="badge badge-green">Conectada</span>{% else %}<span class="badge badge-red">Sin campo</span>{% endif %}</td>
+            {% else %}
+            <td><input class="form-control" type="text" name="col_{{ column.pk }}" value="{{ column.current_name }}" maxlength="128" aria-label="Campo SQL de {{ column.name }}"></td>
+            {% endif %}
           </tr>
           {% endfor %}
         </tbody>
       </table>
-      {% if sql_fields %}<datalist id="sql-fields">{% for name in sql_fields %}<option value="{{ name }}">{% endfor %}</datalist>{% endif %}
     </div>
   </section>
 
   <div class="form-actions page-actions">
     <a class="btn btn-outline" href="{% url 'structures:draft' category.pk %}">Cancelar</a>
-    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Guardar nombres</span></button>
+    <button type="submit" class="btn btn-primary"><span class="spinner" aria-hidden="true"></span><span>Guardar conexión</span></button>
   </div>
 </form>
 {% endblock %}

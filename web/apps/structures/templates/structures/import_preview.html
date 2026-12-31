@@ -55,7 +55,7 @@
   <section class="card card-body">
     <h2 class="card-title">Conexión con la tabla SQL {{ sql.table }}</h2>
     {% if sql.missing %}
-    <p class="muted">Estas columnas del Excel no encontraron su campo. Puede aplicarlas igual y elegir el campo en «Nombres para Power BI».</p>
+    <p class="muted">Estas columnas del Excel no encontraron su campo. Puede aplicarlas igual y elegir el campo en «Conexión Excel con SQL».</p>
     <ul class="tag-list">{% for name in sql.missing %}<li class="badge badge-red">{{ name }}</li>{% endfor %}</ul>
     {% endif %}
     {% if sql.unused %}

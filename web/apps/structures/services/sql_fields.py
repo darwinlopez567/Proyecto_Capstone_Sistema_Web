@@ -1,6 +1,6 @@
 # Conexión de las columnas de la estructura con los campos de la tabla SQL de julio de su
-# categoría (script «Script Base de Datos.sql»). El nombre del campo es el que usa la vista
-# de Power BI, así el tablero existente encuentra cada dato.
+# categoría (script «Script Base de Datos.sql»). La vista dbo de la categoría usa esos
+# mismos nombres de campo.
 
 import json
 import re
@@ -32,7 +32,7 @@ def field_key(text: str) -> str:
 
 
 def july_table(category) -> tuple[str, list[str]] | None:
-    """Tabla de julio de la categoría: la de su vista de Power BI o la que empieza con su nombre.
+    """Tabla de julio de la categoría: la de su vista o la que empieza con su nombre.
 
     «Metales pesados» es «Metales_Pesados_y_Minerales» y «Físico-químico» es «Fisico_Quimico».
     """
@@ -82,7 +82,7 @@ class SqlConnection:
 def connect_columns(category, names: list[str], current: dict | None = None) -> SqlConnection | None:
     """Une cada columna con un campo de la tabla de julio de la categoría.
 
-    current trae el nombre para Power BI ya guardado de cada columna: si es un campo de la
+    current trae el campo ya guardado de cada columna: si es un campo de la
     tabla, se respeta. None si la categoría no tiene tabla en el script de julio.
     """
     table = july_table(category)
