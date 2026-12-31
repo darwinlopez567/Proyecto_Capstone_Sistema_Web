@@ -26,7 +26,8 @@ class SqlLoadRepository(LoadRepository):
         # El UPDATE decide quién ejecuta: un segundo clic no encuentra cargas por tomar.
         claimed = self._db.execute(
             text("""
-            UPDATE crudo.carga SET estado = 'PROCESANDO', avance = 0, mensaje = 'En espera'
+            UPDATE crudo.carga SET estado = 'PROCESANDO', avance = 0, mensaje = 'En espera',
+                iniciado_en = SYSUTCDATETIME()
             OUTPUT INSERTED.carga_id
             WHERE archivo_original_id = :file AND estado IN ('PENDIENTE', 'FALLIDA')"""),
             {"file": file_id},

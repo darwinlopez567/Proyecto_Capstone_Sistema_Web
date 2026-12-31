@@ -4,10 +4,11 @@ from apps.monitoring.repositories import ScheduleRepository
 from apps.uploads.services.factory import delivery_service, no_data_service
 from core.audit import get_audit_logger
 from core.repositories import CatalogRepository
+from core.services.settings import SettingsService
+from core.system_settings import CLOSING
 
 from .board import BoardService
 from .schedules import ScheduleService
-from .settings import SettingsService
 
 
 def schedule_service() -> ScheduleService:
@@ -19,4 +20,4 @@ def board_service() -> BoardService:
 
 
 def settings_service() -> SettingsService:
-    return SettingsService(get_audit_logger())
+    return SettingsService(CLOSING, get_audit_logger())

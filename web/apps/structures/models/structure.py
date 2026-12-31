@@ -124,6 +124,7 @@ class Analysis(models.Model):
         db_column="columna_cumplimiento",
     )
     is_active = models.BooleanField("activo", default=True, db_column="activo")
+    is_pathogen = models.BooleanField("es patógeno", default=False, db_column="es_patogeno")
 
     class Meta:
         managed = False

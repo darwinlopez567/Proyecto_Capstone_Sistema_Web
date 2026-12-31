@@ -226,3 +226,7 @@ CREATE TABLE crudo.reproceso_fila (
     CONSTRAINT UQ_reproceso_fila UNIQUE (reproceso_id, carga_id, numero_fila)
 );
 GO
+-- Hora en que empezó la ejecución: con procesado_en da la demora de la consolidación.
+IF COL_LENGTH(N'crudo.carga', N'iniciado_en') IS NULL
+    ALTER TABLE crudo.carga ADD iniciado_en DATETIME2(0) NULL;
+GO

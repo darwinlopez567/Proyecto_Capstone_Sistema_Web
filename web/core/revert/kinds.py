@@ -290,15 +290,17 @@ class ScheduleKind(Kind):
 
 
 class SettingsKind(Kind):
-    """Parámetros de la pantalla «Cierre y archivos»."""
+    """Parámetros de una pantalla de configuración (pk = grupo)."""
 
-    label = "Cierre y archivos"
+    label = "Configuración"
+
+    def _group(self, pk):
+        from core.system_settings import GROUPS
+
+        return GROUPS[pk]
 
     def capture(self, pk):
-        from core.parameters import get_int_parameter
-        from core.system_settings import SETTINGS
-
-        return {key: get_int_parameter(key, setting.default) for key, setting in SETTINGS.items()}
+        return self._group(pk).current()
 
     def restore(self, pk, data):
         from core.parameters import save_parameters
@@ -306,9 +308,37 @@ class SettingsKind(Kind):
         save_parameters(data)
 
     def describe(self, data):
-        from core.system_settings import describe
+        from core.system_settings import GROUPS
 
-        return describe(data)
+        group = next(group for group in GROUPS.values() if group.settings.keys() >= data.keys())
+        return group.describe(data)
+
+    def title(self, pk):
+        return self._group(pk).title
+
+
+class PathogensKind(Kind):
+    """Análisis marcados como patógenos."""
+
+    label = "Análisis de patógenos"
+
+    def _model(self):
+        from apps.structures.models import Analysis
+
+        return Analysis
+
+    def capture(self, pk):
+        marked = self._model().objects.filter(is_pathogen=True)
+        return {"analisis": sorted(marked.values_list("pk", flat=True))}
+
+    @transaction.atomic
+    def restore(self, pk, data):
+        analyses = self._model().objects
+        analyses.exclude(pk__in=data["analisis"]).filter(is_pathogen=True).update(is_pathogen=False)
+        analyses.filter(pk__in=data["analisis"]).update(is_pathogen=True)
+
+    def describe(self, data):
+        return {self.label: _names(self._model(), data["analisis"])}
 
     def title(self, pk):
         return self.label
@@ -324,4 +354,5 @@ KINDS: dict[str, Kind] = {
     "reglas": VersionKind("reglas"),
     "entregas": ScheduleKind(),
     "configuracion": SettingsKind(),
+    "patogenos": PathogensKind(),
 }

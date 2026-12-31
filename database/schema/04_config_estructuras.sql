@@ -63,3 +63,12 @@ CREATE TABLE config.analisis (
     CONSTRAINT UQ_analisis_categoria_nombre UNIQUE (categoria_id, nombre)
 );
 GO
+-- Análisis de patógenos, para su indicador. Los más comunes quedan marcados al crear la columna.
+IF COL_LENGTH(N'config.analisis', N'es_patogeno') IS NULL
+BEGIN
+    ALTER TABLE config.analisis ADD es_patogeno BIT NOT NULL CONSTRAINT DF_analisis_patogeno DEFAULT 0;
+    EXEC(N'UPDATE config.analisis SET es_patogeno = 1
+        WHERE nombre LIKE N''%salmonella%'' OR nombre LIKE N''%listeria%'' OR nombre LIKE N''%monocytogenes%''
+            OR nombre LIKE N''%e. coli%'' OR nombre LIKE N''%e.coli%'' OR nombre LIKE N''%escherichia%''');
+END;
+GO

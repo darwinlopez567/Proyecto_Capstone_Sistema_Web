@@ -35,6 +35,7 @@ class Load(models.Model):
     warning_rows = models.IntegerField("filas con advertencia", null=True, db_column="filas_con_advertencia")
     progress = models.PositiveSmallIntegerField("avance", default=0, db_column="avance")
     message = models.CharField("mensaje", max_length=1000, null=True, db_column="mensaje")
+    started_at = models.DateTimeField("inicio de la ejecución", null=True, db_column="iniciado_en")
     processed_at = models.DateTimeField("fecha de ejecución", null=True, db_column="procesado_en")
 
     reprocessed_at = models.DateTimeField("fecha de reproceso", null=True, db_column="reprocesado_en")
