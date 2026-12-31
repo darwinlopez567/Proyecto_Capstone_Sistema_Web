@@ -9,7 +9,10 @@
     <p>Suba el Excel de una categoría y elija qué datos se van a ejecutar.</p>
   </div>
   {% if can_execute %}
-    <a class="btn btn-primary" href="{% url 'uploads:create' %}">{% include "partials/icon.html" with name="upload" size=18 %}Nueva carga</a>
+    <div class="header-actions">
+      <a class="btn btn-outline" href="{% url 'uploads:no_data_create' %}">No hay datos</a>
+      <a class="btn btn-primary" href="{% url 'uploads:create' %}">{% include "partials/icon.html" with name="upload" size=18 %}Nueva carga</a>
+    </div>
   {% endif %}
 </div>
 
@@ -67,6 +70,18 @@
       </tbody>
     </table>
   </div>
+</section>
+{% endif %}
+{% if periods %}
+<section class="card table-card section-gap">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Periodos sin datos</h2>
+      <p class="muted">Las últimas declaraciones, con su motivo. No cuentan como entregas faltantes.</p>
+    </div>
+    <a href="{% url 'uploads:no_data' %}">Ver todos</a>
+  </div>
+  {% include "uploads/_no_data_table.html" %}
 </section>
 {% endif %}
 {% endblock %}

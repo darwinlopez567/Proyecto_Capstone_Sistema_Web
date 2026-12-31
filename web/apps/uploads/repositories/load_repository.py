@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Max
 
-from apps.uploads.models import Load
+from apps.uploads.models import Load, LoadRow
 from core.models import FileRecord
 from core.permissions import Role
 
@@ -58,6 +58,19 @@ class LoadRepository:
         groups = loads.exclude(status=Load.Status.PENDING).order_by().values("original_file_id")
         latest = groups.annotate(last=Max("id")).order_by("-last")[:limit]
         return [row["original_file_id"] for row in latest]
+
+    def current_days(self, plant_ids: list[int], category_id: int) -> list[dict]:
+        """Filas válidas y vigentes por carga y fecha de muestreo."""
+        rows = LoadRow.objects.filter(
+            load__plant_id__in=plant_ids,
+            load__category_id=category_id,
+            load__is_current=True,
+            is_current=True,
+            is_valid=True,
+            sampled_on__isnull=False,
+        )
+        fields = ("load_id", "load__plant_id", "load__user_id", "load__created_at", "sampled_on")
+        return list(rows.values(*fields).annotate(total=Count("id")).order_by())
 
     def files(self, file_ids: set[int]) -> dict[int, FileRecord]:
         """Datos de los archivos sin traer su contenido."""

@@ -13,6 +13,7 @@ from app.repositories.sql import SqlUnitOfWork, create_db_engine
 from app.services.excel_reader import ExcelReader
 from app.services.file_checker import FileChecker
 from app.services.load_processor import LoadProcessor
+from app.services.reprocessor import Reprocessor
 from tests.factories import excel_bytes
 
 pytestmark = [
@@ -227,6 +228,92 @@ def test_verifica_una_carga_pendiente_sin_guardar_nada(engine):
         rows = db.execute(text("SELECT COUNT(*) FROM crudo.fila WHERE carga_id = :id"), {"id": load_id})
         assert rows.scalar_one() == 0
         db.execute(text("DELETE FROM crudo.carga WHERE carga_id = :id"), {"id": load_id})
+
+
+def create_rules(engine, category: int, maximum: int) -> int:
+    """Versión de reglas vigente con un solo rango para la aflatoxina."""
+    with engine.begin() as db:
+        params = {"c": category, "p": f'{{"maximo": {maximum}}}'}
+        db.execute(text("UPDATE config.regla_version SET vigente = 0 WHERE categoria_id = :c"), params)
+        version = db.execute(
+            text("""
+            INSERT INTO config.regla_version (categoria_id, version, vigente, publicada_en)
+            OUTPUT INSERTED.regla_version_id
+            SELECT :c, ISNULL(MAX(version), 0) + 1, 1, SYSDATETIME() FROM config.regla_version
+            WHERE categoria_id = :c"""),
+            params,
+        ).scalar_one()
+        db.execute(
+            text("""
+            INSERT INTO config.regla (regla_version_id, tipo, columnas, parametros, severidad, mensaje)
+            VALUES (:v, 'rango', N'["AFLATOXINA (ppb)"]', :p, 'ERROR', '')"""),
+            params | {"v": version},
+        )
+    return version
+
+
+def reprocess(engine, category: int, version: int) -> tuple:
+    """Compara y aplica; devuelve lo comparado de cada carga y el estado final."""
+    with engine.begin() as db:
+        ident = db.execute(
+            text("""
+            INSERT INTO crudo.reproceso (categoria_id, regla_version_id, usuario_id)
+            OUTPUT INSERTED.reproceso_id VALUES (:c, :v, 1)"""),
+            {"c": category, "v": version},
+        ).scalar_one()
+    service = Reprocessor(lambda: SqlUnitOfWork(engine), ValidationEngine(registry))
+    service.compare(service.claim_comparison(ident))
+    service.apply(service.claim_application(ident))
+    with engine.connect() as db:
+        rows = db.execute(
+            text("""
+            SELECT carga_id, validas_antes, validas_despues, recuperadas, rechazadas_nuevas
+            FROM crudo.reproceso_carga WHERE reproceso_id = :id"""),
+            {"id": ident},
+        ).all()
+        status = db.execute(
+            text("SELECT estado FROM crudo.reproceso WHERE reproceso_id = :id"), {"id": ident}
+        ).scalar_one()
+    return {row[0]: tuple(row[1:]) for row in rows}, status
+
+
+def test_reprocesa_los_datos_guardados_con_otra_version_de_reglas(engine):
+    category, content = micotoxinas_file(engine)
+    sheet = ExcelReader().read(content)
+    headers = [c for c in sheet.columns if c != "__fila__"]
+    values = dict(zip(headers, sheet[headers].iloc[0], strict=True))
+    day = "F. INGRESO muestreo / solicitud"
+    rows = [list((values | {day: "10/07/2024", "AFLATOXINA (ppb)": n}).values()) for n in (4, 7, 30)]
+    strict = create_rules(engine, category, 5)
+    load = create_load(engine, category, excel_bytes(rows, headers), ("2024-07-01", "2024-07-31"))
+    run(engine, load)
+    assert state(engine, load)[:4] == ("CON_ERRORES", True, 3, 1)
+
+    wide = create_rules(engine, category, 10)
+    results, status = reprocess(engine, category, wide)
+    assert status == "APLICADO" and results[load] == (1, 2, 1, 0)
+    assert state(engine, load)[:4] == ("CON_ERRORES", True, 3, 2)
+    assert len(current_facts(engine, load)) == 4
+
+    # Volver a la versión anterior deja los datos como estaban.
+    results, status = reprocess(engine, category, strict)
+    assert status == "APLICADO" and results[load] == (2, 1, 0, 1)
+    assert state(engine, load)[:4] == ("CON_ERRORES", True, 3, 1)
+    assert len(current_facts(engine, load)) == 2
+
+    # Una carga nueva retira también las filas rechazadas, para que no vuelvan en otro reproceso.
+    week = create_load(engine, category, excel_bytes(rows[1:2], headers), ("2024-07-08", "2024-07-14"))
+    with engine.begin() as db:
+        db.execute(
+            text("UPDATE config.regla_version SET vigente = 0 WHERE categoria_id = :c"), {"c": category}
+        )
+    run(engine, week)
+    assert state(engine, load)[1] is False
+    results, _ = reprocess(engine, category, wide)
+    assert load not in results and results[week] == (1, 1, 0, 0)
+    with engine.begin() as db:
+        # La prueba de las vistas espera solo la fila de mayo.
+        db.execute(text("UPDATE crudo.carga SET vigente = 0 WHERE carga_id = :id"), {"id": week})
 
 
 def create_index_structure(engine) -> int:

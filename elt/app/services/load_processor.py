@@ -9,17 +9,15 @@ import pandas as pd
 from app.domain.dates import parse_date
 from app.domain.models import CategoryConfig, Severity, StructureNotReadyError, Violation
 from app.domain.rules.base import ROW_NUMBER
-from app.domain.selection import fold
-from app.domain.transform import CleanData, to_long_format
+from app.domain.transform import CleanData
 from app.domain.validation import ValidationEngine
-from app.domain.values import clean_text, without_no_data
 from app.repositories.interfaces import LoadInfo, LoadResult, RawRow, UnitOfWork
-from app.services.error_report import build_error_report
+from app.services.error_report import XLSX, build_error_report
 from app.services.excel_reader import ExcelReader
 from app.services.file_checker import FileCheck, FileInspection, Notice, inspect
+from app.services.row_evaluation import evaluate, rows_with_errors
 
 logger = logging.getLogger(__name__)
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FAILED_MESSAGE = (
     "Ocurrió un error interno. No se guardó nada de esta carga y los datos anteriores no cambiaron."
 )
@@ -86,14 +84,9 @@ class LoadProcessor:
                 return
             progress(0, "Revisando las reglas")
             raw = inspection.data[inspection.data[ROW_NUMBER].isin(rows)]
-            data = without_no_data(raw)
-            violations = self._engine.validate(data, config).violations
-            violations += _wrong_plant(data, config, load, violations)
-            valid = data[~data[ROW_NUMBER].isin(_rows_with_errors(violations))]
-            clean, transform_errors = to_long_format(valid, config)
-            violations += transform_errors
+            result = evaluate(self._engine, raw, config, load.plant_name)
             progress(0.5, "Guardando los datos")
-            self._save(load, config, file_name, raw, clean, violations)
+            self._save(load, config, file_name, raw, result.clean, result.violations)
         except Exception:
             logger.exception("Falló la ejecución de la carga %s", load.load_id)
             self._finish_all([load], LoadResult("FALLIDA", message=FAILED_MESSAGE))
@@ -107,7 +100,7 @@ class LoadProcessor:
         clean: CleanData,
         violations: list[Violation],
     ) -> None:
-        rejected = _rows_with_errors(violations)
+        rejected = rows_with_errors(violations)
         rows = _raw_rows(raw, config, rejected)
         valid_rows = {row.number for row in rows if row.is_valid}
         warnings = {v.row for v in violations if v.severity == Severity.WARNING} & valid_rows
@@ -154,30 +147,6 @@ class LoadProcessor:
             for load in loads:
                 uow.loads.finish(load.load_id, result)
                 uow.audit.log(load.user_id, "procesar_carga", str(load.load_id), _summary(result))
-
-
-def _rows_with_errors(violations: list[Violation]) -> set[int]:
-    return {v.row for v in violations if v.severity == Severity.ERROR and v.row is not None}
-
-
-def _wrong_plant(
-    data: pd.DataFrame, config: CategoryConfig, load: LoadInfo, violations: list[Violation]
-) -> list[Violation]:
-    """Filas cuya planta no se reconoce, si ninguna regla configurada las marcó."""
-    column = config.column_by_role("PLANTA")
-    reported = {v.row for v in violations if v.column == column and v.severity == Severity.ERROR}
-    return [
-        Violation(
-            int(row),
-            column,
-            Severity.ERROR,
-            "La planta no es la de la carga",
-            clean_text(value) or None,
-            f"Escriba {load.plant_name}",
-        )
-        for row, value in zip(data[ROW_NUMBER], data[column], strict=True)
-        if row not in reported and fold(value) != fold(load.plant_name)
-    ]
 
 
 def _raw_value(value):

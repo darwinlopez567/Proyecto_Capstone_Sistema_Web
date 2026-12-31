@@ -2,7 +2,7 @@ import zipfile
 
 from django import forms
 
-from apps.uploads.services import UploadLimits, UploadScope
+from apps.uploads.services import ClosedPeriods, UploadLimits, UploadScope
 from core.forms import StyledFormMixin
 from core.models import Category, Plant
 from core.parameters import get_int_parameter
@@ -51,12 +51,15 @@ class UploadForm(StyledFormMixin, forms.Form):
         widget=forms.FileInput(attrs={"accept": ",".join(EXTENSIONS)}),
     )
 
-    def __init__(self, *args, scope: UploadScope, limits: UploadLimits, **kwargs):
+    def __init__(self, *args, scope: UploadScope, limits: UploadLimits, closed: ClosedPeriods, **kwargs):
         super().__init__(*args, **kwargs)
         self.scope = scope
         self.limits = limits
+        self.closed = closed
         data = self.data if self.is_bound else None
-        self.ranges = range_formset(data, count=limits.max_ranges, max_months=limits.max_months)
+        self.ranges = range_formset(
+            data, count=limits.max_ranges, max_months=limits.max_months, first=self.initial.get("range")
+        )
         self.max_mb = get_int_parameter("tamano_max_archivo_mb", 50)
         self.fields["plants"].queryset = Plant.objects.filter(pk__in=[p.pk for p in scope.plants])
         self.fields["category"].queryset = Category.objects.filter(pk__in=[c.pk for c in scope.categories])
@@ -95,6 +98,7 @@ class UploadForm(StyledFormMixin, forms.Form):
                 self._check_historic(data["plants"], category)
         if not data["is_historic"]:
             self._check_ranges(data, mode)
+            self._check_closed(data)
         return data
 
     def _check_historic(self, plants, category) -> None:
@@ -105,6 +109,12 @@ class UploadForm(StyledFormMixin, forms.Form):
                 f"{', '.join(used_up)} ya usó sus {self.limits.max_historic} cargas históricas de esta "
                 "categoría. Use un rango de fechas o pida al administrador que cargue el histórico.",
             )
+
+    def _check_closed(self, data: dict) -> None:
+        if data.get("category") and data.get("plants") and data.get("ranges"):
+            problem = self.closed.problem(data["plants"], data["category"], data["ranges"])
+            if problem:
+                self.add_error("mode", problem)
 
     def _check_ranges(self, data: dict, mode: str) -> None:
         """Con un solo rango se usa el primero, aunque haya otros escritos."""

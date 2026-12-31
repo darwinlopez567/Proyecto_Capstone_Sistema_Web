@@ -1,0 +1,10 @@
+{% if reprocess.is_running %}
+<section class="card card-body" data-running>
+  <div class="progress-head">
+    <h2 class="card-title">{% if reprocess.status == "APLICANDO" %}Aplicando el resultado{% else %}Comparando los resultados{% endif %}</h2>
+    <strong>{{ reprocess.progress }} %</strong>
+  </div>
+  <progress class="progress" max="100" value="{{ reprocess.progress }}" aria-label="Avance del reproceso"></progress>
+  <p class="muted">{{ reprocess.message|default:"En espera" }}. Puede salir de esta pantalla: el proceso sigue y el resultado queda aquí.</p>
+</section>
+{% endif %}

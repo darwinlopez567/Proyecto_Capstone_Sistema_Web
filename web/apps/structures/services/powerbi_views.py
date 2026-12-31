@@ -8,6 +8,7 @@ from apps.structures.models import ColumnRole, DataType, StructureColumn
 from core.models import Category
 
 from .powerbi_names import default_column_name, default_view_name
+from .sql_fields import july_table
 
 VALID_STATES = "'VALIDADA', 'CON_ERRORES'"
 COMPLIANCE = (
@@ -26,7 +27,11 @@ def quote_text(text: str) -> str:
 
 
 def view_name(category: Category) -> str:
-    return category.powerbi_view or default_view_name(category.name)
+    """Vista elegida; si no hay, la tabla de julio de la categoría, con los nombres del modelo de julio."""
+    if category.powerbi_view:
+        return category.powerbi_view
+    table = july_table(category)
+    return table[0] if table else default_view_name(category.name)
 
 
 def _compliance(value: str) -> str:

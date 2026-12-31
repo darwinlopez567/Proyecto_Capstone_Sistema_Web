@@ -12,6 +12,7 @@ class LoadError(models.Model):
     load_id = models.IntegerField("carga", db_column="carga_id")
     row_number = models.IntegerField("fila", null=True, db_column="numero_fila")
     column = models.CharField("columna", max_length=150, null=True, db_column="columna")
+    rule_id = models.IntegerField("regla", null=True, db_column="regla_id")
     severity = models.CharField("severidad", max_length=12, choices=Severity.choices, db_column="severidad")
     value = models.CharField("valor", max_length=500, null=True, db_column="valor")
     reason = models.CharField("motivo", max_length=500, db_column="motivo")

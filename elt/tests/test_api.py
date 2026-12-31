@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 from main import app
 
-from app.dependencies import get_processor
-from app.repositories.interfaces import LoadInfo
+from app.dependencies import get_processor, get_reprocessor
+from app.repositories.interfaces import LoadInfo, ReprocessInfo
 
 
 class SpyProcessor:
@@ -51,3 +51,40 @@ def test_catalogo_de_reglas_con_parametros():
     assert "coherencia_cumplimiento" not in by_code
     assert by_code["rango"]["parametros"]["maximo"]
     assert len(by_code) == 13
+
+
+class SpyReprocessor:
+    def __init__(self, info):
+        self.info, self.calls = info, []
+
+    def claim_comparison(self, reprocess_id):
+        return self.info
+
+    claim_application = claim_comparison
+
+    def compare(self, info):
+        self.calls.append("comparar")
+
+    def apply(self, info):
+        self.calls.append("aplicar")
+
+
+def reprocess(spy) -> list[int]:
+    app.dependency_overrides[get_reprocessor] = lambda: spy
+    try:
+        client = TestClient(app)
+        return [client.post(f"/reprocesos/5/{step}").status_code for step in ("comparar", "aplicar")]
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_reproceso_compara_y_aplica_en_segundo_plano():
+    spy = SpyReprocessor(ReprocessInfo(5, 4, 2, 7))
+    assert reprocess(spy) == [202, 202]
+    assert spy.calls == ["comparar", "aplicar"]
+
+
+def test_reproceso_que_no_esta_listo_no_se_ejecuta():
+    spy = SpyReprocessor(None)
+    assert reprocess(spy) == [409, 409]
+    assert spy.calls == []

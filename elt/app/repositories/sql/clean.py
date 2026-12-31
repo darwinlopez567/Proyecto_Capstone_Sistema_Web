@@ -4,7 +4,7 @@ from sqlalchemy.engine import Connection
 
 from app.domain.transform import CleanData, CleanRecord, IndexRecord
 from app.repositories.interfaces import CleanRepository, LoadInfo
-from app.repositories.sql.bulk import insert_many
+from app.repositories.sql.bulk import run_many
 from app.repositories.sql.dimensions import index_ids, name_lookup, product_id, sync_dimensions
 
 INSERT_RESULT = """
@@ -35,12 +35,21 @@ class SqlCleanRepository(CleanRepository):
         if data.indexes:
             self._save_indexes(load, data.indexes)
 
+    def retire(self, load_id: int, rows: list[int]) -> None:
+        for facts in ("depurado.hecho_resultado", "depurado.hecho_indicador"):
+            run_many(
+                self._db,
+                f"""UPDATE {facts} SET vigente = 0
+                WHERE carga_id = :load AND numero_fila = :row AND vigente = 1""",
+                ({"load": load_id, "row": row} for row in rows),
+            )
+
     def _save_results(self, load: LoadInfo, records: list[CleanRecord]) -> None:
         business = name_lookup(self._db, "config.negocio", "negocio_id")
         lines = name_lookup(self._db, "config.linea", "linea_id")
         classes = name_lookup(self._db, "config.clase_muestra", "clase_muestra_id")
         products: dict[str, int] = {}
-        insert_many(
+        run_many(
             self._db,
             INSERT_RESULT,
             (
@@ -72,7 +81,7 @@ class SqlCleanRepository(CleanRepository):
         business = name_lookup(self._db, "config.negocio", "negocio_id")
         lines = name_lookup(self._db, "config.linea", "linea_id")
         indexes = index_ids(self._db, load.category_id, list(dict.fromkeys(r.column for r in records)))
-        insert_many(
+        run_many(
             self._db,
             INSERT_INDEX,
             (

@@ -11,7 +11,7 @@
   </div>
   <div class="header-actions">
     <a class="btn {% if columns %}btn-outline{% else %}btn-primary{% endif %}" href="{% url 'structures:column_import' category.pk %}">{% include "partials/icon.html" with name="upload" size=18 %}Cargar desde Excel</a>
-    {% if columns %}<a class="btn btn-outline" href="{% url 'structures:powerbi_names' category.pk %}">{% include "partials/icon.html" with name="chart" size=18 %}Nombres para Power BI</a>{% endif %}
+    {% if columns %}<a class="btn btn-outline" href="{% url 'structures:powerbi_names' category.pk %}">{% include "partials/icon.html" with name="columns" size=18 %}Conexión Excel con SQL</a>{% endif %}
     {% if columns %}<a class="btn btn-primary" href="{% url 'structures:column_create' category.pk %}">{% include "partials/icon.html" with name="plus" size=18 %}Agregar columna nueva</a>{% endif %}
   </div>
 </div>
@@ -23,6 +23,9 @@
       <div class="alert alert-error">{% include "partials/icon.html" with name="alert-circle" size=20 %}<ul>{% for problem in review.problems %}<li>{{ problem }}</li>{% endfor %}</ul></div>
     {% else %}
       <div class="alert alert-success">{% include "partials/icon.html" with name="check-circle" size=20 %}<p>La estructura está lista para publicarse.</p></div>
+    {% endif %}
+    {% if review.sql_ok %}
+      <div class="alert alert-info">{% include "partials/icon.html" with name="check-circle" size=20 %}<p>{{ review.sql_ok }}</p></div>
     {% endif %}
     {% if review.warnings %}
       <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" size=20 %}<ul>{% for warning in review.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>

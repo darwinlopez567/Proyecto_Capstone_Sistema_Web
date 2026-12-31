@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Count, Max, Q
 
 from apps.structures.models import Analysis, StructureColumn, StructureVersion
+from apps.structures.pathogens import is_common_pathogen
 from apps.uploads.models import Load
 from core.models import Category, Plant
 
@@ -217,6 +218,7 @@ class StructureRepository:
 
     def save_analysis(self, analysis: Analysis | None, category: Category, **fields) -> Analysis:
         if analysis is None:
+            fields.setdefault("is_pathogen", is_common_pathogen(fields["name"]))
             return Analysis.objects.create(category=category, **fields)
         for field, value in fields.items():
             setattr(analysis, field, value)

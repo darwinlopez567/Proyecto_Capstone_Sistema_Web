@@ -15,6 +15,7 @@ class Notice:
 
 @dataclass(frozen=True)
 class LoadCount:
+    load_id: int
     plant: str
     start: date | None
     end: date | None
@@ -56,7 +57,9 @@ class Verification:
             first_date=_date(data["fecha_inicial"]),
             last_date=_date(data["fecha_final"]),
             loads=[
-                LoadCount(item["planta"], _date(item["inicio"]), _date(item["fin"]), item["filas"])
+                LoadCount(
+                    item["carga_id"], item["planta"], _date(item["inicio"]), _date(item["fin"]), item["filas"]
+                )
                 for item in data["cargas"]
             ],
             columns=data["vista_previa"]["columnas"],

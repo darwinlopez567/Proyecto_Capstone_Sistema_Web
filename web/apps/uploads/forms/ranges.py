@@ -49,8 +49,8 @@ class BaseRangeFormSet(forms.BaseFormSet):
         return sorted((data["start"], data["end"]) for data in filled)
 
 
-def range_formset(data, *, count: int, max_months: int | None) -> BaseRangeFormSet:
-    """Un formulario por rango; solo el primero es obligatorio."""
+def range_formset(data, *, count: int, max_months: int | None, first: dict | None = None) -> BaseRangeFormSet:
+    """Un formulario por rango; solo el primero es obligatorio y puede venir lleno."""
     factory = forms.formset_factory(
         DateRangeForm,
         formset=BaseRangeFormSet,
@@ -60,4 +60,6 @@ def range_formset(data, *, count: int, max_months: int | None) -> BaseRangeFormS
         absolute_max=count,
         validate_max=True,
     )
-    return factory(data, prefix="rangos", form_kwargs={"max_months": max_months})
+    return factory(
+        data, prefix="rangos", initial=[first] if first else None, form_kwargs={"max_months": max_months}
+    )

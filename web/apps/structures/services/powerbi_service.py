@@ -1,6 +1,6 @@
-# Nombres de la vista y de las columnas que usa el tablero de Power BI. Las
-# columnas se editan en el borrador; la vista es de la categoría y se aplica
-# en seguida si ya hay una versión vigente.
+# Tabla SQL de la categoría (vista en dbo) y campo de cada columna. Las columnas
+# se editan en el borrador; la tabla es de la categoría y se aplica en seguida si
+# ya hay una versión vigente.
 
 import json
 
@@ -28,12 +28,12 @@ class PowerBIService:
 
     def check_view(self, category: Category, name: str) -> None:
         if problem := name_problem(name):
-            raise PowerBIError(f"Nombre de la vista: {problem}")
+            raise PowerBIError(f"Nombre de la tabla SQL: {problem}")
         if name.casefold() in RESERVED_VIEWS:
-            raise PowerBIError(f"«{name}» es una vista fija del modelo de julio; use otro nombre.")
+            raise PowerBIError(f"«{name}» es una tabla fija del modelo de julio; use otro nombre.")
         other = Category.objects.exclude(pk=category.pk).filter(powerbi_view__iexact=name).first()
         if other is not None:
-            raise PowerBIError(f"La categoría {other.name} ya usa la vista «{name}».")
+            raise PowerBIError(f"La categoría {other.name} ya usa la tabla SQL «{name}».")
         if self.views.table_exists(name):
             raise PowerBIError(f"Ya existe una tabla «{name}» en la base de datos; use otro nombre.")
 
@@ -43,7 +43,7 @@ class PowerBIService:
             if problem := name_problem(name):
                 raise PowerBIError(f"Columna «{labels[column_id]}»: {problem}")
             if name.casefold() in seen:
-                raise PowerBIError(f"El nombre «{name}» está repetido en dos columnas.")
+                raise PowerBIError(f"El campo «{name}» está elegido en dos columnas.")
             seen[name.casefold()] = column_id
 
     @transaction.atomic
@@ -67,7 +67,7 @@ class PowerBIService:
             self.views.refresh(category)
         after = {c.name: c.powerbi_name for c in columns.values()}
         changed = {k: v for k, v in after.items() if before.get(k) != v}
-        details = {"Vista": f"{old_view} → {view}" if old_view != view else view, **changed}
+        details = {"Tabla SQL": f"{old_view} → {view}" if old_view != view else view, **changed}
         self.audit.log(
             AuditEntry(
                 admin.pk,

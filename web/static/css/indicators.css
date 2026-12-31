@@ -1,0 +1,51 @@
+/* Pestañas de indicadores */
+.indicators { display: grid; gap: 16px; }
+.indicators .card { margin: 0; }
+.indicators .filters { padding: 16px 18px; }
+.filter-fixed { display: flex; align-items: center; background: var(--bg); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px; }
+.kpi p { color: var(--muted); font-size: 14px; }
+.kpi strong { font: 700 32px/1.15 var(--font-title); }
+.kpi-empty { padding: 6px 0; color: var(--muted); font-weight: 600; }
+.kpi-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.kpi-note.is-ok { color: var(--success); }
+.kpi-note.is-warn { color: var(--warning); }
+.kpi-note.is-bad { color: var(--red-dark); }
+
+.charts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.chart { grid-column: span 2; min-width: 0; padding: 18px; }
+.charts-4 .chart, .charts-3 .is-wide ~ .chart { grid-column: span 3; }
+.charts .chart.is-wide { grid-column: 1 / -1; }
+.charts-title { margin-top: 16px; color: var(--purple-dark); font-size: 22px; }
+.chart h3 { margin-bottom: 12px; font-size: 16px; }
+.chart-empty { color: var(--muted); }
+
+/* En la sección por análisis la primera columna es alta y las demás van al lado */
+.charts-pairs { display: block; columns: 2; column-gap: 16px; }
+.charts-pairs .chart { break-inside: avoid; margin-bottom: 16px; }
+
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart svg text { fill: var(--muted); font: 13px var(--font-body); }
+.chart svg .chart-name { fill: var(--text); }
+.chart svg .chart-value { fill: var(--text); font-weight: 600; }
+.chart svg .chart-goal { paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.chart svg g:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; border-radius: 4px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+.chart-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.chart-tip {
+  position: fixed; z-index: 60; max-width: 260px; padding: 6px 10px; border-radius: 8px;
+  background: var(--text); color: #fff; font-size: 13px; pointer-events: none;
+}
+
+.pathogens { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pathogens summary { cursor: pointer; font-weight: 600; }
+.pathogens .check-list { margin-top: 12px; }
+
+@media (max-width: 1100px) { .charts .chart, .charts-3 .is-wide ~ .chart { grid-column: span 3; } }
+@media (max-width: 760px) {
+  .charts, .charts-pairs { display: grid; grid-template-columns: minmax(0, 1fr); columns: auto; }
+  .charts .chart, .charts-3 .is-wide ~ .chart, .charts .chart.is-wide { grid-column: 1; }
+  .charts-pairs .chart { margin: 0; }
+}

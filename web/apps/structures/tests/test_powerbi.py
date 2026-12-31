@@ -70,45 +70,64 @@ def test_names_quote_dangerous_characters(category, draft):
     assert "N'Nombre ''raro'''" in sql
 
 
-def test_admin_saves_view_and_column_names(client, admin, category, draft):
+URL = "/estructuras/{}/borrador/conexion-sql/"
+
+
+def test_admin_connects_columns_with_the_july_fields(client, admin, category, draft):
     client.force_login(admin)
-    url = f"/estructuras/{category.pk}/borrador/powerbi/"
+    url = URL.format(category.pk)
     page = client.get(url).content.decode()
-    assert 'value="Antibioticos"' in page and 'value="Tilosina_C_NC"' in page
+    assert "Conexión Excel con SQL" in page and "dbo.Antibioticos" in page
+    assert '<option value="Tilosina_C_NC" selected>' in page
     columns = list(draft.columns.order_by("order"))
-    data = {"view": "Antibioticos", **{f"col_{c.pk}": default_column_name(c.name) for c in columns}}
-    data[f"col_{columns[0].pk}"] = "Id_Antibioticos"
+    data = {f"col_{c.pk}": "" for c in columns}
+    data[f"col_{columns[0].pk}"] = "id_antibioticos"
     response = client.post(url, data)
     assert response.status_code == 302
     columns[0].refresh_from_db()
     category.refresh_from_db()
-    assert columns[0].powerbi_name == "Id_Antibioticos" and category.powerbi_view == "Antibioticos"
+    assert columns[0].powerbi_name == "ID_Antibioticos" and category.powerbi_view == "Antibioticos"
+    assert draft.columns.get(name="PLANTA").powerbi_name == "PLANTA"
     entry = AuditLog.objects.get(action="nombres_powerbi")
-    assert json.loads(entry.new_value)["ID Antibioticos"] == "Id_Antibioticos"
+    assert json.loads(entry.new_value)["Tabla SQL"] == "Antibioticos"
+
+
+def test_only_fields_of_the_table_can_be_chosen(client, admin, category, draft):
+    client.force_login(admin)
+    columns = list(draft.columns.order_by("order"))
+    data = {f"col_{c.pk}": "" for c in columns}
+    data[f"col_{columns[0].pk}"] = "Inventado"
+    response = client.post(URL.format(category.pk), data, follow=True)
+    assert "«Inventado» no es un campo de la tabla SQL." in response.content.decode()
+    data[f"col_{columns[0].pk}"] = data[f"col_{columns[1].pk}"] = "Planta"
+    response = client.post(URL.format(category.pk), data, follow=True)
+    assert "El campo «Planta» está elegido en dos columnas." in response.content.decode()
+
+
+@pytest.fixture
+def other_draft():
+    other = Category.objects.create(name="Inventario", kind="CUMPLIMIENTO", frequency="SEMANAL")
+    version = StructureVersion.objects.create(category=other, number=1)
+    add_columns(version, [("PLANTA", "TEXTO", "PLANTA"), ("Lote", "TEXTO", None)])
+    return version
 
 
 @pytest.mark.parametrize(
     ("view", "column", "message"),
     [
-        ("Dim_Planta", "A", "vista fija del modelo de julio"),
-        ("Antibioticos", " A", "espacios al inicio ni al final"),
-        ("Antibioticos", "Tabla]", "carácter ]"),
+        ("Dim_Planta", "A", "tabla fija del modelo de julio"),
+        ("Inventario", " A", "espacios al inicio ni al final"),
+        ("Inventario", "Tabla]", "carácter ]"),
+        ("Inventario", "Mismo", "está elegido en dos columnas"),
     ],
 )
-def test_rejects_invalid_names(client, admin, category, draft, view, column, message):
+def test_category_without_july_table_writes_its_names(client, admin, other_draft, view, column, message):
     client.force_login(admin)
-    columns = list(draft.columns.order_by("order"))
-    data = {"view": view, **{f"col_{c.pk}": f"X{c.pk}" for c in columns}}
-    data[f"col_{columns[0].pk}"] = column
-    response = client.post(f"/estructuras/{category.pk}/borrador/powerbi/", data, follow=True)
+    category = other_draft.category
+    columns = list(other_draft.columns.order_by("order"))
+    data = {"view": view, f"col_{columns[0].pk}": "Mismo", f"col_{columns[1].pk}": column}
+    response = client.post(URL.format(category.pk), data, follow=True)
     assert message in response.content.decode()
-
-
-def test_repeated_column_names_are_rejected(client, admin, category, draft):
-    client.force_login(admin)
-    data = {"view": "Antibioticos", **{f"col_{c.pk}": "Mismo" for c in draft.columns.all()}}
-    response = client.post(f"/estructuras/{category.pk}/borrador/powerbi/", data, follow=True)
-    assert "está repetido" in response.content.decode()
 
 
 def test_publish_refreshes_the_view(client, admin, category, draft, monkeypatch):

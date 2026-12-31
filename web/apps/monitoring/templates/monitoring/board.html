@@ -1,0 +1,84 @@
+{% extends "layouts/app.html" %}
+{% load monitoring_tabs %}
+{% block title %}Monitoreo de entregas{% endblock %}
+{% block page_title %}Monitoreo y alertas{% endblock %}
+{% block content %}
+{% monitoring_tabs user "index" %}
+<div class="page-header">
+  <div>
+    <h1>Monitoreo de entregas</h1>
+    <p>Qué entregó cada planta. Las categorías semanales muestran la semana elegida y las mensuales, {{ board.month.label|lower }}.</p>
+  </div>
+  {% if can_configure %}
+    <a class="btn btn-outline" href="{% url 'monitoring:schedules' %}">{% include "partials/icon.html" with name="calendar" size=18 %}Calendario de entregas</a>
+  {% endif %}
+</div>
+
+{% if not board.categories %}
+  <section class="card empty-state"><p>No tiene plantas con categorías por entregar. Pida al administrador que las asigne a su usuario.</p></section>
+{% else %}
+<form method="get" class="card filters board-filters" novalidate>
+  {% include "partials/form_field.html" with field=form.week %}
+  {% if form.plant %}
+    {% include "partials/form_field.html" with field=form.plant %}
+    {% include "partials/form_field.html" with field=form.status %}
+  {% endif %}
+  <div class="filters-actions">
+    <a class="btn btn-outline" href="{% url 'monitoring:index' %}">Limpiar</a>
+    <button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="search" size=17 %}Ver</button>
+  </div>
+</form>
+
+<div class="stats">
+  <div class="card stat tone-green"><strong>{{ board.counts.delivered }}</strong><span>Entregadas</span></div>
+  <div class="card stat tone-blue"><strong>{{ board.counts.no_data }}</strong><span>No hay datos</span></div>
+  <div class="card stat tone-amber"><strong>{{ board.counts.due }}</strong><span>Por vencer</span></div>
+  <div class="card stat tone-red"><strong>{{ board.counts.overdue }}</strong><span>Vencidas sin entregar</span></div>
+</div>
+
+<section class="card table-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">{{ board.week.label }}</h2>
+      <p class="muted">{% if board.expected %}{{ board.up_to_date }} de {{ board.expected }} entregas al día ({{ board.percent }} %). {% endif %}Elija una celda para ver sus últimos periodos.</p>
+    </div>
+  </div>
+  <ul class="light-legend" aria-label="Significado de los colores">
+    {% for status in legend %}<li class="light light-{{ status.tone }}">{{ status.label }}</li>{% endfor %}
+  </ul>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table light-table">
+      <thead><tr><th scope="col">Planta</th>{% for category in board.categories %}<th scope="col">{{ category }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <th scope="row">{{ row.plant }}</th>
+            {% for cell in row.cells %}
+              <td>{% if cell.status == "no_aplica" %}<span class="light light-gray">{{ cell.text }}</span>{% else %}<a class="light light-{{ cell.status.tone }}" href="{% url 'monitoring:detail' cell.plant.pk cell.category.pk %}" title="{{ cell.plant }}, {{ cell.category }}: {{ cell.status.label }}">{{ cell.text }}</a>{% endif %}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">Ninguna planta coincide con el filtro en esta semana.</p>
+  {% endif %}
+</section>
+
+<section class="card table-card section-gap">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Por qué no hay datos</h2>
+      <p class="muted">Motivos que escribieron las plantas para las celdas azules.</p>
+    </div>
+  </div>
+  {% if board.reasons %}
+    {% include "uploads/_no_data_table.html" with periods=board.reasons %}
+  {% else %}
+    <p class="empty">Nadie declaró periodos sin datos en estas fechas.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
