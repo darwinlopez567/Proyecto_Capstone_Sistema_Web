@@ -29,6 +29,7 @@
     <div class="form-grid">
       {% include "partials/form_field.html" with field=form.user %}
       {% include "partials/form_field.html" with field=form.module %}
+      {% include "partials/form_field.html" with field=form.action %}
     </div>
     <div class="form-actions">
       <a class="btn btn-outline" href="{% url 'audit:index' %}">Cancelar</a>
