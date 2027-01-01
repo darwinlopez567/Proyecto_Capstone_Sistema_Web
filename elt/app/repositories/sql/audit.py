@@ -21,8 +21,10 @@ class SqlAuditRepository(AuditRepository):
     ) -> None:
         self._db.execute(
             text("""
-            INSERT INTO auditoria.bitacora (usuario_id, modulo, accion, entidad, entidad_id, valor_nuevo)
-            VALUES (:user, :module, :action, :entity, :id, :value)"""),
+            INSERT INTO auditoria.bitacora
+                (fecha, usuario_id, usuario_correo, modulo, accion, entidad, entidad_id, valor_nuevo)
+            VALUES (SYSUTCDATETIME(), :user, (SELECT email FROM dbo.usuario WHERE id = :user),
+                :module, :action, :entity, :id, :value)"""),
             {
                 "user": user_id,
                 "module": module,
