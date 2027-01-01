@@ -19,6 +19,12 @@
 <form method="post" enctype="multipart/form-data" novalidate data-loading-form data-upload-form data-max-mb="{{ form.max_mb }}" data-max-months="{{ form.limits.max_months|default:"" }}">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+  {% if reopened %}
+    <div class="alert alert-info">
+      {% include "partials/icon.html" with name="unlock" size=18 %}
+      <span>Periodo reabierto: {{ reopened.category }} de {{ reopened.plant }}, del {{ reopened.window.start|date:"d/m/Y" }} al {{ reopened.window.end|date:"d/m/Y" }}. Solo falta el Excel; puede cargarlo hasta el {{ reopened.window.until|date:"d/m/Y" }}.</span>
+    </div>
+  {% endif %}
   <section class="card card-body">
     <fieldset class="rule-step" data-step="plant">
       <legend><span class="step-number">1</span>Planta{{ scope.plants|pluralize }}</legend>
@@ -109,4 +115,4 @@
 {{ form_data|json_script:"upload-data" }}
 {% endif %}
 {% endblock %}
-{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/upload-form.js' %}" defer></script>{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/forms.js' %}" defer></script><script src="{% static 'js/closed-periods.js' %}" defer></script><script src="{% static 'js/upload-form.js' %}" defer></script>{% endblock %}

@@ -56,3 +56,26 @@ def test_whole_log_with_filters_and_empty_result(client, admin):
 def test_plant_user_cannot_download(client, user):
     client.force_login(user)
     assert client.get("/auditoria/informe/", {"period": "todo"}).status_code == 403
+
+
+def test_report_keeps_the_filters_of_the_log(client, admin):
+    log(admin)
+    client.force_login(admin)
+    response = client.get("/auditoria/", {"action": "editar_usuario", "date_from": "2026-12-01"})
+    assert "/auditoria/informe/?action=editar_usuario&amp;date_from=2026-12-01" in response.text
+    response = client.get("/auditoria/informe/", {"action": "editar_usuario", "date_from": "2026-12-01"})
+    form = response.context["form"]
+    assert form["period"].value() == "rango"
+    assert form["action"].value() == "editar_usuario"
+    assert form["date_from"].value() == "2026-12-01"
+
+
+def test_report_filters_by_action(client, admin):
+    log(admin)
+    log(admin, "procesar_carga", Module.UPLOADS)
+    client.force_login(admin)
+    response = client.get("/auditoria/informe/", {"period": "todo", "action": "procesar_carga"})
+    assert response.content.startswith(b"%PDF")
+    details = json.loads(AuditLog.objects.get(action="exportar_bitacora").new_value)
+    assert details["Registros"] == 1
+    assert details["Acción"] == "Procesó carga"

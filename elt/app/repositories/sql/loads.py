@@ -4,6 +4,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Connection
 
 from app.repositories.interfaces import LoadInfo, LoadRepository, LoadResult
+from app.repositories.sql.bulk import run_many
 
 SELECT_LOAD = """
     SELECT c.carga_id, c.planta_id, c.categoria_id, c.archivo_original_id, c.usuario_id, p.nombre,
@@ -25,7 +26,8 @@ class SqlLoadRepository(LoadRepository):
         # El UPDATE decide quién ejecuta: un segundo clic no encuentra cargas por tomar.
         claimed = self._db.execute(
             text("""
-            UPDATE crudo.carga SET estado = 'PROCESANDO', avance = 0, mensaje = 'En espera'
+            UPDATE crudo.carga SET estado = 'PROCESANDO', avance = 0, mensaje = 'En espera',
+                iniciado_en = SYSUTCDATETIME()
             OUTPUT INSERTED.carga_id
             WHERE archivo_original_id = :file AND estado IN ('PENDIENTE', 'FALLIDA')"""),
             {"file": file_id},
@@ -79,8 +81,7 @@ class SqlLoadRepository(LoadRepository):
                 AND f.fecha_muestreo BETWEEN :start AND :end"""),
             params,
         ).scalar_one()
-        if replaced is None:
-            return None
+        # Las filas rechazadas de esas fechas también se retiran: un reproceso podría recuperarlas.
         for facts in ("depurado.hecho_resultado", "depurado.hecho_indicador"):
             self._db.execute(
                 text(f"""
@@ -102,7 +103,8 @@ class SqlLoadRepository(LoadRepository):
             UPDATE c SET vigente = 0 FROM crudo.carga c
             WHERE {PREVIOUS} AND NOT EXISTS (
                 SELECT 1 FROM crudo.fila f
-                WHERE f.carga_id = c.carga_id AND f.es_valida = 1 AND f.vigente = 1)"""),
+                WHERE f.carga_id = c.carga_id AND f.vigente = 1 AND (f.es_valida = 1
+                    OR (c.reprocesado_en IS NOT NULL AND f.fecha_muestreo IS NOT NULL)))"""),
             params,
         )
         return replaced
@@ -133,4 +135,31 @@ class SqlLoadRepository(LoadRepository):
                 "end": result.period_end,
                 "id": load_id,
             },
+        )
+
+    def update_outcome(self, load_id: int, rule_version_id: int, error_file_id: int | None) -> None:
+        # La carga sigue vigente aunque se quede sin filas válidas, para poder reprocesarla otra vez.
+        self._db.execute(
+            text("""
+            UPDATE c SET estado = CASE WHEN n.rechazadas > 0 THEN 'CON_ERRORES' ELSE 'VALIDADA' END,
+                filas_validas = n.validas, filas_rechazadas = n.rechazadas,
+                filas_con_advertencia = (
+                    SELECT COUNT(DISTINCT e.numero_fila) FROM crudo.error_validacion e
+                    JOIN crudo.fila f ON f.carga_id = e.carga_id AND f.numero_fila = e.numero_fila
+                    WHERE e.carga_id = c.carga_id AND e.severidad = 'ADVERTENCIA' AND f.es_valida = 1),
+                archivo_errores_id = :error_file, regla_version_id = :rules,
+                reprocesado_en = SYSUTCDATETIME()
+            FROM crudo.carga c CROSS APPLY (
+                SELECT SUM(CASE WHEN es_valida = 1 THEN 1 ELSE 0 END) AS validas,
+                    SUM(CASE WHEN es_valida = 1 THEN 0 ELSE 1 END) AS rechazadas
+                FROM crudo.fila WHERE carga_id = c.carga_id) n
+            WHERE c.carga_id = :id"""),
+            {"error_file": error_file_id, "rules": rule_version_id, "id": load_id},
+        )
+
+    def set_rule_version(self, load_ids: list[int], rule_version_id: int) -> None:
+        run_many(
+            self._db,
+            "UPDATE crudo.carga SET regla_version_id = :rules WHERE carga_id = :id",
+            ({"rules": rule_version_id, "id": load_id} for load_id in load_ids),
         )

@@ -68,12 +68,16 @@ class ErrorFileRepository:
         return loads
 
     def awaiting_email(self) -> list[Load]:
-        """Con errores por corregir, sin descargar y sin un correo ya preparado."""
+        """Con errores por corregir, sin descargar y sin un correo ya preparado.
+
+        Un reproceso puede marcar errores en cargas de hace años: esas no se envían solas.
+        """
         loads = self.all().filter(
             corrected=False,
             errors_downloaded_at__isnull=True,
             rejected_rows__gt=0,
             processed_at__isnull=False,
+            reprocessed_at__isnull=True,
         )
         queued = OutboxAttachment.objects.values("file_id")
         return list(loads.exclude(error_file_id__in=queued).order_by("original_file_id", "id"))

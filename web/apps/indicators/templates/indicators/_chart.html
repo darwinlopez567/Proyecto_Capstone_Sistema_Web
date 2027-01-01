@@ -1,0 +1,4 @@
+{% load chart_data %}<div class="card chart{% if chart.wide %} is-wide{% endif %}">
+  <h3>{{ chart.title }}</h3>
+  {% if chart.is_empty %}<p class="chart-empty">Aún no hay datos</p>{% else %}<div data-chart="{{ chart|chart_json }}"></div>{% endif %}
+</div>

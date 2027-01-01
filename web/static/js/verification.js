@@ -6,6 +6,13 @@
   var execute = document.querySelector("[data-execute]");
   var result = box.querySelector("[data-verification-result]");
 
+  // Si hay datos que se van a reemplazar, primero hay que aceptarlo.
+  function refreshExecute() {
+    if (!execute) return;
+    var accept = result.querySelector("[data-accept-replace]");
+    execute.disabled = !result.querySelector("[data-can-run]") || Boolean(accept && !accept.checked);
+  }
+
   function verify() {
     wait.hidden = false;
     if (execute) execute.disabled = true;
@@ -22,7 +29,7 @@
       .then(function (html) {
         wait.hidden = Boolean(html);
         result.innerHTML = html;
-        if (execute) execute.disabled = !result.querySelector("[data-can-run]");
+        refreshExecute();
       })
       .catch(function () {
         wait.hidden = true;
@@ -35,5 +42,6 @@
   result.addEventListener("click", function (event) {
     if (event.target.closest("[data-verification-retry]")) verify();
   });
+  result.addEventListener("change", refreshExecute);
   verify();
 })();

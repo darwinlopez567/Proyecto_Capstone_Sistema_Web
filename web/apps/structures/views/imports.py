@@ -17,6 +17,7 @@ from apps.structures.services.header_import import (
     read_headers,
     results_to_complete,
 )
+from apps.structures.services.sql_fields import connect_columns
 from apps.structures.services.structures import StructureError
 from core.models import Category
 
@@ -53,7 +54,10 @@ def _preview_context(category, draft, data):
     saved_analyses = list(repository.analyses(category.pk, only_active=False))
     existing_analyses = {a.name.casefold() for a in saved_analyses}
     analyses = detected_analyses(data["columns"], existing_analyses)
+    names = [column["name"] for column in data["columns"]]
+    sql = connect_columns(category, names, {c.name: c.powerbi_name for c in existing})
     return {
+        "sql": sql,
         "category": category,
         "draft": draft,
         "data": data,

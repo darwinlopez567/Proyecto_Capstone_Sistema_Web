@@ -4,6 +4,7 @@ from datetime import date
 from django import forms
 from django.contrib.auth import get_user_model
 
+from apps.audit.catalog import action_label
 from core.forms import StyledFormMixin
 from core.modules import Module
 
@@ -30,10 +31,12 @@ class AuditReportForm(StyledFormMixin, forms.Form):
         empty_label="Todos",
     )
     module = forms.ChoiceField(label="Módulo", required=False)
+    action = forms.ChoiceField(label="Acción", required=False)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, actions=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["module"].choices = [("", "Todos"), *Module.choices]
+        self.fields["action"].choices = [("", "Todas"), *[(a, action_label(a)) for a in actions]]
         self.fields["month"].initial = date.today().strftime("%Y-%m")
 
     def clean(self):
@@ -68,6 +71,7 @@ class AuditReportForm(StyledFormMixin, forms.Form):
         return {
             "user_id": data["user"].pk if data["user"] else None,
             "module": data["module"],
+            "action": data["action"],
             "date_from": data["date_from"],
             "date_to": data["date_to"],
         }
@@ -75,4 +79,8 @@ class AuditReportForm(StyledFormMixin, forms.Form):
     def filters(self) -> list[tuple[str, str]]:
         data = self.cleaned_data
         module = Module(data["module"]).label if data["module"] else "Todos"
-        return [("Usuario", data["user"].email if data["user"] else "Todos"), ("Módulo", module)]
+        return [
+            ("Usuario", data["user"].email if data["user"] else "Todos"),
+            ("Módulo", module),
+            ("Acción", action_label(data["action"]) if data["action"] else "Todas"),
+        ]

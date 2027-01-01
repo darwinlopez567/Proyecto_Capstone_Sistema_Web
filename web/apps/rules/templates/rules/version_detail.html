@@ -10,6 +10,7 @@
   </div>
   {% if can_configure %}
   <div class="header-actions">
+    {% if user.role == "administrador" %}<a class="btn btn-outline" href="{% url 'history:reprocesses' %}?category={{ category.pk }}&amp;version={{ version.pk }}">Comparar con los datos guardados</a>{% endif %}
     {% if not has_draft %}
     <form method="post" action="{% url 'rules:version_copy' category.pk version.number %}">{% csrf_token %}<button type="submit" class="btn btn-outline">{% include "partials/icon.html" with name="edit" size=17 %}Copiar a un borrador</button></form>
     {% endif %}

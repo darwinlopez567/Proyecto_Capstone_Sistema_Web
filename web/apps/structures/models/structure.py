@@ -93,7 +93,7 @@ class StructureColumn(models.Model):
         "rol", max_length=30, choices=ColumnRole.choices, null=True, blank=True, db_column="rol"
     )
     powerbi_name = models.CharField(
-        "nombre en Power BI", max_length=128, null=True, blank=True, db_column="nombre_powerbi"
+        "campo SQL", max_length=128, null=True, blank=True, db_column="nombre_powerbi"
     )
 
     class Meta:
@@ -124,6 +124,7 @@ class Analysis(models.Model):
         db_column="columna_cumplimiento",
     )
     is_active = models.BooleanField("activo", default=True, db_column="activo")
+    is_pathogen = models.BooleanField("es patógeno", default=False, db_column="es_patogeno")
 
     class Meta:
         managed = False

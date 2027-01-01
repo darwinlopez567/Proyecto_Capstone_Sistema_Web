@@ -4,6 +4,7 @@
   var source = document.getElementById("upload-data");
   if (!form || !source) return;
   var data = JSON.parse(source.textContent);
+  var closing = window.closedPeriods(data);
   var plants = Array.from(form.querySelectorAll("[name='plants']"));
   var allPlants = form.querySelector("[data-all-plants]");
   var category = form.querySelector("[name='category']");
@@ -18,6 +19,7 @@
   var submit = form.querySelector("[data-submit]");
   var emptyText = fileName.textContent;
   var categoryOptions = Array.from(category.options);
+  var shownPeriods = "";
 
   var rows = Array.from(form.querySelectorAll("[data-range-row]")).map(function (box) {
     return {
@@ -44,8 +46,53 @@
     });
   }
 
+  function frequencyOf(id) {
+    return data.frequencies[id][category.value];
+  }
+
   function delivers(id) {
-    return (data.categories_by_plant[id] || []).indexOf(Number(category.value)) !== -1;
+    return !!frequencyOf(id);
+  }
+
+  // Las plantas elegidas pueden entregar la misma categoría con distinta frecuencia.
+  function chosenFrequencies() {
+    return Array.from(new Set(plantIds().map(frequencyOf).filter(Boolean)));
+  }
+
+  function frequencyText() {
+    var found = chosenFrequencies();
+    if (found.length === 1) return "Entrega " + data.frequency_labels[found[0]] + ".";
+    return "Entrega según la planta: " + found.map(function (name) {
+      var names = plantIds().filter(function (id) { return frequencyOf(id) === name; });
+      return data.frequency_labels[name] + " (" + names.map(function (id) { return data.plants[id]; }).join(", ") + ")";
+    }).join("; ") + ".";
+  }
+
+  // Última fecha cerrada entre las plantas elegidas; vacío si no hay ninguna.
+  function closedUntil() {
+    return plantIds().filter(delivers).map(function (id) { return closing.until(id, category.value); }).sort().pop() || "";
+  }
+
+  function closedText() {
+    var reopened = [];
+    plantIds().filter(delivers).forEach(function (id) {
+      closing.windows(id, category.value).forEach(function (item) {
+        var text = data.plants[id] + " del " + shortDate(item.start) + " al " + shortDate(item.end);
+        if (reopened.indexOf(text) === -1) reopened.push(text);
+      });
+    });
+    return "Los datos hasta el " + shortDate(closedUntil()) + " ya están cerrados. " +
+      (reopened.length ? "Solo está reabierto: " + reopened.join(", ") + ". " : "") +
+      "Pida la reapertura en «Monitoreo y alertas», pestaña «Pedir reapertura».";
+  }
+
+  function shortDate(day) {
+    return day.split("-").reverse().join("/");
+  }
+
+  function periodsKey() {
+    var windows = plantIds().map(function (id) { return closing.windows(id, category.value); });
+    return category.value + chosenFrequencies().join() + closedUntil() + JSON.stringify(windows.filter(function (items) { return items.length; }));
   }
 
   function refreshPlants() {
@@ -65,11 +112,11 @@
   function refreshCategories() {
     var allowed = [];
     plantIds().forEach(function (id) {
-      allowed = allowed.concat(data.categories_by_plant[id] || []);
+      allowed = allowed.concat(Object.keys(data.frequencies[id]));
     });
     var selected = category.value;
     category.replaceChildren.apply(category, categoryOptions.filter(function (option) {
-      return !option.value || allowed.indexOf(Number(option.value)) !== -1;
+      return !option.value || allowed.indexOf(option.value) !== -1;
     }));
     category.value = selected;
     if (category.selectedIndex === -1) category.value = "";
@@ -83,12 +130,15 @@
   }
 
   function refreshPeriods(keepDates) {
-    var info = data.categories[category.value];
-    var options = info ? data.periods[info.frequency] : [];
+    var ids = plantIds().filter(delivers);
+    shownPeriods = periodsKey();
+    var options = chosenFrequencies().reduce(function (all, name) { return all.concat(data.periods[name]); }, []);
     rows.forEach(function (row, position) {
       row.period.replaceChildren(new Option("Otras fechas", ""));
       options.forEach(function (item, index) {
-        var option = new Option(item.label, String(index));
+        var shown = closing.label(item, ids, category.value);
+        var option = new Option(shown.text, String(index));
+        option.disabled = shown.closed;
         option.dataset.start = item.start;
         option.dataset.end = item.end;
         row.period.add(option);
@@ -116,6 +166,10 @@
     var months = Number(form.dataset.maxMonths);
     if (!row.start.value || !row.end.value) return "";
     if (row.start.value > row.end.value) return "La fecha final no puede ser anterior a la inicial.";
+    var isClosed = plantIds().filter(delivers).some(function (id) {
+      return closing.isClosed(id, category.value, row.start.value, row.end.value);
+    });
+    if (isClosed) return closedText();
     if (months && row.end.value > lastAllowedDay(row.start.value, months)) {
       return "El rango no puede pasar de " + months + " meses.";
     }
@@ -178,7 +232,7 @@
     var hasDates = refreshRanges();
     form.querySelector("[data-not-ready]").hidden = !info || info.ready;
     frequency.hidden = !info;
-    frequency.textContent = info ? "Entrega " + info.frequency_label + "." : "";
+    frequency.textContent = info ? frequencyText() : "";
     setStep("category", hasPlant);
     setStep("period", hasCategory);
     setStep("file", hasCategory && hasDates);
@@ -202,9 +256,8 @@
   }
 
   function plantsChanged() {
-    var before = category.value;
     refreshCategories();
-    if (category.value !== before) refreshPeriods();
+    if (periodsKey() !== shownPeriods) refreshPeriods();
     refresh();
   }
   plants.forEach(function (input) {

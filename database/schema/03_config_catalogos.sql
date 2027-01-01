@@ -59,6 +59,13 @@ GO
 IF COL_LENGTH(N'config.categoria', N'vista_powerbi') IS NULL
     ALTER TABLE config.categoria ADD vista_powerbi NVARCHAR(128) NULL;
 GO
+-- Plazo de entrega: el día límite semanal puede ser de la misma semana del periodo o de la siguiente;
+-- el mensual es un día del mes siguiente.
+IF COL_LENGTH(N'config.categoria', N'dia_limite_mes') IS NULL
+    ALTER TABLE config.categoria ADD
+        limite_misma_semana BIT NOT NULL CONSTRAINT DF_categoria_misma_semana DEFAULT 0,
+        dia_limite_mes TINYINT NULL CONSTRAINT CK_categoria_dia_mes CHECK (dia_limite_mes BETWEEN 1 AND 31);
+GO
 -- Qué categorías entrega cada planta (base del semáforo de entregas).
 IF OBJECT_ID(N'config.planta_categoria', N'U') IS NULL
 CREATE TABLE config.planta_categoria (
@@ -66,6 +73,15 @@ CREATE TABLE config.planta_categoria (
     categoria_id  INT NOT NULL CONSTRAINT FK_pc_categoria REFERENCES config.categoria(categoria_id),
     CONSTRAINT PK_planta_categoria PRIMARY KEY (planta_id, categoria_id)
 );
+GO
+-- Excepción de la planta a la regla general de la categoría. Con frecuencia NULL se usa la regla general.
+IF COL_LENGTH(N'config.planta_categoria', N'frecuencia') IS NULL
+    ALTER TABLE config.planta_categoria ADD
+        frecuencia VARCHAR(10) NULL
+            CONSTRAINT CK_pc_frec CHECK (frecuencia IN ('SEMANAL', 'MENSUAL', 'EVENTUAL')),
+        dia_limite TINYINT NULL CONSTRAINT CK_pc_dia CHECK (dia_limite BETWEEN 1 AND 7),
+        limite_misma_semana BIT NOT NULL CONSTRAINT DF_pc_misma_semana DEFAULT 0,
+        dia_limite_mes TINYINT NULL CONSTRAINT CK_pc_dia_mes CHECK (dia_limite_mes BETWEEN 1 AND 31);
 GO
 IF OBJECT_ID(N'config.producto', N'U') IS NULL
 CREATE TABLE config.producto (
